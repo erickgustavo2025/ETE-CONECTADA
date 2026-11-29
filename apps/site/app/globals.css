@@ -439,10 +439,13 @@ main {
   top: 32px;
 }
 .about-lead {
-  margin: 0 0 32px;
+  margin: 0 0 16px;
   font-size: 18px;
   line-height: 1.8;
   color: var(--muted);
+}
+.about-lead:last-of-type {
+  margin-bottom: 32px;
 }
 .patron {
   display: flex;

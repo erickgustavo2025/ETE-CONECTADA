@@ -1,0 +1,254 @@
+import { Prisma } from '../generated/prisma/client';
+import {
+  initialSiteContent,
+  parseSiteContent,
+  SiteContentError,
+  type SiteContent,
+} from '../../../../shared/site-content/site-content';
+import { getDb } from './db';
+import { RequestError } from './request-error';
+
+type Tx = Prisma.TransactionClient;
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const HISTORY_LIMIT = 30;
+
+// Publicações e restaurações da secretaria entram uma de cada vez.
+const SITE_CONTENT_LOCK = 774139;
+
+async function authorize(tx: Tx, actorId: string) {
+  if (!uuid.test(actorId))
+    throw new RequestError('Acesso não autorizado.', 403);
+  const allowed = await tx.$queryRaw<
+    Array<{ id: string }>
+  >`SELECT a.id FROM accounts a LEFT JOIN students s ON s.id=a.student_id WHERE a.id=${actorId}::uuid AND a.role='secretary' AND a.status='active' AND NOT COALESCE(s.login_blocked,false)`;
+  if (!allowed.length) throw new RequestError('Acesso não autorizado.', 403);
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(${SITE_CONTENT_LOCK})::text`;
+}
+
+function storedContent(value: Prisma.JsonValue): SiteContent {
+  return parseSiteContent(value);
+}
+
+function sameContent(a: SiteContent, b: SiteContent) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function revisionInput(value: unknown) {
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 0)
+    throw new RequestError('Recarregue a página e tente novamente.', 400);
+  return value;
+}
+
+async function latestVersion(tx: Tx) {
+  return tx.siteContentVersion.findFirst({ orderBy: { number: 'desc' } });
+}
+
+async function currentDraft(tx: Tx) {
+  return tx.siteContentDraft.findUnique({ where: { id: 1 } });
+}
+
+// Sem rascunho salvo, a secretaria parte do que está publicado ou, na primeira
+// vez, do texto que o site já mostra hoje.
+async function editorState(tx: Tx) {
+  const [draft, published, versions] = await Promise.all([
+    tx.siteContentDraft.findUnique({
+      where: { id: 1 },
+      include: { updatedBy: { select: { staffName: true } } },
+    }),
+    tx.siteContentVersion.findFirst({
+      orderBy: { number: 'desc' },
+      include: { createdBy: { select: { staffName: true } } },
+    }),
+    tx.siteContentVersion.findMany({
+      orderBy: { number: 'desc' },
+      take: HISTORY_LIMIT,
+      select: {
+        number: true,
+        kind: true,
+        restoredFrom: true,
+        createdAt: true,
+        createdBy: { select: { staffName: true } },
+      },
+    }),
+  ]);
+  const publishedContent = published && storedContent(published.content);
+  const draftContent = draft
+    ? storedContent(draft.content)
+    : (publishedContent ?? initialSiteContent);
+  return {
+    draft: {
+      content: draftContent,
+      revision: draft?.revision ?? 0,
+      basedOnVersion: draft
+        ? draft.basedOnVersion
+        : (published?.number ?? null),
+      updatedAt: draft?.updatedAt.toISOString() ?? null,
+      updatedBy: draft?.updatedBy.staffName ?? null,
+      unpublished:
+        !publishedContent || !sameContent(draftContent, publishedContent),
+    },
+    published: published && {
+      number: published.number,
+      content: publishedContent,
+      publishedAt: published.createdAt.toISOString(),
+      publishedBy: published.createdBy.staffName,
+    },
+    versions: versions.map((v) => ({
+      number: v.number,
+      kind: v.kind,
+      restoredFrom: v.restoredFrom,
+      createdAt: v.createdAt.toISOString(),
+      createdBy: v.createdBy.staffName,
+    })),
+  };
+}
+
+function checkRevision(draft: { revision: number } | null, expected: number) {
+  if ((draft?.revision ?? 0) !== expected)
+    throw new RequestError(
+      'Outra pessoa alterou o conteúdo enquanto você editava. Recarregue para ver a versão mais recente.',
+      409,
+    );
+}
+
+async function writeDraft(
+  tx: Tx,
+  actorId: string,
+  content: SiteContent,
+  revision: number,
+  basedOnVersion: number | null,
+) {
+  const data = {
+    content,
+    revision: revision + 1,
+    basedOnVersion,
+    updatedById: actorId,
+    updatedAt: new Date(),
+  };
+  await tx.siteContentDraft.upsert({
+    where: { id: 1 },
+    create: { id: 1, ...data },
+    update: data,
+  });
+}
+
+const operations = ['read', 'save', 'publish', 'restore'] as const;
+type Operation = (typeof operations)[number];
+const allowedFields: Record<Operation, string[]> = {
+  read: [],
+  save: ['revision', 'content'],
+  publish: ['revision'],
+  restore: ['revision', 'version'],
+};
+
+export async function siteContentOperation(
+  actorId: string,
+  body: Record<string, unknown>,
+) {
+  const operation = body.operation as Operation;
+  if (!operations.includes(operation))
+    throw new RequestError('Escolha a operação.', 400);
+  if (
+    Object.keys(body).some(
+      (k) => k !== 'operation' && !allowedFields[operation].includes(k),
+    )
+  )
+    throw new RequestError('Confira os campos enviados.', 400);
+  const content =
+    operation === 'save' ? parseEditorContent(body.content) : null;
+  const revision = operation === 'read' ? 0 : revisionInput(body.revision);
+  const result = await getDb().$transaction(async (tx) => {
+    await authorize(tx, actorId);
+    if (operation === 'read') return editorState(tx);
+    const draft = await currentDraft(tx);
+    checkRevision(draft, revision);
+    const latest = await latestVersion(tx);
+    if (operation === 'save') {
+      await writeDraft(
+        tx,
+        actorId,
+        content!,
+        revision,
+        draft ? draft.basedOnVersion : (latest?.number ?? null),
+      );
+    } else if (operation === 'publish') {
+      if (!draft)
+        throw new RequestError('Salve o rascunho antes de publicar.', 409);
+      const draftContent = storedContent(draft.content);
+      if (latest && sameContent(draftContent, storedContent(latest.content)))
+        throw new RequestError('O site já mostra este conteúdo.', 409);
+      const number = (latest?.number ?? 0) + 1;
+      await tx.siteContentVersion.create({
+        data: {
+          number,
+          content: draftContent,
+          kind: 'PUBLISH',
+          createdById: actorId,
+        },
+      });
+      await writeDraft(tx, actorId, draftContent, revision, number);
+    } else {
+      const wanted = body.version;
+      if (typeof wanted !== 'number' || !Number.isInteger(wanted))
+        throw new RequestError('Escolha a versão a restaurar.', 400);
+      const source = await tx.siteContentVersion.findUnique({
+        where: { number: wanted },
+      });
+      if (!source) throw new RequestError('Versão não encontrada.', 404);
+      if (!latest || source.number === latest.number)
+        throw new RequestError('Essa já é a versão publicada.', 409);
+      const restored = storedContent(source.content);
+      const number = latest.number + 1;
+      await tx.siteContentVersion.create({
+        data: {
+          number,
+          content: restored,
+          kind: 'RESTORE',
+          restoredFrom: source.number,
+          createdById: actorId,
+        },
+      });
+      await writeDraft(tx, actorId, restored, revision, number);
+    }
+    return editorState(tx);
+  });
+  if (operation === 'publish' || operation === 'restore') cached = null;
+  return result;
+}
+
+function parseEditorContent(value: unknown) {
+  try {
+    return parseSiteContent(value);
+  } catch (error) {
+    if (error instanceof SiteContentError)
+      throw new RequestError(error.message, 422);
+    throw error;
+  }
+}
+
+// Leitura pública: somente a última versão publicada, sem autoria.
+const CACHE_MS = 30 * 1000;
+let cached: {
+  at: number;
+  value: { version: number; publishedAt: string; content: SiteContent } | null;
+} | null = null;
+
+export async function publishedSiteContent(now = Date.now()) {
+  if (cached && now - cached.at < CACHE_MS) return cached.value;
+  const latest = await getDb().siteContentVersion.findFirst({
+    orderBy: { number: 'desc' },
+    select: { number: true, content: true, createdAt: true },
+  });
+  const value = latest && {
+    version: latest.number,
+    publishedAt: latest.createdAt.toISOString(),
+    content: storedContent(latest.content),
+  };
+  cached = { at: now, value };
+  return value;
+}
+
+export function clearPublishedSiteContentCache() {
+  cached = null;
+}

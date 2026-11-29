@@ -1,0 +1,248 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { openTestEnvironment, reportTestFailure } from './test-environment';
+import { hashPassword } from '../src/lib/password';
+import { initialSiteContent } from '../../../shared/site-content/site-content';
+
+// EC-139: rascunho não aparece no site; publicar, restaurar, concorrência,
+// autorização e histórico imutável, pelo HTTP do portal em banco descartável.
+async function main() {
+  const env = await openTestEnvironment({ http: true }),
+    { db, base } = env;
+  try {
+    const password = 'ConteudoSite#123';
+    const staff = async (name: string, role = 'secretary') =>
+      db.account.create({
+        data: {
+          staffName: name,
+          role,
+          status: 'active',
+          email: randomUUID() + '@example.invalid',
+          passwordHash: await hashPassword(password),
+        },
+      });
+    const ana = await staff('Secretaria fictícia Ana');
+    const bia = await staff('Secretaria fictícia Bia');
+    const pupil = await db.student.create({
+      data: {
+        fullName: 'Aluno fictício do site',
+        birthDate: new Date('2008-01-01'),
+        account: {
+          create: {
+            email: randomUUID() + '@example.invalid',
+            role: 'student',
+            status: 'active',
+            passwordHash: await hashPassword(password),
+          },
+        },
+      },
+      include: { account: true },
+    });
+    const login = async (email: string | null) => {
+      const response = await fetch(base + '/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: base },
+        body: JSON.stringify({ identifier: email, password }),
+      });
+      assert.equal(response.status, 200);
+      return response.headers.get('set-cookie')!.split(';')[0];
+    };
+    const [anaCookie, biaCookie, pupilCookie] = [
+      await login(ana.email),
+      await login(bia.email),
+      await login(pupil.account!.email),
+    ];
+    const post = (cookie: string | null, body: object, origin = base) =>
+      fetch(base + '/api/secretaria/site', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: origin,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+    const ok = async (cookie: string, body: object) => {
+      const response = await post(cookie, body);
+      const data = await response.json();
+      assert.equal(response.status, 200, JSON.stringify(data));
+      return data;
+    };
+    const publicContent = async () => {
+      const response = await fetch(base + '/api/publico/conteudo');
+      if (response.status === 204) return null;
+      assert.equal(response.status, 200);
+      const data = await response.json();
+      assert.deepEqual(Object.keys(data).sort(), [
+        'content',
+        'publishedAt',
+        'version',
+      ]);
+      return data;
+    };
+
+    // Autorização: sem sessão, aluno, outra origem e operação desconhecida.
+    assert.equal((await post(null, { operation: 'read' })).status, 401);
+    assert.equal((await post(pupilCookie, { operation: 'read' })).status, 403);
+    assert.equal(
+      (
+        await post(
+          anaCookie,
+          { operation: 'read' },
+          'https://outro.example.invalid',
+        )
+      ).status,
+      403,
+    );
+    assert.equal((await post(anaCookie, { operation: 'apagar' })).status, 400);
+    assert.equal(
+      (await post(anaCookie, { operation: 'read', extra: 1 })).status,
+      400,
+    );
+
+    // Primeira leitura: rascunho parte do texto atual do site e nada publicado.
+    let state = await ok(anaCookie, { operation: 'read' });
+    assert.deepEqual(state.draft.content, initialSiteContent);
+    assert.equal(state.draft.revision, 0);
+    assert.equal(state.published, null);
+    assert.equal(await publicContent(), null);
+    assert.equal(
+      (await post(anaCookie, { operation: 'publish', revision: 0 })).status,
+      409,
+    );
+
+    // Rascunho salvo aparece na prévia da secretaria, não no site.
+    const v1 = {
+      ...initialSiteContent,
+      history: ['Primeira versão pública.', 'Segundo parágrafo.'],
+    };
+    state = await ok(anaCookie, {
+      operation: 'save',
+      revision: 0,
+      content: v1,
+    });
+    assert.equal(state.draft.revision, 1);
+    assert.equal(state.draft.updatedBy, 'Secretaria fictícia Ana');
+    assert.equal(state.draft.unpublished, true);
+    assert.deepEqual(state.draft.content, v1);
+    assert.equal(await publicContent(), null);
+
+    // Conteúdo inválido não chega ao banco.
+    const invalid = await post(anaCookie, {
+      operation: 'save',
+      revision: 1,
+      content: { ...v1, history: [] },
+    });
+    assert.equal(invalid.status, 422);
+    assert.match((await invalid.json()).error, /parágrafos/);
+
+    // Publicação registra autoria e data; o site passa a ler a versão 1.
+    state = await ok(anaCookie, { operation: 'publish', revision: 1 });
+    assert.equal(state.published.number, 1);
+    assert.equal(state.published.publishedBy, 'Secretaria fictícia Ana');
+    assert.equal(state.draft.unpublished, false);
+    let site = await publicContent();
+    assert.equal(site.version, 1);
+    assert.deepEqual(site.content, v1);
+    assert.equal(
+      (await post(anaCookie, { operation: 'publish', revision: 2 })).status,
+      409,
+      'publicar de novo o mesmo conteúdo',
+    );
+
+    // Edição concorrente: Bia salva primeiro; a revisão antiga de Ana é recusada.
+    const v2 = { ...v1, schoolName: 'ETE Fictícia Editada' };
+    await ok(biaCookie, { operation: 'save', revision: 2, content: v2 });
+    const stale = await post(anaCookie, {
+      operation: 'save',
+      revision: 2,
+      content: { ...v1, history: ['Edição perdida.'] },
+    });
+    assert.equal(stale.status, 409);
+    assert.equal(
+      (await post(anaCookie, { operation: 'publish', revision: 2 })).status,
+      409,
+    );
+    state = await ok(anaCookie, { operation: 'read' });
+    assert.deepEqual(state.draft.content, v2);
+    assert.equal(state.draft.updatedBy, 'Secretaria fictícia Bia');
+    assert.equal(
+      (await publicContent()).version,
+      1,
+      'rascunho não altera o site',
+    );
+
+    state = await ok(biaCookie, { operation: 'publish', revision: 3 });
+    assert.equal(state.published.number, 2);
+    site = await publicContent();
+    assert.equal(site.content.schoolName, 'ETE Fictícia Editada');
+
+    // Restaurar a versão 1 cria a versão 3 e volta o site e o rascunho.
+    assert.equal(
+      (await post(anaCookie, { operation: 'restore', revision: 4, version: 2 }))
+        .status,
+      409,
+    );
+    assert.equal(
+      (
+        await post(anaCookie, {
+          operation: 'restore',
+          revision: 4,
+          version: 99,
+        })
+      ).status,
+      404,
+    );
+    state = await ok(anaCookie, {
+      operation: 'restore',
+      revision: 4,
+      version: 1,
+    });
+    assert.equal(state.published.number, 3);
+    assert.deepEqual(state.draft.content, v1);
+    assert.deepEqual(
+      state.versions.map(
+        (v: { number: number; kind: string; restoredFrom: number | null }) => [
+          v.number,
+          v.kind,
+          v.restoredFrom,
+        ],
+      ),
+      [
+        [3, 'RESTORE', 1],
+        [2, 'PUBLISH', null],
+        [1, 'PUBLISH', null],
+      ],
+    );
+    site = await publicContent();
+    assert.equal(site.version, 3);
+    assert.deepEqual(site.content, v1);
+
+    // Conta da secretaria sem acesso ativo perde a sessão aberta.
+    await db.account.update({
+      where: { id: bia.id },
+      data: { status: 'pending', passwordHash: null },
+    });
+    assert.ok(
+      [401, 403].includes(
+        (await post(biaCookie, { operation: 'read' })).status,
+      ),
+    );
+
+    // Histórico de publicações não pode ser alterado nem apagado.
+    await assert.rejects(
+      db.$executeRaw`UPDATE site_content_versions SET kind='PUBLISH' WHERE number=3`,
+    );
+    await assert.rejects(
+      db.$executeRaw`DELETE FROM site_content_versions WHERE number=1`,
+    );
+    assert.equal(await db.siteContentVersion.count(), 3);
+    console.log(
+      'OK: conteúdo do site separa rascunho e publicação, restaura versões e recusa edição concorrente e acesso indevido.',
+    );
+  } finally {
+    await env.close();
+  }
+}
+
+main().catch(reportTestFailure);
