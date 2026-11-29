@@ -635,9 +635,9 @@ export default function StudentAdministration() {
                       setHistoryPage(1);
                       setMessage('');
                     }}
+                    aria-label={`Ver aluno e bloqueios de ${s.name}`}
                   >
                     Ver aluno e bloqueios
-                    <span className="visually-hidden"> de {s.name}</span>
                   </button>
                 </li>
               ))}

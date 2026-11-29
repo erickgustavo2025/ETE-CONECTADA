@@ -199,11 +199,9 @@ export default function SchoolClassList({
                       type="button"
                       className="ete-button"
                       onClick={() => onSelect(row)}
+                      aria-label={`Ver alunos da turma ${row.className} · ${row.periodLabel ?? 'sem período'}`}
                     >
                       Ver alunos
-                      <span className="visually-hidden">
-                        {` da turma ${row.className} · ${row.periodLabel ?? 'sem período'}`}
-                      </span>
                     </button>
                     {row.periodLabel && row.stage && (
                       <button
@@ -213,11 +211,9 @@ export default function SchoolClassList({
                           setEditing(row);
                           setNotice('');
                         }}
+                        aria-label={`Adicionar aluno à turma ${row.className}`}
                       >
                         Adicionar aluno
-                        <span className="visually-hidden">
-                          {` à turma ${row.className}`}
-                        </span>
                       </button>
                     )}
                   </div>
