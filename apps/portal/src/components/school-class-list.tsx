@@ -1,5 +1,6 @@
 'use client';
 import ManualSchoolForm from './manual-school-form';
+import ClassConfirmation from './class-confirmation';
 import { useEffect, useState } from 'react';
 import type {
   SchoolClassResult,
@@ -8,9 +9,12 @@ import type {
 import styles from './document-registry.module.css';
 export default function SchoolClassList({
   onSelect,
+  onConfirmed,
 }: {
   onSelect: (row: SchoolClassSummary) => void;
+  onConfirmed?: () => void;
 }) {
+  const [confirming, setConfirming] = useState<SchoolClassSummary | null>(null);
   const [mode, setMode] = useState<'INTEGRADO' | 'SUBSEQUENTE'>('INTEGRADO');
   const [cursor, setCursor] = useState<string | null>(null);
   const [page, setPage] = useState(1),
@@ -146,6 +150,19 @@ export default function SchoolClassList({
         </button>
       </div>
       {notice && <p role="status">{notice}</p>}
+      {confirming && (
+        <ClassConfirmation
+          target={confirming}
+          onClose={() => setConfirming(null)}
+          onDone={(message) => {
+            setConfirming(null);
+            setNotice(message);
+            setCursor(null);
+            setRefresh((n) => n + 1);
+            onConfirmed?.();
+          }}
+        />
+      )}
       {editing === 'class' && (
         <ManualSchoolForm
           key={mode}
@@ -194,6 +211,13 @@ export default function SchoolClassList({
                     {row.periodLabel ?? 'Período não informado'} ·{' '}
                     {row.students} aluno(s)
                   </p>
+                  {!!row.unconfirmed && (
+                    <p className={styles.badges}>
+                      <span className={styles.badge} data-tone="warn">
+                        {row.unconfirmed} matrícula(s) a conferir
+                      </span>
+                    </p>
+                  )}
                   <div className={styles.actions}>
                     <button
                       type="button"
@@ -214,6 +238,19 @@ export default function SchoolClassList({
                         aria-label={`Adicionar aluno à turma ${row.className}`}
                       >
                         Adicionar aluno
+                      </button>
+                    )}
+                    {!!row.unconfirmed && (
+                      <button
+                        type="button"
+                        className="ete-button ete-button--secondary"
+                        onClick={() => {
+                          setConfirming(row);
+                          setNotice('');
+                        }}
+                        aria-label={`Confirmar matrículas da turma ${row.className}`}
+                      >
+                        Confirmar matrículas
                       </button>
                     )}
                   </div>

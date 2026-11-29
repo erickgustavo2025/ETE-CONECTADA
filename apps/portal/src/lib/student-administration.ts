@@ -303,21 +303,33 @@ export async function administerStudents(
                     ],
                   },
                 ]
-              : input.status === 'UNBLOCKED'
+              : input.status === 'UNCONFIRMED'
                 ? [
                     {
-                      loginBlocked: false,
-                      issuanceBlocked: false,
                       enrollments: {
-                        none: {
-                          status: { not: 'ENDED' as const },
-                          repetitionPending: true,
-                          repetitionOverride: false,
+                        some: {
+                          ...enrollment,
+                          status: 'UNCONFIRMED' as const,
+                          repetitionPending: false,
                         },
                       },
                     },
                   ]
-                : []),
+                : input.status === 'UNBLOCKED'
+                  ? [
+                      {
+                        loginBlocked: false,
+                        issuanceBlocked: false,
+                        enrollments: {
+                          none: {
+                            status: { not: 'ENDED' as const },
+                            repetitionPending: true,
+                            repetitionOverride: false,
+                          },
+                        },
+                      },
+                    ]
+                  : []),
         ],
       };
       const total = await tx.student.count({ where });

@@ -462,6 +462,7 @@ export default function StudentAdministration() {
               }
             >
               <option value="">Todas as situações</option>
+              <option value="UNCONFIRMED">Matrícula a conferir</option>
               <option value="UNBLOCKED">Sem bloqueios</option>
               <option value="LOGIN_BLOCKED">Acesso bloqueado</option>
               <option value="ISSUANCE_BLOCKED">
@@ -603,6 +604,14 @@ export default function StudentAdministration() {
                       >
                         {accountLabel(s.accountStatus)}
                       </span>
+                      {s.enrollments.some(
+                        (e) =>
+                          e.status === 'UNCONFIRMED' && !e.repetitionPending,
+                      ) && (
+                        <span className={styles.badge} data-tone="warn">
+                          A conferir
+                        </span>
+                      )}
                       <span
                         className={styles.badge}
                         data-tone={s.loginBlocked ? 'blocked' : 'ok'}
@@ -666,6 +675,9 @@ export default function StudentAdministration() {
         </section>
       )}
       <SchoolClassList
+        onConfirmed={() => {
+          if (applied) setRefresh((n) => n + 1);
+        }}
         onSelect={(row) => {
           const next = {
             ...initial,

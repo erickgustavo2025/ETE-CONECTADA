@@ -45,6 +45,7 @@ export type SchoolClassSummary = {
   periodLabel: string | null;
   courseLabel: string;
   students: number;
+  unconfirmed?: number;
 };
 export type SchoolClassResult = {
   classes: SchoolClassSummary[];
