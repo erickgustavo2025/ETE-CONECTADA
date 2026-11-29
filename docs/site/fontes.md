@@ -93,3 +93,40 @@ Outras fontes úteis: matéria da SEE-PE sobre o projeto "Declare certo" (https:
 - Origem: vídeo de drone da escola enviado pela equipe (arquivo "ETE Advogado José David Gil Rodrigues 720P", 9 min, 1280×720). ✅ Vídeo da própria escola, uso confirmado pela equipe.
 - Edição: loop de 20 s, acelerado 2,5×, com fusão de 1 s entre os trechos 0:04–0:17 (fachada com a logo), 0:40–0:55 (prédio principal), 2:38–2:53 (pátio) e 7:40–7:55 (parede azul). O trecho da BR-101 com caminhões ficou de fora. Sem áudio.
 - Arquivos: `apps/site/public/video/drone-720.mp4` (4,1 MB), `drone-480.mp4` (1,8 MB, celular) e `drone-poster.jpg` (capa).
+
+## Símbolos dos cursos
+
+- **Administração:** refeito em SVG a partir da imagem enviada pela equipe (símbolo da profissão).
+- **Desenvolvimento de Sistemas:** vetorizado da imagem enviada pela equipe (xícara do Java).
+- **Enfermagem:** desenho próprio em SVG seguindo a Resolução COFEN nº 218/1999, que define o símbolo do técnico e auxiliar de enfermagem como lâmpada a óleo e seringa, e a cor verde. Fonte: https://www.cofen.gov.br/resoluo-cofen-2181999/. ❓ Se a escola ou o COREN-PE tiver um modelo oficial, trocar `apps/site/public/images/cursos/enfermagem.svg`.
+
+## Dimensões da estrutura (medidas aéreas, 29/11/2026)
+
+Não encontramos a planta oficial da escola em fontes públicas. As medidas abaixo vêm do contorno dos prédios no OpenStreetMap (https://www.openstreetmap.org/way/428080501), conferido sobre imagem de satélite (Esri World Imagery, 0,2956 m por pixel). Erro estimado de 1 a 2 m. São referências, não cotas de projeto.
+
+| Elemento                                          | Medida                                       | Fonte                                                   |
+| ------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
+| Terreno (contorno do campus)                      | cerca de 165 × 87 m, 13.900 m²               | OSM, way 428080501                                      |
+| Bloco principal (salas), em "U" com pátio interno | 68 × 63 m por fora, 2.275 m² de área ocupada | OSM, relation 8398048                                   |
+| **Quadra coberta (telhado em arco)**              | **cerca de 43 × 25–26 m, 1.100 a 1.120 m²**  | OSM, way 599959323, e medição na imagem (42,7 × 25,4 m) |
+| Teatro de arena                                   | 23,4 × 21,5 m, 501 m²                        | OSM, way 599959324                                      |
+| Refeitório                                        | 24,0 × 21,4 m, 513 m²                        | OSM, way 599959325                                      |
+
+- O telhado mede 43 × 26 m por fora, então a quadra de jogo é menor. Pelo padrão de quadras de ETEs em Pernambuco no PLIPE do MEC (https://www.gov.br/mec/pt-br/novo-ensino-medio-descontinuado/pdfs/PLIPE.pdf), os tamanhos são G 32 × 24 m, P 33 × 19 m e PP 26 × 17 m. ❓ Não sabemos qual é o desta escola.
+- ❓ **Altura:** não medida. O OpenStreetMap marca o bloco principal com 1 pavimento, mas o vídeo de drone mostra o prédio com duas fileiras de janelas. Confirmar no local.
+- O contorno do mapa está levemente deslocado em relação à imagem de satélite, mas as dimensões batem.
+- Projeto padrão "ETE Pernambuco" (CEHAB/SEPE), que prevê 12 salas, auditório, biblioteca, teatro de arena, refeitório e quadra coberta: https://share.cehab.pe.gov.br/download.php?id=211636. ❓ Não foi lido: o servidor tem certificado inválido. Abrir pelo navegador e conferir se é o projeto desta escola.
+- Onde pedir a planta (as-built): Gerência Regional de Educação Recife Sul, Superintendência de Infraestrutura da SEE-PE ou CEHAB.
+
+### Projeto padrão "ETE Padrão" (SEPE/CEHAB), usado só como referência
+
+Baixamos 5 pranchas de elétrica do projeto padrão de ETE da Secretaria de Projetos Estratégicos (SEPE, 2025), hospedadas em `share.cehab.pe.gov.br` (ids 211566, 211693, 211703, 211705 e 211692). O servidor usa um certificado válido, mas emitido para `*.getic.pe.gov.br`, então o acesso foi feito verificando o certificado por esse nome, sem desligar a verificação. A prancha 211566 é a implantação da ETE de Nazaré da Mata.
+
+- **Não é a planta da ETE Jordão.** É um projeto de 2025 e a escola é de 2016. O programa é parecido (12 salas, quadra coberta, teatro de arena, refeitório, laboratórios, bloco em "U"), mas o desenho é outro.
+- **Escala:** o carimbo diz 1/100, mas as áreas escritas nos ambientes (laboratório de 60,62 m² e galpão da quadra de 862,20 m²) indicam cerca de 1:200, com erro de 5%. A implantação inteira dá uns 139 × 129 m, coerente com o terreno de 19.224 m² citado na prancha.
+- **Quadra do padrão:** área de jogo de cerca de **26 × 15 m**; galpão coberto de cerca de 22 × 31 m; com os vestiários, a área coberta é de **862,20 m²** (valor escrito na prancha), em torno de 22 × 39 m.
+- **Comparação:** o telhado da ETE Jordão tem cerca de 43 × 26 m (1.100 m²), maior que o galpão do padrão. Portanto as cotas do padrão **não valem** para a quadra da escola.
+
+### Valor adotado no site
+
+A equipe decidiu usar **cerca de 1.100 m²** para o galpão coberto da quadra, na página `/estrutura/quadra-poliesportiva`. É o valor aproximado medido pelo satélite (43 × 26 m); não é cota de projeto. Trocar pela área oficial quando a escola fornecer a planta.
