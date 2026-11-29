@@ -597,6 +597,13 @@ main {
   gap: 18px;
   align-items: flex-start;
 }
+.course-head > div {
+  min-width: 0;
+}
+.course-head h3,
+.project-card h3 {
+  overflow-wrap: break-word;
+}
 .course-head h3 {
   margin: 2px 0 8px;
   font-size: 23px;
@@ -1114,7 +1121,19 @@ main {
   }
   .course-grid,
   .project-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .course-head {
+    gap: 14px;
+  }
+  .course-badge {
+    width: 54px;
+    height: 54px;
+    padding: 8px;
+    border-radius: 14px;
+  }
+  .course-head h3 {
+    font-size: 21px;
   }
   .patron {
     flex-direction: column;
