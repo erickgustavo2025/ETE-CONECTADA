@@ -660,18 +660,42 @@ main {
   outline-offset: 3px;
 }
 .carousel-progress {
-  height: 4px;
-  margin-top: 8px;
-  border-radius: 4px;
+  position: relative;
+  height: 6px;
+  margin-top: 10px;
+  border-radius: 6px;
   background: var(--border);
-  overflow: hidden;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
 }
-.carousel-progress span {
-  display: block;
+/* Área de toque maior que a barra visível. */
+.carousel-progress::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+.carousel-thumb {
+  position: absolute;
+  top: 0;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--blue);
-  transition: width 0.2s ease;
+  cursor: grab;
+  transition:
+    height 0.15s ease,
+    top 0.15s ease,
+    background 0.15s ease;
+}
+.carousel-progress:hover .carousel-thumb,
+.carousel-progress.is-dragging .carousel-thumb {
+  top: -2px;
+  height: 10px;
+  background: var(--blue-hover);
+}
+.carousel-progress.is-dragging,
+.carousel-progress.is-dragging .carousel-thumb {
+  cursor: grabbing;
 }
 .carousel-track {
   display: grid;
