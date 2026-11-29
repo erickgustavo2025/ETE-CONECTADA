@@ -41,6 +41,7 @@
 !shared/**
 !scripts/check-standalone.mjs
 !scripts/start-standalone.mjs
+!scripts/site-numbers-live.mjs
 
 # Negativas finais também protegem pastas que precisam ser incluídas acima.
 **/.[eE][nN][vV]*
