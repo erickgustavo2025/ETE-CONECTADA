@@ -4,8 +4,6 @@ A turma reúne dez alunos fictícios do Integrado de Desenvolvimento de Sistemas
 
 ## Preparar o ambiente local
 
-Para rodar o site e o portal pelas imagens publicadas, siga o [guia do laboratório FAP no Docker](ambiente-fap-ghcr.md). Os passos abaixo são para desenvolvimento pelo código-fonte.
-
 1. Clone o projeto, rode `npm ci --ignore-scripts` e siga a [preparação do PostgreSQL local identificado](testes-isolados.md#preparar-o-banco). Use um banco novo para a equipe e a credencial limitada do [guia do portal](../apps/portal/prisma/README.md).
 2. No terminal de manutenção com as variáveis de teste configuradas, rode `npm run db:generate --workspace @ete-conectada/portal` e depois `npm run db:demo:devops`. O segundo comando aplica as migrações do banco identificado e carrega os dez registros. Ao refazer a carga, as contas e os vínculos existentes são preservados.
 3. No terminal de desenvolvimento, exporte a `DATABASE_URL` do papel limitado, defina `PORTAL_PUBLIC_URL=http://127.0.0.1:3001` e rode `npm run dev --workspace @ete-conectada/portal -- --hostname 127.0.0.1`. Para obter o link de confirmação na própria tela, deixe as variáveis de SMTP e Resend vazias, inclusive `EMAIL_FROM` e `EMAIL_TRANSPORT`.
@@ -27,3 +25,5 @@ O comando de carga roda pelo código-fonte. As imagens GHCR trazem as aplicaçõ
 | Ravi Vale Castro  | 9900308   | 13/08/2008 | Daniel Vale Castro             | 99999030882  |
 | Mila Duarte Lima  | 9900309   | 30/09/2008 | Ana Duarte Lima                | 99999030963  |
 | Noé Rocha Melo    | 9900310   | 11/10/2008 | Bruno Rocha Melo               | 99999031005  |
+
+Para rodar o site e o portal pelas imagens publicadas, siga o [guia do laboratório FAP no Docker](ambiente-fap-ghcr.md).
