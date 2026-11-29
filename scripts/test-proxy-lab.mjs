@@ -6,7 +6,10 @@ import { connect as tlsConnect } from 'node:tls';
 import { X509Certificate } from 'node:crypto';
 import { chromium, expect } from '@playwright/test';
 import { waitForNetworkStability } from './network-stability.mjs';
-import { cancelledEntryPrefetch } from './browser-resource.mjs';
+import {
+  cancelledBackgroundVideo,
+  cancelledEntryPrefetch,
+} from './browser-resource.mjs';
 
 const mode = process.argv[2];
 assert.ok(['probe', 'apps', 'rotated'].includes(mode));
@@ -280,6 +283,18 @@ if (mode === 'probe') {
             });
         });
         page.on('requestfailed', (request) => {
+          if (
+            cancelledBackgroundVideo(
+              {
+                error: request.failure()?.errorText,
+                type: request.resourceType(),
+                method: request.method(),
+                url: request.url(),
+              },
+              origin('site'),
+            )
+          )
+            return;
           if (
             cancelledEntryPrefetch(
               {
