@@ -1,0 +1,119 @@
+import styles from './secretary-help.module.css';
+
+// Passo a passo das tarefas mais comuns da secretaria, em português simples.
+const guides: {
+  title: string;
+  intro?: string;
+  steps: string[];
+  note?: string;
+}[] = [
+  {
+    title: 'Colocar uma turma nova no portal',
+    intro:
+      'A turma é criada pela planilha .xls exportada do sistema da escola. Cada aba da planilha é uma turma.',
+    steps: [
+      'Clique em Importar integrado ou Importar subsequente, conforme a turma.',
+      'Arraste a planilha para a área do arquivo (ou clique em Escolher arquivo) e clique em Ler arquivo.',
+      'Confira o código da turma, o curso, a série ou módulo e o ano de cada aba. Marque Conferi turma em cada uma.',
+      'Clique em Gerar prévia e veja quem é novo, quem mudou e se há conflito.',
+      'Clique em Aplicar importação e confirme.',
+      'No resultado, use Confirmar matrículas em cada turma importada.',
+    ],
+    note: 'Se o código ou o ano da turma estiverem errados, corrija a exportação e leia o arquivo de novo: esses dados não são editados no portal.',
+  },
+  {
+    title: 'Confirmar as matrículas de uma turma',
+    intro:
+      'Aluno importado ou cadastrado à mão entra como Matrícula a conferir e só consegue pedir declaração depois da conferência.',
+    steps: [
+      'Abra Alunos. As turmas com pendência mostram quantas matrículas estão a conferir.',
+      'Clique em Confirmar matrículas no cartão da turma.',
+      'Confira a lista de alunos, escreva o motivo e marque que conferiu a lista.',
+      'Clique em Confirmar. Cada aluno recebe o próprio registro no histórico.',
+    ],
+    note: 'Se algum aluno ficar de fora, abra Ver aluno e bloqueios dele e use Conferir situação escolar.',
+  },
+  {
+    title: 'Encontrar um aluno',
+    steps: [
+      'Na página inicial, digite o nome ou a matrícula em Buscar aluno.',
+      'Ou abra Alunos e use a busca, ou clique em Ver alunos no cartão da turma.',
+      'Clique em Ver aluno e bloqueios para abrir a ficha: matrículas, declarações e bloqueios.',
+    ],
+  },
+  {
+    title: 'Adicionar um aluno que não veio na planilha',
+    steps: [
+      'Abra Alunos e encontre o cartão da turma (ou use Cadastrar turma, com o código igual ao da planilha).',
+      'Clique em Adicionar aluno e preencha nome, matrícula, nascimento e filiação.',
+      'Clique em Conferir cadastro e depois em Confirmar cadastro.',
+      'Confirme a matrícula do aluno, como no passo a passo acima.',
+    ],
+  },
+  {
+    title: 'Bloquear ou liberar um aluno',
+    intro:
+      'Bloquear o acesso desconecta o aluno do portal. Bloquear novas declarações mantém o acesso e os downloads antigos. Nenhum bloqueio cancela documento já emitido.',
+    steps: [
+      'Abra a ficha do aluno em Ver aluno e bloqueios.',
+      'Clique em Bloquear acesso ou Bloquear novas declarações (ou Desbloquear).',
+      'Escreva o motivo, marque a conferência e confirme.',
+    ],
+  },
+  {
+    title: 'Consultar ou cancelar uma declaração',
+    steps: [
+      'Abra Declarações e busque pelo nome ou pela matrícula (ou use Abrir no painel de declarações na ficha do aluno).',
+      'Clique em Ver documentos de (nome do aluno) e depois em Ver declaração.',
+      'Para cancelar, clique em Cancelar documento, escreva o motivo e confirme.',
+    ],
+    note: 'O documento cancelado e o motivo continuam no histórico. Uma nova emissão pelo aluno substitui a anterior automaticamente.',
+  },
+  {
+    title: 'Corrigir nome, nascimento ou filiação',
+    steps: [
+      'Corrija os dados no sistema da escola e exporte a planilha da turma de novo.',
+      'Importe a planilha. A prévia mostra o que vai mudar em cada aluno.',
+      'Confira as mudanças de identidade e aplique a importação.',
+    ],
+    note: 'Matrícula, CPF e e-mail não são alterados pela secretaria no portal: a matrícula identifica o aluno, e CPF e e-mail são informados por ele no primeiro acesso.',
+  },
+  {
+    title: 'Saber quem fez uma alteração',
+    steps: [
+      'Abra Histórico.',
+      'Use Hoje, Últimos 7 dias ou Últimos 30 dias, ou filtre por aluno e categoria.',
+      'Cada registro mostra a data, a ação, o responsável e o motivo.',
+    ],
+  },
+];
+
+export default function SecretaryHelp() {
+  return (
+    <section className="document-page" aria-labelledby="help-title">
+      <h1 id="help-title">Como fazer</h1>
+      <p className="document-intro">
+        Passo a passo das tarefas mais comuns da secretaria. Clique numa tarefa
+        para ver os passos.
+      </p>
+      <div className={styles.guides}>
+        {guides.map((guide, index) => (
+          <details
+            key={guide.title}
+            className={styles.guide}
+            open={index === 0}
+          >
+            <summary>{guide.title}</summary>
+            {guide.intro && <p>{guide.intro}</p>}
+            <ol>
+              {guide.steps.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            {guide.note && <p className={styles.note}>{guide.note}</p>}
+          </details>
+        ))}
+      </div>
+    </section>
+  );
+}
