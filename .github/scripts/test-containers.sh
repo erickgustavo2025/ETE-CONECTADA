@@ -113,6 +113,7 @@ done
 CONTAINER_EXPECTED_PORTAL_ORIGIN="$portal_origin" \
 CONTAINER_SITE_URL="${urls[site]}" CONTAINER_PORTAL_URL="${urls[portal]}" node scripts/test-container-browser.mjs
 CONTAINER_SITE_URL="${urls[site]}" node scripts/test-site-mobile.mjs
+node scripts/test-site-numbers-live.mjs
 
 # Scanner fixo e verificado, sem ler configurações/segredos do desenvolvedor.
 curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \

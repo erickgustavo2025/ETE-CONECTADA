@@ -1,11 +1,19 @@
 import { randomBytes } from 'node:crypto';
-import { trustedOrigin } from '../../shared/request-origin';
+import { configuredOrigin, trustedOrigin } from '../../shared/request-origin';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requestSecurityHeaders } from '../../shared/security-headers';
 
 export function proxy(request: NextRequest) {
   const nonce = randomBytes(18).toString('base64');
   const security = requestSecurityHeaders(nonce);
+  const siteOrigin = configuredOrigin(process.env.SITE_PUBLIC_URL);
+  if (process.env.PUBLIC_SCHOOL_NUMBERS_ENABLED === 'true' && siteOrigin) {
+    const websocket = new URL('/numeros-ao-vivo', siteOrigin);
+    websocket.protocol = 'wss:';
+    security['Content-Security-Policy'] = security[
+      'Content-Security-Policy'
+    ].replace("connect-src 'self'", `connect-src 'self' ${websocket.href}`);
+  }
   // Só o site incorpora o mapa da seção "Como chegar".
   security['Content-Security-Policy'] +=
     '; frame-src https://www.openstreetmap.org';

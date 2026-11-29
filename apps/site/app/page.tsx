@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
 import CountUp from '../components/count-up';
+import EnrollmentNumbers from '../components/enrollment-numbers';
 import HeroVideo from '../components/hero-video';
 import ModalityTabs from '../components/modality-tabs';
 import StructureCarousel from '../components/structure-carousel';
@@ -105,8 +106,9 @@ function ProjectList({ mode }: { mode: Modalidade }) {
 
 export default async function Home() {
   const portal = await portalDestination();
-  const [numbers, content] = await Promise.all([
-    schoolNumbers(portal?.href),
+  const showLiveNumbers = process.env.PUBLIC_SCHOOL_NUMBERS_ENABLED === 'true';
+  const [liveNumbers, content] = await Promise.all([
+    showLiveNumbers ? schoolNumbers(portal?.href) : null,
     publishedContent(portal?.href),
   ]);
   const history = content?.history ?? historia;
@@ -174,28 +176,7 @@ export default async function Home() {
 
         <section className="numbers" aria-label="A escola em números">
           <ul className="container numbers-grid">
-            {numbers && numbers.total > 0 && (
-              <>
-                <li className="number-main">
-                  <strong>
-                    <CountUp value={numbers.total} />
-                  </strong>
-                  <span>estudantes hoje</span>
-                </li>
-                <li>
-                  <strong>
-                    <CountUp value={numbers.integrado} />
-                  </strong>
-                  <span>no Integrado</span>
-                </li>
-                <li>
-                  <strong>
-                    <CountUp value={numbers.subsequente} />
-                  </strong>
-                  <span>no Subsequente</span>
-                </li>
-              </>
-            )}
+            <EnrollmentNumbers initial={liveNumbers} live={showLiveNumbers} />
             <li>
               <strong>
                 <CountUp value={escola.salas} />

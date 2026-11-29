@@ -1,6 +1,7 @@
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { crossAppDestination } from '../../../shared/navigation/cross-app-destination';
+import { parseEnrollmentTotals } from '../../../shared/enrollment-totals.mjs';
 import {
   parseSiteContent,
   type SiteContent,
@@ -26,11 +27,9 @@ export async function portalDestination() {
   );
 }
 
-export type SchoolNumbers = {
-  integrado: number;
-  subsequente: number;
-  total: number;
-};
+export type SchoolNumbers = NonNullable<
+  ReturnType<typeof parseEnrollmentTotals>
+>;
 
 // O site não acessa o banco: pede ao portal apenas os totais agregados.
 // Sem resposta em 2 s, a seção mostra só os números fixos da escola.
@@ -45,23 +44,7 @@ export async function schoolNumbers(
       cache: 'no-store',
     });
     if (!response.ok) return null;
-    const data: unknown = await response.json();
-    if (
-      typeof data === 'object' &&
-      data !== null &&
-      'integrado' in data &&
-      'subsequente' in data &&
-      'total' in data &&
-      Number.isInteger(data.integrado) &&
-      Number.isInteger(data.subsequente) &&
-      Number.isInteger(data.total)
-    )
-      return {
-        integrado: data.integrado as number,
-        subsequente: data.subsequente as number,
-        total: data.total as number,
-      };
-    return null;
+    return parseEnrollmentTotals(await response.json());
   } catch {
     return null;
   }

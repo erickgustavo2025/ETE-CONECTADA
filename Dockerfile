@@ -49,4 +49,7 @@ ENV HEALTHCHECK_PATH=/login
 COPY --from=portal-build /app/apps/portal/.next/standalone /app
 COPY --from=portal-build /app/apps/portal/public ./public
 COPY --from=portal-build /app/apps/portal/.next/static ./.next/static
+COPY --from=source /app/node_modules/ws /app/node_modules/ws
+COPY --from=source /app/scripts/site-numbers-live.mjs /app/scripts/site-numbers-live.mjs
+COPY --from=source /app/shared/enrollment-totals.mjs /app/shared/enrollment-totals.mjs
 CMD ["node", "/app/start-standalone.mjs"]
