@@ -23,3 +23,5 @@ O comando de carga roda pelo código-fonte. As imagens GHCR trazem as aplicaçõ
 | Ravi Vale Castro  | 9900308   | 13/08/2008 | Daniel Vale Castro             | 99999030882  |
 | Mila Duarte Lima  | 9900309   | 30/09/2008 | Ana Duarte Lima                | 99999030963  |
 | Noé Rocha Melo    | 9900310   | 11/10/2008 | Bruno Rocha Melo               | 99999031005  |
+
+Para rodar o site e o portal pelas imagens publicadas, siga o [guia do laboratório FAP no Docker](ambiente-fap-ghcr.md).

@@ -1,0 +1,39 @@
+# ETE Conectada no Docker — Turma DevOps
+
+O laboratório usa as imagens publicadas do site e do portal, com um PostgreSQL novo e dez alunos fictícios. O Docker prepara o banco e entrega os e-mails de cadastro, senha e convite em uma caixa local. Você usa o Docker Compose, Bash e OpenSSL. No Windows, execute pelo WSL com a integração do Docker habilitada e mantenha a pasta do projeto dentro do WSL.
+
+## Rodar na sua máquina
+
+1. Clone o repositório ou baixe e extraia o ZIP da versão que contém este guia.
+2. Abra o Docker. No terminal, entre na pasta do projeto e execute:
+
+   ```bash
+   bash scripts/fap-local.sh subir
+   ```
+
+3. Para abrir o site e o portal por HTTPS, importe o certificado `tasks/fap-ghcr/ca.pem` como autoridade local no navegador ou no sistema em que vai testar. Remova essa autoridade ao terminar de usar o laboratório. Para conferir o portal no terminal:
+
+   ```bash
+   curl --cacert tasks/fap-ghcr/ca.pem https://portal.ete.localhost:3444/login
+   ```
+
+| Para acessar                    | Endereço                                                       |
+| ------------------------------- | -------------------------------------------------------------- |
+| Site da escola                  | [site.ete.localhost:3443](https://site.ete.localhost:3443)     |
+| Portal                          | [portal.ete.localhost:3444](https://portal.ete.localhost:3444) |
+| Caixa de e-mails do laboratório | [127.0.0.1:8025](http://127.0.0.1:8025)                        |
+
+Abra o portal pelo endereço da tabela. O botão de entrada do site depende de configuração feita ao publicar a imagem.
+
+## Criar as contas
+
+- **Aluno:** abra [Primeiro acesso](https://portal.ete.localhost:3444/cadastro), escolha uma linha da [Turma DevOps](turma-devops.md#dados-para-primeiro-acesso) e preencha os dados fictícios. Use um endereço como `devops-01@example.invalid` e escolha sua senha. Abra o e-mail de confirmação na caixa local e clique no link para ativar a conta.
+- **Secretaria:** abra o convite enviado para `secretaria.fap@example.invalid` na caixa local, defina uma senha e entre pelo portal. Se o convite vencer antes da ativação, execute novamente o comando de subida.
+
+Use apenas dados fictícios neste ambiente. Os endereços ficam na máquina que executa o Docker. Os e-mails ficam na caixa local, e o banco usa um volume exclusivo.
+
+## Parar e retomar
+
+Execute `bash scripts/fap-local.sh parar` para parar os contêineres e preservar as contas e os alunos. Use `subir` para retomar na mesma pasta. Guarde `tasks/fap-ghcr` enquanto usar o volume: a pasta contém as credenciais geradas para esse banco e o certificado local.
+
+O Compose baixa **site** e **portal** pelo GHCR, ambos da versão `sha-056d7265ded1` para Linux AMD64. As referências completas estão no [arquivo Compose](../compose.fap.yaml). A preparação usa o código desta pasta para migrar e alimentar o banco dentro de um contêiner auxiliar. O comando de subida faz os downloads automaticamente.

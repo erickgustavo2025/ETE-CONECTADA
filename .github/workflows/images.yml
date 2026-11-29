@@ -14,6 +14,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  fap:
+    name: Testar laboratório FAP com as imagens publicadas
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Conferir cadastro e convite pelo SMTP local
+        run: |
+          if git rev-parse --verify HEAD^ >/dev/null 2>&1 &&
+            git diff --quiet HEAD^ HEAD -- compose.fap.yaml infra/fap scripts/fap-local.sh scripts/fap-preparar-banco.sh apps/portal/scripts/seed-fap-staff.ts .github/scripts/test-fap.mjs .github/workflows/images.yml; then
+            exit 0
+          fi
+          trap 'if [[ -f tasks/fap-ghcr/id ]]; then bash scripts/fap-local.sh parar; fi' EXIT
+          bash scripts/fap-local.sh subir
+          node .github/scripts/test-fap.mjs
   images:
     name: Construir e testar site e portal
     runs-on: ubuntu-24.04
