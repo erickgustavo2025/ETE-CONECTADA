@@ -74,7 +74,7 @@
   letter-spacing: 0.12em;
 }
 .welcomeBadge::before {
-  content: "";
+  content: '';
   width: 24px;
   height: 3px;
   background: var(--blue);
@@ -228,7 +228,12 @@
   gap: 16px;
   text-align: left;
 }
-.menuService[data-selected="true"] {
+.menuService[aria-current='page'] {
+  background: #ffffff1a;
+  border-color: #93b7ed;
+  box-shadow: inset 4px 0 0 var(--yellow);
+}
+.menuService[data-selected='true'] {
   background: #ffffff20;
   border-color: #93b7ed;
 }
