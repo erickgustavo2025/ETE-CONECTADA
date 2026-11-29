@@ -58,7 +58,11 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     ).toBe(404);
 
     await login(page, base, secretaryEmail);
-    await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    await page
+      .getByRole('navigation', { name: 'Áreas da secretaria' })
+      .getByRole('link', { name: 'Site', exact: true })
+      .click();
+    await expect(page).toHaveURL(base + path);
     await expect(
       page.getByRole('heading', { name: 'Nome e história' }),
     ).toBeVisible();

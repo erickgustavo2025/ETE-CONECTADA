@@ -17,10 +17,17 @@ export type AreaIconName =
   | 'clock'
   | 'account'
   | 'history'
+  | 'site'
   | 'diploma'
   | 'help';
 
 const iconPaths: Record<AreaIconName, ReactNode> = {
+  site: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <path d="M3 9h18M7 13h10M7 16h6" />
+    </>
+  ),
   help: (
     <>
       <circle cx="12" cy="12" r="8.5" />
@@ -152,6 +159,14 @@ export const secretaryAreas: {
     title: 'Histórico da secretaria',
     detail: 'Ver quem fez cada alteração e quando.',
     icon: 'clock',
+  },
+  {
+    href: '/secretaria/site',
+    label: 'Site',
+    menu: 'Personalização do site',
+    title: 'Personalização do site',
+    detail: 'Editar, publicar e restaurar o nome e a história da escola.',
+    icon: 'site',
   },
   {
     href: '/secretaria/ajuda',
