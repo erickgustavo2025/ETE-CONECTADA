@@ -6,7 +6,9 @@ import type {
   SchoolClassResult,
   SchoolClassSummary,
 } from '@/lib/student-administration-types';
-import styles from './document-registry.module.css';
+import cards from './class-cards.module.css';
+import ClassImageDialog from './class-image-dialog';
+import { ClassCover, courseNames } from './class-cover';
 export default function SchoolClassList({
   onSelect,
   onConfirmed,
@@ -15,6 +17,9 @@ export default function SchoolClassList({
   onConfirmed?: () => void;
 }) {
   const [confirming, setConfirming] = useState<SchoolClassSummary | null>(null);
+  const [picture, setPicture] = useState<
+    (SchoolClassSummary & { periodLabel: string }) | null
+  >(null);
   const [mode, setMode] = useState<'INTEGRADO' | 'SUBSEQUENTE'>('INTEGRADO');
   const [cursor, setCursor] = useState<string | null>(null);
   const [page, setPage] = useState(1),
@@ -105,38 +110,16 @@ export default function SchoolClassList({
       c.abort();
     };
   }, [mode, page, refresh, cursor]);
+  const stageLabel = (row: SchoolClassSummary) =>
+    row.stage
+      ? `${row.stage}º ${row.mode === 'INTEGRADO' ? 'ano' : 'módulo'}`
+      : null;
   return (
-    <section
-      aria-labelledby="school-classes-title"
-      className={styles.classSection}
-    >
-      <h2 id="school-classes-title">Turmas</h2>
-      <p>Escolha a modalidade e abra uma turma para consultar os alunos.</p>
-      <div className={styles.toolbar}>
-        <div
-          className={styles.actions}
-          role="group"
-          aria-label="Modalidade das turmas"
-        >
-          {(['INTEGRADO', 'SUBSEQUENTE'] as const).map((m) => (
-            <button
-              type="button"
-              key={m}
-              className={
-                'ete-button' + (mode === m ? '' : ' ete-button--secondary')
-              }
-              aria-pressed={mode === m}
-              onClick={() => {
-                setCursor(null);
-                setMode(m);
-                setEditing(null);
-                setNotice('');
-                setPage(1);
-              }}
-            >
-              {m === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}
-            </button>
-          ))}
+    <section aria-labelledby="school-classes-title" className={cards.section}>
+      <div className={cards.header}>
+        <div>
+          <h2 id="school-classes-title">Turmas</h2>
+          <p>Escolha a modalidade e abra uma turma para consultar os alunos.</p>
         </div>
         <button
           type="button"
@@ -149,7 +132,33 @@ export default function SchoolClassList({
           <span aria-hidden="true">+</span> Cadastrar turma
         </button>
       </div>
-      {notice && <p role="status">{notice}</p>}
+      <div
+        className={cards.segmented}
+        role="group"
+        aria-label="Modalidade das turmas"
+      >
+        {(['INTEGRADO', 'SUBSEQUENTE'] as const).map((m) => (
+          <button
+            type="button"
+            key={m}
+            aria-pressed={mode === m}
+            onClick={() => {
+              setCursor(null);
+              setMode(m);
+              setEditing(null);
+              setNotice('');
+              setPage(1);
+            }}
+          >
+            {m === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}
+          </button>
+        ))}
+      </div>
+      {notice && (
+        <p role="status" className={cards.notice}>
+          {notice}
+        </p>
+      )}
       {confirming && (
         <ClassConfirmation
           target={confirming}
@@ -163,6 +172,18 @@ export default function SchoolClassList({
           }}
         />
       )}
+      {picture && (
+        <ClassImageDialog
+          target={picture}
+          onClose={() => setPicture(null)}
+          onDone={(message) => {
+            setPicture(null);
+            setNotice(message);
+            setCursor(null);
+            setRefresh((n) => n + 1);
+          }}
+        />
+      )}
       {editing === 'class' && (
         <ManualSchoolForm
           key={mode}
@@ -172,7 +193,9 @@ export default function SchoolClassList({
         />
       )}
       {loading && (
-        <p role="status">Atualizando séries e módulos e consultando turmas…</p>
+        <p role="status" className={cards.loading}>
+          Atualizando séries e módulos e consultando turmas…
+        </p>
       )}
       {error && (
         <div role="alert">
@@ -192,12 +215,16 @@ export default function SchoolClassList({
       {result && (
         <>
           {!result.classes.length ? (
-            <p>Nenhuma turma encontrada nesta página.</p>
+            <p className={cards.empty}>
+              Nenhuma turma do{' '}
+              {mode === 'INTEGRADO' ? 'integrado' : 'subsequente'} nesta página.
+              Importe a planilha ou use Cadastrar turma.
+            </p>
           ) : (
-            <ul className={styles.classGrid}>
+            <ul className={cards.grid}>
               {result.classes.map((row) => (
                 <li
-                  className={styles.classCard}
+                  className={cards.card}
                   data-editing={editing === row}
                   key={JSON.stringify([
                     row.className,
@@ -205,20 +232,64 @@ export default function SchoolClassList({
                     row.courseLabel,
                   ])}
                 >
-                  <h3>{row.className}</h3>
-                  <p>
-                    {row.courseLabel} ·{' '}
-                    {row.periodLabel ?? 'Período não informado'} ·{' '}
-                    {row.students} aluno(s)
-                  </p>
-                  {!!row.unconfirmed && (
-                    <p className={styles.badges}>
-                      <span className={styles.badge} data-tone="warn">
-                        {row.unconfirmed} matrícula(s) a conferir
-                      </span>
+                  <div className={cards.coverWrap}>
+                    <ClassCover row={row} />
+                    <span
+                      className={cards.course}
+                      data-course={row.courseLabel}
+                    >
+                      {courseNames[row.courseLabel] ?? row.courseLabel}
+                    </span>
+                    {row.imageable && row.periodLabel && (
+                      <button
+                        type="button"
+                        className={cards.coverButton}
+                        onClick={() =>
+                          setPicture({ ...row, periodLabel: row.periodLabel! })
+                        }
+                        aria-label={`${row.imageId ? 'Trocar' : 'Adicionar'} imagem da turma ${row.className}`}
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                          <circle cx="12" cy="13" r="3.5" />
+                        </svg>
+                        {row.imageId ? 'Trocar imagem' : 'Adicionar imagem'}
+                      </button>
+                    )}
+                  </div>
+                  <div className={cards.body}>
+                    <h3>{row.className}</h3>
+                    <p className={cards.meta}>
+                      {[
+                        stageLabel(row),
+                        row.periodLabel ?? 'Período não informado',
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
-                  )}
-                  <div className={styles.actions}>
+                    <p className={cards.stats}>
+                      <span className={cards.stat}>
+                        <strong>{row.students}</strong>{' '}
+                        {row.students === 1 ? 'aluno' : 'alunos'}
+                      </span>
+                      {!!row.unconfirmed && (
+                        <span className={cards.stat} data-tone="warn">
+                          <strong>{row.unconfirmed}</strong> a conferir
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                  <div className={cards.cardActions}>
                     <button
                       type="button"
                       className="ete-button"
@@ -227,19 +298,6 @@ export default function SchoolClassList({
                     >
                       Ver alunos
                     </button>
-                    {row.periodLabel && row.stage && (
-                      <button
-                        type="button"
-                        className="ete-button ete-button--secondary"
-                        onClick={() => {
-                          setEditing(row);
-                          setNotice('');
-                        }}
-                        aria-label={`Adicionar aluno à turma ${row.className}`}
-                      >
-                        Adicionar aluno
-                      </button>
-                    )}
                     {!!row.unconfirmed && (
                       <button
                         type="button"
@@ -253,20 +311,35 @@ export default function SchoolClassList({
                         Confirmar matrículas
                       </button>
                     )}
+                    {row.periodLabel && row.stage && (
+                      <button
+                        type="button"
+                        className={cards.linkButton}
+                        onClick={() => {
+                          setEditing(row);
+                          setNotice('');
+                        }}
+                        aria-label={`Adicionar aluno à turma ${row.className}`}
+                      >
+                        + Adicionar aluno
+                      </button>
+                    )}
                   </div>
                   {editing === row && (
-                    <ManualSchoolForm
-                      mode={mode}
-                      target={row}
-                      onClose={() => setEditing(null)}
-                      onSaved={saved}
-                    />
+                    <div className={cards.form}>
+                      <ManualSchoolForm
+                        mode={mode}
+                        target={row}
+                        onClose={() => setEditing(null)}
+                        onSaved={saved}
+                      />
+                    </div>
                   )}
                 </li>
               ))}
             </ul>
           )}
-          <div className={styles.actions}>
+          <div className={cards.footer}>
             {(page > 1 || result.hasNext) && (
               <>
                 <button
