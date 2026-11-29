@@ -12,18 +12,11 @@ Na raiz, com Docker e BuildKit disponíveis:
 
 ```bash
 docker build --target site -t ete-site:local .
-docker build --target portal -t ete-portal:local .
 ```
 
-A origem do link de acesso ao portal no site é um valor público gravado no build. Para usar uma URL diferente, informe-a ao construir o site:
+Forneça `PORTAL_LOGIN_URL` ao iniciar o site, com a URL HTTPS pública do portal. O argumento de build `NEXT_PUBLIC_PORTAL_LOGIN_URL` permanece disponível para versões anteriores. Consulte o [Compose do Dokploy](operacao/dokploy.md).
 
-```bash
-docker build --target site \
-  --build-arg NEXT_PUBLIC_PORTAL_LOGIN_URL=https://portal.example.invalid/login \
-  -t ete-site:local .
-```
-
-Troque o endereço de exemplo pelo aprovado para a instalação. Alterar esse valor depois exige outro build. Não envie senhas, tokens ou conexões de banco por argumentos de build.
+Forneça `PORTAL_LOGIN_URL` ao iniciar o site, com a URL HTTPS pública do portal. O argumento de build `NEXT_PUBLIC_PORTAL_LOGIN_URL` segue disponível para instalações anteriores. Guarde senhas e conexões do banco no ambiente de execução. Consulte o [Compose do Dokploy](operacao/dokploy.md).
 
 As configurações privadas e as origens `SITE_PUBLIC_URL` e `PORTAL_PUBLIC_URL` são fornecidas ao iniciar, por mecanismo externo. Fora de desenvolvimento, as origens configuradas precisam usar HTTPS. `HTTPS_VERIFIED=true` só deve ser usado depois de conferir o HTTPS real do proxy. Não inclua arquivos `.env` na imagem.
 

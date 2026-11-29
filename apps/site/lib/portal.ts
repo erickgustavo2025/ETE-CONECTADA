@@ -1,14 +1,19 @@
 import { headers } from 'next/headers';
+import { connection } from 'next/server';
 import { crossAppDestination } from '../../../shared/navigation/cross-app-destination';
 
 export async function portalDestination() {
   const development = process.env.NODE_ENV === 'development';
-  return crossAppDestination(process.env.NEXT_PUBLIC_PORTAL_LOGIN_URL, {
-    development,
-    port: 3001,
-    requestHost: development ? (await headers()).get('host') : null,
-    lanHost: process.env.NEXT_PUBLIC_LAN_HOST,
-  });
+  await connection();
+  return crossAppDestination(
+    process.env.PORTAL_LOGIN_URL || process.env.NEXT_PUBLIC_PORTAL_LOGIN_URL,
+    {
+      development,
+      port: 3001,
+      requestHost: development ? (await headers()).get('host') : null,
+      lanHost: process.env.NEXT_PUBLIC_LAN_HOST,
+    },
+  );
 }
 
 export type SchoolNumbers = {

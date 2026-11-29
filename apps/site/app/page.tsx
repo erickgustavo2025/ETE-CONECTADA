@@ -195,12 +195,6 @@ export default async function Home() {
               <span>salas de aula</span>
             </li>
             <li>
-              <strong>
-                <CountUp value={escola.alunosPorTurno} />
-              </strong>
-              <span>alunos por turno</span>
-            </li>
-            <li>
               <strong>{escola.anoInauguracao}</strong>
               <span>ano de inauguração</span>
             </li>
@@ -348,7 +342,7 @@ export default async function Home() {
               href={firstAccessUrl}
               developmentPort={portal.developmentPort}
             >
-              Criar meu acesso <span aria-hidden="true">→</span>
+              Primeiro acesso <span aria-hidden="true">→</span>
             </CrossAppLink>
           </section>
         )}

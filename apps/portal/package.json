@@ -66,7 +66,7 @@
     "test:document-search": "node --import tsx scripts/test-document-search.ts",
     "test:issuance": "node --import tsx scripts/test-declaration-issuance.ts",
     "test:pdf-qr": "node --import tsx scripts/test-declaration-qr.ts",
-    "test:public-verification": "node --import tsx scripts/test-public-verification.ts",
+    "test:public-verification": "node --import tsx scripts/test-public-verification.ts && node --import tsx scripts/test-public-school-numbers.ts",
     "test:automatic-declaration": "node --import tsx scripts/test-automatic-declaration.ts",
     "test:student-admin": "node --import tsx scripts/test-student-administration.ts",
     "test:school-class-input": "node --import tsx scripts/test-school-class-input.ts && node --import tsx scripts/test-school-class-sheet.ts",

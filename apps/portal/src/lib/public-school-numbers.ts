@@ -4,41 +4,26 @@ export type SchoolNumbers = {
   integrado: number;
   subsequente: number;
   total: number;
-  cursos: Record<'INTEGRADO' | 'SUBSEQUENTE', Record<string, number>>;
-  atualizadoEm: string;
 };
-
-type Row = {
-  mode: 'INTEGRADO' | 'SUBSEQUENTE';
-  course: string;
-  students: bigint;
-};
+type Counts = { [Key in keyof SchoolNumbers]: bigint };
 
 const CACHE_MS = 5 * 60 * 1000;
 let cached: { at: number; value: SchoolNumbers } | null = null;
 
-// Somente totais agregados: nenhum dado pessoal sai daqui.
-// Conta alunos distintos com vínculo não encerrado (ativo ou ainda não conferido).
+// O total geral conta cada estudante uma vez, inclusive nos casos de dois vínculos.
 export async function schoolNumbers(now = Date.now()): Promise<SchoolNumbers> {
   if (cached && now - cached.at < CACHE_MS) return cached.value;
-  const rows = await getDb().$queryRaw<Row[]>`
-    SELECT mode::text AS mode, course_label AS course,
-           COUNT(DISTINCT student_id) AS students
+  const [counts] = await getDb().$queryRaw<[Counts]>`
+    SELECT
+      COUNT(DISTINCT student_id) FILTER (WHERE mode = 'INTEGRADO') AS integrado,
+      COUNT(DISTINCT student_id) FILTER (WHERE mode = 'SUBSEQUENTE') AS subsequente,
+      COUNT(DISTINCT student_id) AS total
     FROM enrollments
-    WHERE status <> 'ENDED'
-    GROUP BY mode, course_label`;
-  const cursos: SchoolNumbers['cursos'] = { INTEGRADO: {}, SUBSEQUENTE: {} };
-  for (const row of rows) cursos[row.mode][row.course] = Number(row.students);
-  const sum = (values: Record<string, number>) =>
-    Object.values(values).reduce((total, value) => total + value, 0);
-  const integrado = sum(cursos.INTEGRADO);
-  const subsequente = sum(cursos.SUBSEQUENTE);
+    WHERE status = 'ACTIVE'`;
   const value = {
-    integrado,
-    subsequente,
-    total: integrado + subsequente,
-    cursos,
-    atualizadoEm: new Date(now).toISOString(),
+    integrado: Number(counts.integrado),
+    subsequente: Number(counts.subsequente),
+    total: Number(counts.total),
   };
   cached = { at: now, value };
   return value;

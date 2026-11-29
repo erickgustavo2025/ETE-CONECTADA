@@ -1,0 +1,41 @@
+name: ete-conectada
+
+services:
+  site:
+    image: ghcr.io/erickgustavo2025/ete-conectada-site:${ETE_VERSAO:?Informe a tag sha- da release}
+    init: true
+    restart: unless-stopped
+    expose:
+      - '3000'
+    environment:
+      NODE_ENV: production
+      SITE_PUBLIC_URL: https://www.etegilrodrigues.com.br
+      PORTAL_LOGIN_URL: https://portal.etegilrodrigues.com.br/login
+      PORTAL_INTERNAL_URL: http://portal:3000
+      HTTPS_VERIFIED: ${HTTPS_VERIFIED:-false}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  portal:
+    image: ghcr.io/erickgustavo2025/ete-conectada-portal:${ETE_VERSAO:?Informe a tag sha- da release}
+    init: true
+    restart: unless-stopped
+    expose:
+      - '3000'
+    environment:
+      NODE_ENV: production
+      SITE_PUBLIC_URL: https://www.etegilrodrigues.com.br
+      PORTAL_PUBLIC_URL: https://portal.etegilrodrigues.com.br
+      DATABASE_URL: ${DATABASE_URL:?Configure a conexão limitada de produção do Neon}
+      EMAIL_TRANSPORT: smtp
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-starttls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      HTTPS_VERIFIED: ${HTTPS_VERIFIED:-false}
+      PORTAL_ACCESS_MODE: ${PORTAL_ACCESS_MODE:-}
+      DECLARATION_ISSUANCE_MODE: ${DECLARATION_ISSUANCE_MODE:-}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
