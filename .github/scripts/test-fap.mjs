@@ -71,7 +71,10 @@ async function login(identifier, password) {
 
 const site = 'https://site.ete.localhost:3443';
 const home = await call(site, 200);
-assert.ok(home.body.includes(`href="${portal}/"`), 'O site abre o portal local');
+assert.ok(
+  home.body.includes(`href="${portal}/"`),
+  'O site abre o portal local',
+);
 assert.ok(
   home.body.includes(`href="${portal}/cadastro"`),
   'O site abre o primeiro acesso local',
