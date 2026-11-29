@@ -54,6 +54,7 @@ export type SheetInput = {
   rows: ImportRow[];
   contexts: SheetContext[];
   inputHash: string;
+  manual?: true;
   repeaters?: RepeaterSelection[];
 };
 const text = (value: unknown, max: number) => {
@@ -163,6 +164,22 @@ export async function decodeXls(
   });
 }
 type DecodedSheet = { name: string; rows: string[][] };
+export function schoolClassScope(
+  mode: SheetInput['mode'],
+  course: SheetContext['courseLabel'],
+  className: string,
+  periodLabel: string,
+) {
+  // Identidade da lista: modalidade, curso, código e período; nunca nome/posição da aba.
+  const hash = digest([
+    'school-header-v1',
+    mode,
+    course,
+    className,
+    periodLabel,
+  ]);
+  return `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+}
 function headerMetadata(
   s: DecodedSheet,
   mode: SheetInput['mode'],
@@ -171,15 +188,12 @@ function headerMetadata(
 ) {
   try {
     const metadata = readSchoolClassMetadata(s.rows, mode, course, stage);
-    // Identidade da lista: modalidade, curso, código e período; nunca nome/posição da aba.
-    const hash = digest([
-      'school-header-v1',
+    const scopeId = schoolClassScope(
       mode,
       course,
       metadata.classCode,
       metadata.periodLabel,
-    ]);
-    const scopeId = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
+    );
     return { ...metadata, scopeId };
   } catch {
     throw new SheetImportError(

@@ -9,6 +9,7 @@ import { declarationStudent, subsequentContext } from '../src/lib/declarations';
 import { readCalendarDraft } from '../src/lib/course-calendar-input';
 
 async function main() {
+  process.env.DECLARATION_REGISTRY_PREVIEW = 'true';
   const env = await openTestEnvironment({ http: true }),
     { db, base } = env;
   const students: string[] = [],
@@ -324,8 +325,188 @@ async function main() {
       data: { role: 'student' },
     });
     assert.equal((await post({ ...payload(), action: 'inspect' })).status, 403);
+    await db.account.update({
+      where: { id: actor.account!.id },
+      data: { role: 'secretary' },
+    });
+    const secretary = await db.account.create({
+      data: {
+        staffName: 'Secretaria fictícia sem matrícula',
+        role: 'secretary',
+        status: 'active',
+        email: randomUUID() + '@example.invalid',
+        passwordHash: await hashPassword(password),
+      },
+    });
+    const staffLogin = await fetch(base + '/api/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Origin: base },
+      body: JSON.stringify({ identifier: secretary.email, password }),
+    });
+    assert.equal(staffLogin.status, 200);
+    const staffCookie = staffLogin.headers.get('set-cookie')!.split(';')[0];
+    const admin = (value: object) =>
+      fetch(base + '/api/secretaria/alunos/administracao', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: base,
+          Cookie: staffCookie,
+        },
+        body: JSON.stringify(value),
+      });
+    const target = {
+      mode: 'INTEGRADO',
+      courseLabel: 'DS',
+      stage: 1,
+      className: 'TDS1IN-C',
+      periodLabel: '2026',
+    };
+    const create = { ...target, operation: 'createClass' };
+    const created = await admin(create);
+    assert.equal(
+      created.status,
+      200,
+      'Cadastro da turma: ' + (await created.text()),
+    );
+    assert.deepEqual(await (await admin(create)).json(), { created: false });
+    const catalog = await (
+      await admin({ operation: 'classes', mode: 'INTEGRADO' })
+    ).json();
+    assert.ok(
+      catalog.classes.some(
+        (row: { className: string; students: number }) =>
+          row.className === target.className && row.students === 0,
+      ),
+    );
+    // Vincula uma pessoa já cadastrada a outro curso sem alterar identidade e bloqueios.
+    const data = {
+      ...target,
+      registration: pupil.schoolRegistration,
+      fullName: pupil.fullName,
+      birthDate: '2008-02-29',
+      parentOne: 'Filiação Fictícia Um',
+      parentTwo: 'Filiação Fictícia Dois',
+    };
+    const check = await admin({ ...data, operation: 'previewStudent' });
+    assert.equal(
+      check.status,
+      200,
+      'prévia de aluno que já tem cadastro escolar',
+    );
+    const { token } = await check.json();
+    assert.equal(typeof token, 'string');
+    assert.equal(
+      await db.enrollment.count({ where: { className: target.className } }),
+      0,
+    );
+    const confirm = { ...data, operation: 'confirmStudent', token };
+    assert.equal((await admin(confirm)).status, 200);
+    assert.equal((await admin(confirm)).status, 200);
+    const manual = await db.enrollment.findFirstOrThrow({
+      where: { className: target.className },
+    });
+    assert.equal(manual.studentId, pupil.id);
+    assert.equal(manual.status, 'UNCONFIRMED');
+    assert.equal(
+      (await db.student.findUniqueOrThrow({ where: { id: pupil.id } }))
+        .loginBlocked,
+      true,
+    );
+    const file = schoolHeaderFixture(
+      'INTEGRADO',
+      'DS',
+      1,
+      '2026',
+      target.className,
+    );
+    const fileBase64 = file.file().toString('base64');
+    const scan = await (
+      await post({ action: 'inspect', mode: 'INTEGRADO', fileBase64 })
+    ).json();
+    const later = {
+      action: 'preview',
+      mode: 'INTEGRADO',
+      fileBase64,
+      contexts: [
+        {
+          ...target,
+          sheetName: scan.sheets[0].sheetName,
+          scopeId: scan.sheets[0].scopeId,
+          sourceChoice: 'header',
+          confirmed: true,
+        },
+      ],
+    };
+    delete (later.contexts[0] as Record<string, unknown>).mode;
+    const previewImport = await post(later);
+    assert.equal(previewImport.status, 200);
+    const verified = await previewImport.json();
+    assert.equal(verified.counts.createdEnrollments, 0);
+    assert.equal(verified.counts.unchanged, 1);
+    assert.equal(
+      (
+        await post({
+          ...later,
+          action: 'confirm',
+          token: verified.token,
+          confirmed: true,
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      await db.enrollment.count({ where: { className: target.className } }),
+      1,
+    );
+    assert.equal(
+      await db.manualSchoolRecord.count({ where: { actorId: secretary.id } }),
+      2,
+    );
+    const nursing = {
+      mode: 'SUBSEQUENTE',
+      courseLabel: 'ENF',
+      stage: 4,
+      className: 'STENFN4U',
+      periodLabel: '2027.1',
+    };
+    assert.equal(
+      (await admin({ ...nursing, operation: 'createClass' })).status,
+      200,
+    );
+    const fresh = {
+      ...nursing,
+      registration: '00200741',
+      fullName: 'Pessoa Fictícia Avulsa',
+      birthDate: '2008-01-10',
+      parentOne: 'Filiação Fictícia Avulsa',
+    };
+    const freshPreview = await admin({ ...fresh, operation: 'previewStudent' });
+    assert.equal(freshPreview.status, 200);
+    const approval = await freshPreview.json();
+    assert.equal(approval.action, 'create');
+    assert.equal(
+      (
+        await admin({
+          ...fresh,
+          operation: 'confirmStudent',
+          token: approval.token,
+        })
+      ).status,
+      200,
+    );
+    const freshStudent = await db.student.findUniqueOrThrow({
+      where: { schoolRegistration: fresh.registration },
+      include: { enrollments: true, account: true },
+    });
+    assert.equal(freshStudent.enrollments[0].moduleNumber, 4);
+    assert.equal(freshStudent.enrollments[0].status, 'UNCONFIRMED');
+    assert.equal(freshStudent.registrationAllowed, false);
+    assert.equal(freshStudent.account, null);
+
+    await assert.rejects(db.manualSchoolRecord.deleteMany(), /histórico/);
     console.log(
-      'OK: importação automática A/B/ENF4, prévia sem escrita, referências estimadas/corrigidas, rollback, replay, bloqueios, vínculo integrado e colocação preservados, fonte forjada e papel trocado recusados.',
+      'OK: importação automática A/B/ENF4, prévia sem escrita, referências estimadas/corrigidas, rollback, replay, bloqueios, vínculo integrado e colocação preservados, fonte forjada e papel trocado recusados, cadastro avulso nos dois modos, auditoria e conciliação com XLS.',
     );
   } finally {
     try {

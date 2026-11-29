@@ -39,6 +39,7 @@ export type StudentAdminResult = {
   created?: boolean;
 };
 export type SchoolClassSummary = {
+  stage?: number | null;
   mode: 'INTEGRADO' | 'SUBSEQUENTE';
   className: string;
   periodLabel: string | null;

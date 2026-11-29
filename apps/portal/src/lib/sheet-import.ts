@@ -1,3 +1,4 @@
+import { matchingManualClass } from './manual-class-lookup';
 import { declarationPortalEnabled } from './declaration-documents';
 import {
   prepareRepeaterPlacements,
@@ -8,7 +9,7 @@ import {
 import { calendarImportState } from './course-calendars';
 import { schoolClassSchedule } from './school-class-input';
 import { moduleOnDate, calendarDay } from './course-calendar-input';
-import { randomBytes } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { Prisma, type PrismaClient } from '../generated/prisma/client';
 import {
   digest,
@@ -18,18 +19,81 @@ import {
 } from './sheet-import-input';
 
 type Tx = Prisma.TransactionClient;
-async function authorize(tx: Tx, actorId: string) {
+export async function authorizeSchoolImport(tx: Tx, actorId: string) {
   if (!uuid.test(actorId))
     throw new SheetImportError('Acesso não autorizado.', 403);
   const allowed = await tx.$queryRaw<
     Array<{ id: string }>
-  >`SELECT a.id FROM accounts a JOIN students s ON s.id=a.student_id WHERE a.id=${actorId}::uuid AND a.role='secretary' AND a.status='active' AND NOT s.login_blocked FOR UPDATE OF a`;
+  >`SELECT a.id FROM accounts a LEFT JOIN students s ON s.id=a.student_id WHERE a.id=${actorId}::uuid AND a.role='secretary' AND a.status='active' AND NOT COALESCE(s.login_blocked,false) FOR UPDATE OF a`;
   if (!allowed.length)
     throw new SheetImportError('Acesso não autorizado.', 403);
   // Importações de operadores distintos não disputam ofertas/cadastros simultaneamente.
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(774056)::text`;
 }
 async function state(tx: Tx, input: SheetInput) {
+  if (input.manual) {
+    const row = input.rows[0],
+      c = row.context;
+    if (
+      !(await matchingManualClass(tx, {
+        mode: input.mode,
+        courseLabel: c.courseLabel,
+        stage: c.stage,
+        className: c.className,
+        periodLabel: c.periodLabel,
+      }))
+    )
+      throw new SheetImportError('Escolha uma turma cadastrada na lista.', 409);
+    const student = await tx.student.findUnique({
+      where: { schoolRegistration: row.schoolRegistration },
+      select: {
+        account: { select: { role: true } },
+        enrollments: {
+          where: {
+            mode: input.mode,
+            courseLabel: c.courseLabel,
+            status: { not: 'ENDED' },
+          },
+          select: {
+            className: true,
+            periodLabel: true,
+            schoolImportKey: true,
+            id: true,
+          },
+        },
+      },
+    });
+    if (
+      await tx.enrollment.findFirst({
+        where: { schoolImportKey: row.key, status: 'ENDED' },
+        select: { id: true },
+      })
+    )
+      throw new SheetImportError(
+        'O vínculo anterior com esta turma já foi encerrado. Confira o histórico da matrícula.',
+        409,
+      );
+    if (student?.account && student.account.role !== 'student')
+      throw new SheetImportError('Confira a matrícula escolar.', 409);
+    if (student?.enrollments.length) {
+      const current = student.enrollments;
+      if (
+        current.length !== 1 ||
+        current[0].className !== c.className ||
+        current[0].periodLabel !== c.periodLabel
+      )
+        throw new SheetImportError(
+          'O aluno já tem matrícula aberta neste curso. Consulte a turma ou use a transferência.',
+          409,
+        );
+      if (!current[0].schoolImportKey) row.enrollmentId = current[0].id;
+      else if (current[0].schoolImportKey !== row.key)
+        throw new SheetImportError(
+          'O aluno já está vinculado a essa turma por outra lista.',
+          409,
+        );
+    }
+  }
   const students = await tx.student.findMany({
     where: {
       schoolRegistration: { in: input.rows.map((r) => r.schoolRegistration) },
@@ -78,6 +142,28 @@ async function state(tx: Tx, input: SheetInput) {
     throw new SheetImportError(
       'Esta turma tem mais registros do que é possível conferir de uma vez. Procure o suporte.',
     );
+  if (input.contexts.some((context) => context.header)) {
+    const registered = await tx.manualSchoolRecord.findMany({
+      where: {
+        id: { in: input.contexts.map((context) => context.scopeId) },
+        enrollmentId: null,
+      },
+      select: { id: true, stage: true },
+    });
+    if (
+      registered.some((classroom) =>
+        input.contexts.some(
+          (context) =>
+            context.scopeId === classroom.id &&
+            context.stage !== classroom.stage,
+        ),
+      )
+    )
+      throw new SheetImportError(
+        'A série ou módulo da planilha é diferente da turma cadastrada. Confira o cabeçalho.',
+        409,
+      );
+  }
   const calendars =
     input.mode === 'SUBSEQUENTE'
       ? await calendarImportState(tx, [
@@ -418,7 +504,7 @@ export async function schoolImportSources(
 ) {
   return db.$transaction(
     async (tx) => {
-      await authorize(tx, actorId);
+      await authorizeSchoolImport(tx, actorId);
       const rows = await tx.enrollment.findMany({
         where: { mode, schoolImportKey: { not: null } },
         select: {
@@ -525,7 +611,7 @@ export async function previewSheetImport(
     throw new SheetImportError('Página não disponível.', 404);
   return db.$transaction(
     async (tx) => {
-      await authorize(tx, actorId);
+      await authorizeSchoolImport(tx, actorId);
       const current = await state(tx, input),
         prepared = plan(input, current),
         token = randomBytes(32).toString('base64url'),
@@ -646,7 +732,7 @@ export async function confirmSheetImport(
     throw new SheetImportError('Confirme uma prévia válida.');
   return db.$transaction(
     async (tx) => {
-      await authorize(tx, actorId);
+      await authorizeSchoolImport(tx, actorId);
       const preview = await tx.sheetImportPreview.findUnique({
         where: { actorId },
       });
@@ -856,6 +942,30 @@ export async function confirmSheetImport(
             },
           });
       }
+      if (
+        input.manual &&
+        (prepared.counts.createdEnrollments ||
+          prepared.counts.updatedEnrollments)
+      ) {
+        const row = input.rows[0],
+          c = row.context;
+        const saved = await tx.enrollment.findUniqueOrThrow({
+          where: { schoolImportKey: row.key },
+          select: { id: true },
+        });
+        await tx.manualSchoolRecord.create({
+          data: {
+            id: randomUUID(),
+            actorId,
+            enrollmentId: saved.id,
+            mode: input.mode,
+            className: c.className,
+            courseLabel: c.courseLabel,
+            periodLabel: c.periodLabel,
+            stage: c.stage,
+          },
+        });
+      }
       for (const placement of current.repeaterPlacements) {
         await applyRepeaterPlacement(
           tx,
@@ -898,7 +1008,7 @@ export async function suggestRepeaterPlacements(
     throw new SheetImportError('Página não disponível.', 404);
   return db.$transaction(
     async (tx) => {
-      await authorize(tx, actorId);
+      await authorizeSchoolImport(tx, actorId);
       return repeaterCandidates(tx, input, sheetName, page);
     },
     { timeout: 15000 },
