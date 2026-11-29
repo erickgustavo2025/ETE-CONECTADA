@@ -20,8 +20,10 @@ const tone: Record<string, 'ok' | 'blocked' | 'neutral'> = {
 // Declarações do aluno direto na ficha, sem trocar de tela.
 export default function StudentDocuments({ studentId }: { studentId: string }) {
   const [result, setResult] = useState<DocumentSearchResult | null>(null),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [open, setOpen] = useState(false);
   useEffect(() => {
+    if (!open) return;
     const controller = new AbortController();
     fetch('/api/secretaria/documentos/busca', {
       method: 'POST',
@@ -49,7 +51,19 @@ export default function StudentDocuments({ studentId }: { studentId: string }) {
           );
       });
     return () => controller.abort();
-  }, [studentId]);
+  }, [studentId, open]);
+  if (!open)
+    return (
+      <p className={styles.actions}>
+        <button
+          type="button"
+          className="ete-button ete-button--secondary"
+          onClick={() => setOpen(true)}
+        >
+          Mostrar declarações
+        </button>
+      </p>
+    );
   if (error) return <p role="alert">{error}</p>;
   if (!result) return <p role="status">Consultando declarações…</p>;
   if (!result.total)
