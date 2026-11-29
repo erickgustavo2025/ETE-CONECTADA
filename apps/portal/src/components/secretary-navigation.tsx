@@ -1,5 +1,7 @@
 'use client';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
+import { handOffSearch } from './search-handoff';
+import { useClientReady } from './use-client-ready';
 import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './secretary-navigation.module.css';
 
@@ -197,6 +199,8 @@ export function SecretaryNav() {
 // Página inicial da secretaria: busca rápida de aluno e atalhos para cada
 // tarefa, sem precisar abrir o menu.
 export function SecretaryHome({ name }: { name: string | null }) {
+  const router = useRouter();
+  const ready = useClientReady();
   return (
     <section className={styles.home} aria-labelledby="welcome-title">
       <div className={styles.homeIntro}>
@@ -208,16 +212,23 @@ export function SecretaryHome({ name }: { name: string | null }) {
       </div>
       <form
         className={styles.quickSearch}
-        action="/secretaria/alunos"
-        method="get"
         role="search"
         aria-label="Buscar aluno"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const input = event.currentTarget.elements.namedItem(
+            'student-query',
+          ) as HTMLInputElement;
+          if (!input.reportValidity()) return;
+          handOffSearch('alunos', input.value);
+          router.push('/secretaria/alunos');
+        }}
       >
         <label htmlFor="home-student-search">Buscar aluno</label>
         <div className={styles.quickSearchRow}>
           <input
             id="home-student-search"
-            name="busca"
+            name="student-query"
             type="search"
             required
             minLength={2}
@@ -226,7 +237,7 @@ export function SecretaryHome({ name }: { name: string | null }) {
             placeholder="Ex.: Maria ou 3711533"
             aria-describedby="home-student-search-help"
           />
-          <button type="submit" className="ete-button">
+          <button type="submit" className="ete-button" disabled={!ready}>
             Buscar
           </button>
         </div>

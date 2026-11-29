@@ -15,6 +15,8 @@ import type {
   StudentSearch,
 } from '@/lib/student-administration-input';
 import styles from './document-registry.module.css';
+import { useRouter } from 'next/navigation';
+import { handOffSearch, takeHandedSearch } from './search-handoff';
 
 const initial: StudentSearch = {
   operation: 'search',
@@ -109,6 +111,7 @@ type Pending = {
   revision: number;
 };
 export default function StudentAdministration() {
+  const router = useRouter();
   const searchValidation = useFormValidation('students-search-error'),
     actionValidation = useFormValidation('students-action-error');
   const [filters, setFilters] = useState(initial),
@@ -148,13 +151,10 @@ export default function StudentAdministration() {
       saveController.current?.abort();
     };
   }, []);
-  // A busca rápida da página inicial chega como /secretaria/alunos?busca=...
+  // A busca rápida da página inicial chega pela memória da aba.
   useEffect(() => {
-    const query = new URLSearchParams(window.location.search)
-      .get('busca')
-      ?.trim()
-      .slice(0, 180);
-    if (!query || query.length < 2) return;
+    const query = takeHandedSearch('alunos');
+    if (!query) return;
     const next = { ...initial, query };
     setFilters(next);
     setApplied(next);
@@ -726,15 +726,19 @@ export default function StudentAdministration() {
                 {accountLabel(student.accountStatus)}
               </p>
               <p className={styles.actions}>
-                <a
+                <button
+                  type="button"
                   className="ete-button ete-button--secondary"
-                  href={
-                    '/secretaria/declaracoes?busca=' +
-                    encodeURIComponent(student.registration ?? student.name)
-                  }
+                  onClick={() => {
+                    handOffSearch(
+                      'declaracoes',
+                      student.registration ?? student.name,
+                    );
+                    router.push('/secretaria/declaracoes');
+                  }}
                 >
                   Ver declarações deste aluno
-                </a>
+                </button>
               </p>
               <h3>Matrículas</h3>
               <p className={styles.hint}>Mostra até as 10 mais recentes.</p>

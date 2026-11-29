@@ -11,6 +11,7 @@ import {
   type DocumentStudent,
 } from '@/lib/document-search-types';
 import styles from './document-registry.module.css';
+import { takeHandedSearch } from './search-handoff';
 const date = (value: string) =>
   new Intl.DateTimeFormat('pt-BR', {
     dateStyle: 'short',
@@ -92,13 +93,10 @@ export default function DocumentRegistry() {
     trigger = useRef<HTMLElement | null>(null),
     lock = useRef(false),
     heading = useRef<HTMLHeadingElement>(null);
-  // O link "Ver declarações deste aluno" chega como ?busca=matrícula ou nome.
+  // "Ver declarações deste aluno" traz a matrícula pela memória da aba.
   useEffect(() => {
-    const query = new URLSearchParams(window.location.search)
-      .get('busca')
-      ?.trim()
-      .slice(0, 180);
-    if (!query || query.length < 2) return;
+    const query = takeHandedSearch('declaracoes');
+    if (!query) return;
     const next = { ...initial, query };
     setFilters(next);
     setApplied(next);
