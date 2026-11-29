@@ -10,8 +10,10 @@ import {
   escola,
   estrutura,
   historia,
+  linhaDoTempo,
   patrono,
   projetos,
+  simbolos,
   type Modalidade,
 } from '../content/escola';
 import { portalDestination, schoolNumbers } from '../lib/portal';
@@ -24,7 +26,13 @@ function CourseList({ mode }: { mode: Modalidade }) {
         .map((curso) => (
           <article key={curso.slug} className="course-card">
             <div className="course-head">
-              <span className="course-badge">{curso.sigla}</span>
+              <span className="course-badge">
+                {simbolos[curso.sigla] ? (
+                  <img src={simbolos[curso.sigla]} alt="" />
+                ) : (
+                  curso.sigla
+                )}
+              </span>
               <div>
                 <h3>{curso.nome}</h3>
                 <p className="muted">{curso.resumo}</p>
@@ -201,23 +209,32 @@ export default async function Home() {
         </section>
 
         <section id="sobre" className="about container">
-          <div>
+          <div className="about-intro">
             <span className="small-label">NOSSA HISTÓRIA</span>
-            <h2>
-              Uma escola técnica entre o Recife e Jaboatão, feita para a
-              comunidade.
-            </h2>
-          </div>
-          <div className="about-copy">
-            {historia.map((paragraph) => (
-              <p key={paragraph.slice(0, 24)}>{paragraph}</p>
-            ))}
+            <h2>Uma escola técnica feita para a comunidade.</h2>
+            <p className="about-lead">{historia[0]}</p>
             <aside className="patron">
-              <span className="small-label">QUEM DÁ NOME À ESCOLA</span>
-              <h3>{patrono.nome}</h3>
-              <p>{patrono.texto}</p>
+              <span className="patron-mark" aria-hidden="true">
+                JD
+              </span>
+              <div>
+                <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
+                <h3>{patrono.nome}</h3>
+                <p>{patrono.texto}</p>
+              </div>
             </aside>
           </div>
+          <ol className="timeline">
+            {linhaDoTempo.map((item) => (
+              <li key={item.marco}>
+                <span className="timeline-mark">{item.marco}</span>
+                <div>
+                  <h3>{item.titulo}</h3>
+                  <p>{item.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
         </section>
 
         <section id="cursos" className="band">
