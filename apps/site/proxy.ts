@@ -6,6 +6,9 @@ import { requestSecurityHeaders } from '../../shared/security-headers';
 export function proxy(request: NextRequest) {
   const nonce = randomBytes(18).toString('base64');
   const security = requestSecurityHeaders(nonce);
+  // Só o site incorpora o mapa da seção "Como chegar".
+  security['Content-Security-Policy'] +=
+    '; frame-src https://www.openstreetmap.org';
   const headers = new Headers(request.headers);
   // Sobrescreve qualquer valor recebido; só o servidor escolhe nonce e política.
   headers.set('x-nonce', nonce);

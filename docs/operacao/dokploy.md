@@ -1,0 +1,28 @@
+# Site e portal no Dokploy
+
+O arquivo [compose.vps.yaml](../../compose.vps.yaml) sobe dois serviços do GHCR. O portal usa o PostgreSQL do Neon. O Dokploy termina o HTTPS e encaminha os pedidos à porta interna 3000 de cada serviço.
+
+## Preparar a release
+
+1. Confira os testes do commit integrado e publique as duas imagens da mesma tag com o [procedimento do GHCR](../publicacao-ghcr.md).
+2. Confirme projeto, branch, banco e endpoint direto do Neon com o responsável. Faça o [backup e a prova de restauração](backup-restauracao.md) antes de [aplicar as migrações](migracoes-release.md). O Compose inicia as aplicações e não executa migração.
+3. Reaplique as permissões do papel limitado do portal após migrar. Guarde a conexão de manutenção fora do ambiente das aplicações.
+
+## Configurar o Dokploy
+
+Crie um serviço do tipo **Docker Compose**. Use o provedor GitHub com o caminho `compose.vps.yaml`, ou importe o conteúdo do arquivo Raw do commit da release. Mantenha os dois serviços no mesmo projeto Compose.
+
+Na aba de domínios, aponte os dois registros DNS à VPS e adicione as rotas com HTTPS. Confira a prévia do Compose gerado pelo painel.
+
+| Domínio                         | Serviço  | Porta interna |
+| ------------------------------- | -------- | ------------- |
+| `www.etegilrodrigues.com.br`    | `site`   | 3000          |
+| `portal.etegilrodrigues.com.br` | `portal` | 3000          |
+
+Na aba de ambiente do Compose, defina `ETE_VERSAO` com a tag `sha-...` verificada e `DATABASE_URL` com a credencial limitada do Neon via TLS. Configure o remetente e as credenciais nos campos `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER` e `SMTP_PASSWORD`. Os valores vão no painel do Dokploy.
+
+Depois do primeiro deploy, valide o certificado e os dois destinos. Defina `HTTPS_VERIFIED=true` após verificar o proxy. Habilite o acesso de produção com `PORTAL_ACCESS_MODE=school` na janela aprovada e confira login, convite e primeiro acesso com e-mail real. A emissão escolar usa `DECLARATION_ISSUANCE_MODE=school` somente após aprovação dos modelos e conferência dos QRs no endereço definitivo.
+
+O site recebe o endereço público do portal ao iniciar pelo Compose. Assim a mesma imagem validada pode atender ambientes com endereços diferentes.
+
+[Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)

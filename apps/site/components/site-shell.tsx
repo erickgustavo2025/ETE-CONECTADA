@@ -1,0 +1,146 @@
+import Image from 'next/image';
+import CrossAppLink from '../../../shared/navigation/cross-app-link';
+import { escola } from '../content/escola';
+
+type Portal = { href: string; developmentPort?: number } | null;
+
+const links = [
+  { href: '/#sobre', label: 'A escola' },
+  { href: '/#cursos', label: 'Cursos' },
+  { href: '/#estrutura', label: 'Estrutura' },
+  { href: '/#projetos', label: 'Projetos' },
+  { href: '/#localizacao', label: 'Como chegar' },
+];
+
+function StateMarks() {
+  return (
+    <div className="state-marks">
+      <span className="government-mark">
+        <Image
+          src="/images/governo.png"
+          alt="Governo de Pernambuco"
+          width={500}
+          height={500}
+        />
+      </span>
+      <span className="state-divider" />
+      <Image
+        className="state-flag"
+        src="/images/bandeira.png"
+        alt="Bandeira de Pernambuco"
+        width={500}
+        height={333}
+      />
+    </div>
+  );
+}
+
+export function SiteHeader({ portal }: { portal: Portal }) {
+  return (
+    <>
+      <a className="skip-link" href="#conteudo">
+        Ir para o conteúdo
+      </a>
+      <div className="pe-stripe" aria-hidden="true" />
+      <div className="identity-bar">
+        <div className="container">
+          <span>Educação em Pernambuco</span>
+          <Image
+            className="state-flag"
+            src="/images/bandeira.png"
+            alt="Bandeira de Pernambuco"
+            width={500}
+            height={333}
+          />
+        </div>
+      </div>
+      <header className="site-header">
+        <div className="container header-inner">
+          <a
+            className="brand"
+            href="/"
+            aria-label="ETE Conectada, página inicial"
+          >
+            <Image
+              src="/images/ete-conectada-light.svg"
+              width={330}
+              height={152}
+              alt="ETE Conectada"
+              priority
+            />
+          </a>
+          <nav aria-label="Navegação principal" className="main-nav">
+            <ul className="nav-links">
+              {links.map((link) => (
+                <li key={link.href}>
+                  <a href={link.href}>{link.label}</a>
+                </li>
+              ))}
+            </ul>
+            {portal && (
+              <CrossAppLink
+                className="header-button ete-button ete-button--header"
+                href={portal.href}
+                developmentPort={portal.developmentPort}
+              >
+                <Image
+                  className="entry-icon"
+                  src="/icons/login.png"
+                  width={800}
+                  height={800}
+                  alt=""
+                />
+                Acessar portal
+              </CrossAppLink>
+            )}
+          </nav>
+        </div>
+        <nav aria-label="Seções do site" className="mobile-nav">
+          <ul className="container">
+            {links.map((link) => (
+              <li key={link.href}>
+                <a href={link.href}>{link.label}</a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </header>
+    </>
+  );
+}
+
+export function SiteFooter() {
+  return (
+    <footer className="site-footer">
+      <div className="container footer-grid">
+        <div>
+          <p className="footer-title">{escola.nome.toUpperCase()}</p>
+          <p className="footer-text">
+            {escola.endereco.linha1}
+            <br />
+            {escola.endereco.linha2}, CEP {escola.endereco.cep}
+          </p>
+        </div>
+        <div>
+          <p className="footer-title">CONTATO</p>
+          <p className="footer-text">
+            Telefone {escola.contato.telefone}
+            <br />
+            <a href={escola.contato.whatsappLink} rel="noreferrer">
+              WhatsApp {escola.contato.whatsapp}
+            </a>
+            <br />
+            <a href={escola.contato.instagramLink} rel="noreferrer">
+              Instagram {escola.contato.instagram}
+            </a>
+          </p>
+        </div>
+        <StateMarks />
+      </div>
+      <div className="container footer-bottom">
+        <small>ETE Conectada · Feito por estudantes da escola</small>
+      </div>
+      <div className="pe-stripe" aria-hidden="true" />
+    </footer>
+  );
+}

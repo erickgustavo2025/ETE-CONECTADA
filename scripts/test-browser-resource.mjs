@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { cancelledEntryPrefetch } from './browser-resource.mjs';
+import {
+  cancelledBackgroundVideo,
+  cancelledEntryPrefetch,
+} from './browser-resource.mjs';
 const origin = 'https://portal.example.invalid:8443';
 const prefetch = {
   error: 'net::ERR_ABORTED',
@@ -34,6 +37,33 @@ for (const change of [
     cancelledEntryPrefetch({ ...prefetch, ...change }, origin),
     false,
   );
+const site = 'https://site.example.invalid:8443';
+const video = {
+  error: 'net::ERR_ABORTED',
+  type: 'media',
+  method: 'GET',
+  url: `${site}/video/drone-720.mp4`,
+};
+assert.equal(cancelledBackgroundVideo(video, site), true);
+assert.equal(
+  cancelledBackgroundVideo(
+    { ...video, url: `${site}/video/drone-480.mp4` },
+    site,
+  ),
+  true,
+);
+for (const change of [
+  { error: 'net::ERR_CONNECTION_REFUSED' },
+  { error: 'net::ERR_FILE_NOT_FOUND' },
+  { type: 'image' },
+  { type: 'document' },
+  { method: 'POST' },
+  { url: `${site}/video/outro.mp4` },
+  { url: `${site}/video/drone-poster.jpg` },
+  { url: `${site}/_next/static/chunk.js` },
+  { url: 'https://other.example.invalid/video/drone-720.mp4' },
+])
+  assert.equal(cancelledBackgroundVideo({ ...video, ...change }, site), false);
 console.log(
-  'OK: só cancelamento de prefetch RSC das entradas públicas é classificado; recursos reais e demais falhas continuam recusados.',
+  'OK: só cancelamento de prefetch RSC das entradas públicas e do vídeo de fundo do site é classificado; recursos reais e demais falhas continuam recusados.',
 );

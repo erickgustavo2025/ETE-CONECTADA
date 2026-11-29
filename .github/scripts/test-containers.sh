@@ -90,7 +90,6 @@ declare -A urls image_ids
 for app in site portal; do
   image="ete-$app:$run_id"
   docker build --file "$work/context/Dockerfile" --target "$app" \
-    --build-arg "NEXT_PUBLIC_PORTAL_LOGIN_URL=${portal_origin:+$portal_origin/login}" \
     --label "org.opencontainers.image.revision=$source_commit" \
     --label "org.opencontainers.image.title=ete-$app" \
     --label "ete.test.id=$run_id" --tag "$image" "$work/context"
@@ -103,6 +102,7 @@ for app in site portal; do
     --tmpfs /tmp:rw,noexec,nosuid,nodev,size=32m,uid=1000,gid=1000,mode=0700 \
     --tmpfs "/app/apps/$app/.next/cache:rw,noexec,nosuid,nodev,size=64m,uid=1000,gid=1000,mode=0700" \
     --publish 127.0.0.1::3000 \
+    --env "PORTAL_LOGIN_URL=${portal_origin:+$portal_origin/login}" \
     --env PORTAL_PUBLIC_URL=https://portal.example.invalid --env SITE_PUBLIC_URL=https://site.example.invalid \
     --env DATABASE_URL=postgresql://probe@127.0.0.1:5432/ete_test_container_invalid "$image")
   containers+=("$id")
@@ -112,6 +112,7 @@ for app in site portal; do
 done
 CONTAINER_EXPECTED_PORTAL_ORIGIN="$portal_origin" \
 CONTAINER_SITE_URL="${urls[site]}" CONTAINER_PORTAL_URL="${urls[portal]}" node scripts/test-container-browser.mjs
+CONTAINER_SITE_URL="${urls[site]}" node scripts/test-site-mobile.mjs
 
 # Scanner fixo e verificado, sem ler configurações/segredos do desenvolvedor.
 curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \

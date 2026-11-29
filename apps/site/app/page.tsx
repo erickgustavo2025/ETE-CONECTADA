@@ -1,100 +1,121 @@
 import Image from 'next/image';
-import { headers } from 'next/headers';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
-import { crossAppDestination } from '../../../shared/navigation/cross-app-destination';
-import PernambucoArt from '../../../shared/brand/pernambuco-art';
+import CountUp from '../components/count-up';
+import HeroVideo from '../components/hero-video';
+import ModalityTabs from '../components/modality-tabs';
+import StructureCarousel from '../components/structure-carousel';
+import { SiteFooter, SiteHeader } from '../components/site-shell';
+import {
+  cursos,
+  escola,
+  estrutura,
+  historia,
+  linhaDoTempo,
+  patrono,
+  projetos,
+  simbolos,
+  type Modalidade,
+} from '../content/escola';
+import { portalDestination, schoolNumbers } from '../lib/portal';
 
-function StateMarks() {
+function CourseList({ mode }: { mode: Modalidade }) {
   return (
-    <div className="state-marks">
-      <span className="government-mark">
-        <Image
-          src="/images/governo.png"
-          alt="Governo de Pernambuco"
-          width={500}
-          height={500}
-        />
-      </span>
-      <span className="state-divider" />
-      <Image
-        className="state-flag"
-        src="/images/bandeira.png"
-        alt="Bandeira de Pernambuco"
-        width={500}
-        height={333}
-      />
+    <div className="course-grid">
+      {cursos
+        .filter((curso) => curso.modalidade === mode)
+        .map((curso) => (
+          <article key={curso.slug} className="course-card">
+            <div className="course-head">
+              <span className="course-badge">
+                {simbolos[curso.sigla] ? (
+                  <img src={simbolos[curso.sigla]} alt="" />
+                ) : (
+                  curso.sigla
+                )}
+              </span>
+              <div>
+                <h3>{curso.nome}</h3>
+                <p className="muted">{curso.resumo}</p>
+              </div>
+            </div>
+            <dl className="course-facts">
+              <div>
+                <dt>Turno</dt>
+                <dd>{curso.turno}</dd>
+              </div>
+              <div>
+                <dt>Horário</dt>
+                <dd>{curso.horario}</dd>
+              </div>
+              <div>
+                <dt>Duração</dt>
+                <dd>{curso.duracao}</dd>
+              </div>
+              {curso.vagas && (
+                <div>
+                  <dt>Vagas</dt>
+                  <dd>{curso.vagas}</dd>
+                </div>
+              )}
+            </dl>
+            <details className="course-more">
+              <summary>O que você aprende</summary>
+              <ul>
+                {curso.aprende.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <p>
+                <strong>Onde atuar:</strong> {curso.atuacao}
+              </p>
+            </details>
+          </article>
+        ))}
     </div>
   );
 }
+
+function ProjectList({ mode }: { mode: Modalidade }) {
+  const list = projetos.filter((projeto) => projeto.modalidade === mode);
+  if (!list.length)
+    return <p className="muted">Em breve, os projetos desta modalidade.</p>;
+  return (
+    <div className="project-grid">
+      {list.map((projeto) => (
+        <article key={projeto.titulo} className="project-card">
+          <span className="project-meta">
+            {projeto.ano} · {projeto.cursos}
+          </span>
+          <h3>{projeto.titulo}</h3>
+          <p>{projeto.resumo}</p>
+          {projeto.link && (
+            <a href={projeto.link} rel="noreferrer">
+              Ler mais <span aria-hidden="true">↗</span>
+            </a>
+          )}
+        </article>
+      ))}
+    </div>
+  );
+}
+
 export default async function Home() {
-  const development = process.env.NODE_ENV === 'development';
-  const portal = crossAppDestination(process.env.NEXT_PUBLIC_PORTAL_LOGIN_URL, {
-    development,
-    port: 3001,
-    requestHost: development ? (await headers()).get('host') : null,
-    lanHost: process.env.NEXT_PUBLIC_LAN_HOST,
-  });
+  const portal = await portalDestination();
+  const numbers = await schoolNumbers(portal?.href);
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
+  const { lat, lon } = escola.endereco;
+  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.006}%2C${lat - 0.004}%2C${lon + 0.006}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lon}`;
+  const routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
+
   return (
     <div className="site-page">
-      <a className="skip-link" href="#conteudo">
-        Ir para o conteúdo
-      </a>
-      <div className="pe-stripe" aria-hidden="true" />
-      <div className="identity-bar">
-        <div className="container">
-          <span>Educação em Pernambuco</span>
-          <Image
-            className="state-flag"
-            src="/images/bandeira.png"
-            alt="Bandeira de Pernambuco"
-            width={500}
-            height={333}
-          />
-        </div>
-      </div>
-      <header className="site-header">
-        <div className="container header-inner">
-          <a
-            className="brand"
-            href="/"
-            aria-label="ETE Conectada, página inicial"
-          >
-            <Image
-              src="/images/ete-conectada-light.svg"
-              width={330}
-              height={152}
-              alt="ETE Conectada"
-              priority
-            />
-          </a>
-          <nav aria-label="Navegação principal">
-            <a className="about-link" href="#sobre">
-              Sobre a escola
-            </a>
-            {portal && (
-              <CrossAppLink
-                className="header-button ete-button ete-button--header"
-                href={portal.href}
-                developmentPort={portal.developmentPort}
-              >
-                <Image
-                  className="entry-icon"
-                  src="/icons/login.png"
-                  width={800}
-                  height={800}
-                  alt=""
-                />
-                Acessar portal
-              </CrossAppLink>
-            )}
-          </nav>
-        </div>
-      </header>
+      <SiteHeader portal={portal} />
       <main id="conteudo" tabIndex={-1}>
         <div className="hero-background">
+          <HeroVideo />
+          <div className="hero-shade" aria-hidden="true" />
           <section className="hero container" aria-labelledby="intro-title">
             <div className="hero-copy">
               <p className="school-label">
@@ -108,97 +129,225 @@ export default async function Home() {
                 <em>Mais conectadas.</em>
               </h1>
               <p className="hero-description">
-                O espaço digital da nossa ETE. Um caminho mais simples para
-                acessar os serviços da escola.
+                Ensino Médio Integrado e cursos técnicos gratuitos em
+                Administração, Desenvolvimento de Sistemas e Enfermagem, no
+                Jardim Jordão.
               </p>
-              {portal && firstAccessUrl && (
-                <div className="hero-actions">
+              <div className="hero-actions">
+                <a className="primary-button ete-button" href="#cursos">
+                  Conhecer os cursos <span aria-hidden="true">→</span>
+                </a>
+                {portal && (
                   <CrossAppLink
-                    className="primary-button ete-button"
+                    className="text-link"
                     href={portal.href}
                     developmentPort={portal.developmentPort}
                   >
-                    Acessar meu portal <span aria-hidden="true">→</span>
+                    Acessar meu portal <span aria-hidden="true">↗</span>
                   </CrossAppLink>
-                  <CrossAppLink
-                    className="text-link"
-                    href={firstAccessUrl}
-                    developmentPort={portal.developmentPort}
-                  >
-                    Primeiro acesso <span aria-hidden="true">↗</span>
-                  </CrossAppLink>
-                </div>
-              )}
-            </div>
-            <div className="brand-stage">
-              <PernambucoArt className="stage-art" />
-              <div className="stage-school">
-                <Image
-                  src="/images/ete-jose-david-gil-rodrigues-logo.png"
-                  alt="Logo da escola"
-                  width={657}
-                  height={544}
-                />
-                <p>
-                  Da nossa ETE.
-                  <br />
-                  Para a nossa comunidade.
-                </p>
+                )}
               </div>
+            </div>
+            <div className="stage-school">
+              <Image
+                src="/images/ete-jose-david-gil-rodrigues-logo.png"
+                alt="Logo da escola"
+                width={657}
+                height={544}
+              />
+              <p>
+                Da nossa ETE.
+                <br />
+                Para a nossa comunidade.
+              </p>
             </div>
           </section>
         </div>
-        <section id="sobre" className="school-section container">
-          <div>
-            <span className="small-label">PERNAMBUCO. EDUCAÇÃO. CONEXÃO.</span>
-            <h2>
-              ETE Advogado José
-              <br />
-              David Gil Rodrigues.
-            </h2>
-          </div>
-          <div className="school-copy">
-            <p>
-              Uma Escola Técnica Estadual de Pernambuco. Este é o ponto de
-              encontro digital da nossa comunidade escolar.
-            </p>
-            {portal && (
-              <p className="muted">
-                Pelo portal, você pode solicitar sua declaração de vínculo e
-                consultar seus documentos.
-              </p>
+
+        <section className="numbers" aria-label="A escola em números">
+          <ul className="container numbers-grid">
+            {numbers && numbers.total > 0 && (
+              <>
+                <li className="number-main">
+                  <strong>
+                    <CountUp value={numbers.total} />
+                  </strong>
+                  <span>estudantes hoje</span>
+                </li>
+                <li>
+                  <strong>
+                    <CountUp value={numbers.integrado} />
+                  </strong>
+                  <span>no Integrado</span>
+                </li>
+                <li>
+                  <strong>
+                    <CountUp value={numbers.subsequente} />
+                  </strong>
+                  <span>no Subsequente</span>
+                </li>
+              </>
             )}
+            <li>
+              <strong>
+                <CountUp value={escola.salas} />
+              </strong>
+              <span>salas de aula</span>
+            </li>
+            <li>
+              <strong>{escola.anoInauguracao}</strong>
+              <span>ano de inauguração</span>
+            </li>
+          </ul>
+        </section>
+
+        <section id="sobre" className="about container">
+          <div className="about-intro">
+            <span className="small-label">NOSSA HISTÓRIA</span>
+            <h2>Uma escola técnica feita para a comunidade.</h2>
+            <p className="about-lead">{historia[0]}</p>
+            <aside className="patron">
+              {patrono.foto ? (
+                <Image
+                  className="patron-photo"
+                  src={patrono.foto}
+                  alt={`Foto do ${patrono.nome}`}
+                  width={200}
+                  height={200}
+                />
+              ) : (
+                <span className="patron-mark" aria-hidden="true">
+                  JD
+                </span>
+              )}
+              <div>
+                <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
+                <h3>{patrono.nome}</h3>
+                <p>{patrono.texto}</p>
+              </div>
+            </aside>
+          </div>
+          <ol className="timeline">
+            {linhaDoTempo.map((item) => (
+              <li key={item.marco}>
+                <span className="timeline-mark">{item.marco}</span>
+                <div>
+                  <h3>{item.titulo}</h3>
+                  <p>{item.texto}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section id="cursos" className="band">
+          <div className="container">
+            <div className="section-head">
+              <span className="small-label">CURSOS</span>
+              <h2>Escolha o seu caminho</h2>
+              <p className="muted">
+                No <strong>Integrado</strong>, você faz o Ensino Médio e o curso
+                técnico juntos, em jornada integral. No{' '}
+                <strong>Subsequente</strong>, para quem já terminou o Ensino
+                Médio, as aulas são à noite.
+              </p>
+            </div>
+            <ModalityTabs
+              label="Cursos por modalidade"
+              panels={{
+                INTEGRADO: <CourseList mode="INTEGRADO" />,
+                SUBSEQUENTE: <CourseList mode="SUBSEQUENTE" />,
+              }}
+            />
           </div>
         </section>
+
+        <section id="estrutura" className="structure">
+          <div className="container">
+            <div className="section-head">
+              <span className="small-label">ESTRUTURA</span>
+              <h2>Conheça os nossos espaços</h2>
+              <p className="muted">
+                Laboratórios, Espaço 4.0, Espaço Cria e muito mais. Clique em um
+                espaço para ver os detalhes.
+              </p>
+            </div>
+            <StructureCarousel items={estrutura} />
+          </div>
+        </section>
+
+        <section id="projetos" className="band">
+          <div className="container">
+            <div className="section-head">
+              <span className="small-label">PROJETOS</span>
+              <h2>O que os nossos estudantes fazem</h2>
+              <p className="muted">
+                Projetos que levam o que se aprende em sala para a comunidade.
+              </p>
+            </div>
+            <ModalityTabs
+              label="Projetos por modalidade"
+              panels={{
+                INTEGRADO: <ProjectList mode="INTEGRADO" />,
+                SUBSEQUENTE: <ProjectList mode="SUBSEQUENTE" />,
+              }}
+            />
+          </div>
+        </section>
+
+        <section id="localizacao" className="location container">
+          <div className="location-copy">
+            <span className="small-label">COMO CHEGAR</span>
+            <h2>Venha nos visitar</h2>
+            <p>
+              {escola.endereco.linha1}
+              <br />
+              {escola.endereco.linha2}
+              <br />
+              CEP {escola.endereco.cep}
+            </p>
+            <p className="location-hint">{escola.endereco.referencia}.</p>
+            <a
+              className="ete-button"
+              href={routeUrl}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Traçar rota <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <iframe
+            className="location-map"
+            title="Mapa com a localização da escola"
+            src={mapSrc}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+          />
+        </section>
+
         {portal && firstAccessUrl && (
           <section
             className="school-access container"
             aria-label="Primeiro acesso ao portal"
           >
             <div>
-              <h3>É sua primeira vez por aqui?</h3>
-              <p>Tenha sua matrícula e data de nascimento em mãos.</p>
+              <h3>Já é aluno? Acesse o portal.</h3>
+              <p>
+                Peça sua declaração pela internet. No primeiro acesso, tenha sua
+                matrícula e data de nascimento em mãos.
+              </p>
             </div>
             <CrossAppLink
               className="ete-button ete-button--secondary"
               href={firstAccessUrl}
               developmentPort={portal.developmentPort}
             >
-              Criar meu acesso <span aria-hidden="true">→</span>
+              Primeiro acesso <span aria-hidden="true">→</span>
             </CrossAppLink>
           </section>
         )}
       </main>
-      <footer className="site-footer">
-        <div className="container footer-inner">
-          <StateMarks />
-          <p>
-            ETE ADVOGADO JOSÉ DAVID GIL RODRIGUES
-            <small>ETE Conectada · Comunidade escolar</small>
-          </p>
-        </div>
-        <div className="pe-stripe" aria-hidden="true" />
-      </footer>
+      <SiteFooter />
     </div>
   );
 }

@@ -65,8 +65,8 @@ jobs:
           node scripts/test-network-stability.mjs
           node scripts/test-browser-resource.mjs
           node scripts/test-image-audit.mjs
-      - name: Instalar Chromium no runner de teste
-        run: node node_modules/@playwright/test/cli.js install --with-deps chromium
+      - name: Instalar Chromium e WebKit no runner de teste
+        run: node node_modules/@playwright/test/cli.js install --with-deps chromium webkit
       - name: Preparar destino temporário exclusivo do pacote
         id: package_request
         run: node scripts/release-gates.mjs request
