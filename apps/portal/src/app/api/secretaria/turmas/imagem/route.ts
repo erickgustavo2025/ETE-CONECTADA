@@ -42,7 +42,7 @@ async function handlePOST(request: Request) {
     const limit = accessLimitResponse(
       await consumeAccessAttempt(
         getDb(),
-        input.body.operation === 'save' || input.body.operation === 'remove'
+        ['save', 'remove', 'rename'].includes(String(input.body.operation))
           ? 'student-admin-change'
           : 'student-admin-search',
         session.accountId,

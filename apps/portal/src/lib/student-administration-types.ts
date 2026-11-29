@@ -48,6 +48,7 @@ export type SchoolClassSummary = {
   unconfirmed?: number;
   imageable?: boolean;
   imageId?: string | null;
+  nickname?: string | null;
 };
 export type SchoolClassResult = {
   classes: SchoolClassSummary[];

@@ -55,17 +55,18 @@ export function readClassImageInput(value: unknown) {
   const bad = () => new RequestError('Confira a turma e a imagem.', 400);
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw bad();
   const b = value as Record<string, unknown>;
-  const save = b.operation === 'save';
+  const save = b.operation === 'save',
+    rename = b.operation === 'rename';
   const keys = [
     'operation',
     'mode',
     'courseLabel',
     'className',
     'periodLabel',
-    ...(save ? ['imageBase64'] : []),
+    ...(save ? ['imageBase64'] : rename ? ['nickname'] : []),
   ];
   if (
-    (!save && b.operation !== 'remove') ||
+    (!save && !rename && b.operation !== 'remove') ||
     Object.keys(b).some((k) => !keys.includes(k)) ||
     (b.mode !== 'INTEGRADO' && b.mode !== 'SUBSEQUENTE') ||
     !['ADM', 'DS', 'ENF'].includes(String(b.courseLabel)) ||
@@ -79,6 +80,22 @@ export function readClassImageInput(value: unknown) {
     className: b.className as string,
     periodLabel: b.periodLabel as string,
   };
+  if (rename) {
+    if (b.nickname !== null && typeof b.nickname !== 'string') throw bad();
+    const nickname =
+      typeof b.nickname === 'string'
+        ? b.nickname.trim().replace(/\s+/g, ' ')
+        : '';
+    if (
+      nickname &&
+      (nickname.length < 2 || nickname.length > 60 || control.test(nickname))
+    )
+      throw new RequestError(
+        'O nome da turma precisa ter de 2 a 60 caracteres.',
+        422,
+      );
+    return { operation: 'rename' as const, key, nickname: nickname || null };
+  }
   if (!save) return { operation: 'remove' as const, key };
   const encoded = b.imageBase64;
   if (
@@ -127,6 +144,19 @@ export async function currentClassImages(tx: Tx, scopeIds: string[]) {
   return new Map(rows.filter((r) => r.has).map((r) => [r.scope, r.id]));
 }
 
+// Nome próprio atual de cada turma pedida. Sem nome: ausente.
+export async function currentClassNicknames(tx: Tx, scopeIds: string[]) {
+  if (!scopeIds.length) return new Map<string, string>();
+  const rows = await tx.$queryRaw<
+    Array<{ scope: string; nickname: string | null }>
+  >`SELECT DISTINCT ON (scope_id) scope_id::text AS scope, nickname
+    FROM class_nickname_versions WHERE scope_id = ANY(${scopeIds}::uuid[])
+    ORDER BY scope_id, created_at DESC, id DESC`;
+  return new Map(
+    rows.flatMap((r) => (r.nickname ? [[r.scope, r.nickname] as const] : [])),
+  );
+}
+
 export function classImageScope(key: ClassKey) {
   return schoolClassScope(
     key.mode,
@@ -155,6 +185,21 @@ export async function classImageOperation(actorId: string, value: unknown) {
       ) AS ok`;
     if (!exists?.ok)
       throw new RequestError('Turma não encontrada. Atualize a lista.', 404);
+    if (input.operation === 'rename') {
+      const before =
+        (await currentClassNicknames(tx, [scopeId])).get(scopeId) ?? null;
+      if (before === input.nickname)
+        return { nickname: before, changed: false };
+      await tx.classNicknameVersion.create({
+        data: {
+          scopeId,
+          ...key,
+          nickname: input.nickname,
+          createdById: actorId,
+        },
+      });
+      return { nickname: input.nickname, changed: true };
+    }
     const current =
       (await currentClassImages(tx, [scopeId])).get(scopeId) ?? null;
     if (input.operation === 'remove') {

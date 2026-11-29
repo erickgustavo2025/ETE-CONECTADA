@@ -247,7 +247,7 @@ export default function SchoolClassList({
                         onClick={() =>
                           setPicture({ ...row, periodLabel: row.periodLabel! })
                         }
-                        aria-label={`${row.imageId ? 'Trocar' : 'Adicionar'} imagem da turma ${row.className}`}
+                        aria-label={`Editar nome e imagem da turma ${row.className}`}
                       >
                         <svg
                           aria-hidden="true"
@@ -260,15 +260,18 @@ export default function SchoolClassList({
                           strokeLinecap="round"
                           strokeLinejoin="round"
                         >
-                          <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
-                          <circle cx="12" cy="13" r="3.5" />
+                          <path d="M4 20h4L19 9l-4-4L4 16z" />
+                          <path d="m13.5 6.5 4 4" />
                         </svg>
-                        {row.imageId ? 'Trocar imagem' : 'Adicionar imagem'}
+                        Editar turma
                       </button>
                     )}
                   </div>
                   <div className={cards.body}>
-                    <h3>{row.className}</h3>
+                    <h3>{row.nickname ?? row.className}</h3>
+                    {row.nickname && (
+                      <span className={cards.code}>{row.className}</span>
+                    )}
                     <p className={cards.meta}>
                       {[
                         stageLabel(row),

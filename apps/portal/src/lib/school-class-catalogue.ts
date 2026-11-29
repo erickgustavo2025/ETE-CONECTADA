@@ -4,7 +4,11 @@ import { getDb } from './db';
 import { declarationPortalEnabled } from './declaration-documents';
 import { RequestError, validRequestId } from './declaration-requests';
 import type { SchoolClassResult } from './student-administration-types';
-import { classImageScope, currentClassImages } from './class-images';
+import {
+  classImageScope,
+  currentClassImages,
+  currentClassNicknames,
+} from './class-images';
 
 export function readClassCatalogueInput(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -117,9 +121,14 @@ export async function listSchoolClasses(
         tx,
         page.flatMap((r) => (r.scopeId ? [r.scopeId] : [])),
       );
+      const nicknames = await currentClassNicknames(
+        tx,
+        page.flatMap((r) => (r.scopeId ? [r.scopeId] : [])),
+      );
       return {
         classes: page.map(({ scopeId, ...r }) => ({
           ...r,
+          nickname: (scopeId && nicknames.get(scopeId)) || null,
           imageable: !!scopeId,
           imageId: (scopeId && images.get(scopeId)) || null,
         })),

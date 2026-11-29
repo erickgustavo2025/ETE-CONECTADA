@@ -57,7 +57,10 @@ export default function ClassImageDialog({
     ),
     [dragging, setDragging] = useState(false),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [nickname, setNickname] = useState(target.nickname ?? '');
+  const renamed =
+    nickname.trim().replace(/\s+/g, ' ') !== (target.nickname ?? '');
   useEffect(() => {
     dialog.current?.showModal();
     back.current?.focus();
@@ -79,30 +82,33 @@ export default function ClassImageDialog({
       if (input.current) input.current.value = '';
     }
   }
-  async function send(body: object, success: string) {
+  async function post(body: object) {
+    const response = await fetch('/api/secretaria/turmas/imagem', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        mode: target.mode,
+        courseLabel: target.courseLabel,
+        className: target.className,
+        periodLabel: target.periodLabel,
+        ...body,
+      }),
+      signal: AbortSignal.timeout(30000),
+    });
+    const data = await response.json();
+    if (!response.ok)
+      throw new Error(
+        typeof data.error === 'string'
+          ? data.error
+          : 'Não foi possível salvar a turma.',
+      );
+  }
+  async function run(steps: (() => Promise<void>)[], success: string) {
     setBusy(true);
     setError('');
     try {
-      const response = await fetch('/api/secretaria/turmas/imagem', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: target.mode,
-          courseLabel: target.courseLabel,
-          className: target.className,
-          periodLabel: target.periodLabel,
-          ...body,
-        }),
-        signal: AbortSignal.timeout(30000),
-      });
-      const data = await response.json();
-      if (!response.ok)
-        throw new Error(
-          typeof data.error === 'string'
-            ? data.error
-            : 'Não foi possível salvar a imagem.',
-        );
+      for (const step of steps) await step();
       onDone(success);
     } catch (e) {
       setError(
@@ -124,10 +130,26 @@ export default function ClassImageDialog({
         if (!busy) onClose();
       }}
     >
-      <h2 id="class-image-title">Imagem da turma</h2>
+      <h2 id="class-image-title">Editar turma</h2>
       <p className={styles.dialogClass}>
-        <strong>{target.className}</strong> · {target.periodLabel}
+        Código <strong>{target.className}</strong> · {target.periodLabel}
       </p>
+      <label className={'declaration-field ' + styles.nameField}>
+        Nome da turma
+        <input
+          name="nickname"
+          maxLength={60}
+          autoComplete="off"
+          placeholder="Ex.: Monarcas"
+          value={nickname}
+          disabled={busy}
+          onChange={(e) => setNickname(e.target.value)}
+        />
+        <span>
+          Opcional. Aparece em destaque no cartão; o código da planilha continua
+          o mesmo.
+        </span>
+      </label>
       <div className={styles.dialogPreview}>
         {chosen ? (
           <img src={chosen.url} alt="Prévia da nova imagem" />
@@ -172,16 +194,28 @@ export default function ClassImageDialog({
         <button
           type="button"
           className="ete-button"
-          disabled={busy || !chosen}
-          onClick={async () =>
-            chosen &&
-            send(
-              { operation: 'save', imageBase64: await toBase64(chosen.blob) },
-              `Imagem da turma ${target.className} atualizada.`,
+          disabled={busy || (!chosen && !renamed)}
+          onClick={() =>
+            run(
+              [
+                ...(renamed
+                  ? [() => post({ operation: 'rename', nickname })]
+                  : []),
+                ...(chosen
+                  ? [
+                      async () =>
+                        post({
+                          operation: 'save',
+                          imageBase64: await toBase64(chosen.blob),
+                        }),
+                    ]
+                  : []),
+              ],
+              `Alterações salvas na turma ${target.className}.`,
             )
           }
         >
-          {busy ? 'Salvando…' : 'Salvar imagem'}
+          {busy ? 'Salvando…' : 'Salvar alterações'}
         </button>
         {target.imageId && !chosen && (
           <button
@@ -189,8 +223,8 @@ export default function ClassImageDialog({
             className="ete-button ete-button--danger-outline"
             disabled={busy}
             onClick={() =>
-              send(
-                { operation: 'remove' },
+              run(
+                [() => post({ operation: 'remove' })],
                 `Imagem da turma ${target.className} removida.`,
               )
             }

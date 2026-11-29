@@ -177,8 +177,39 @@ async function main() {
       db.$executeRaw`UPDATE class_image_versions SET mime='image/png'`,
     );
     await assert.rejects(db.$executeRaw`DELETE FROM class_image_versions`);
+    // Nome próprio da turma: define, repete, recusa inválido e retira.
+    const rename = (nickname: string | null) => ({
+      operation: 'rename',
+      ...key,
+      nickname,
+    });
+    assert.equal((await card()).nickname, null);
+    assert.deepEqual(await ok(images, rename('  Monarcas  ')), {
+      nickname: 'Monarcas',
+      changed: true,
+    });
+    assert.equal((await card()).nickname, 'Monarcas');
+    assert.equal((await card()).className, key.className);
+    assert.deepEqual(await ok(images, rename('Monarcas')), {
+      nickname: 'Monarcas',
+      changed: false,
+    });
+    assert.equal((await post(images, rename('M'))).status, 422);
+    assert.equal((await post(images, rename('x'.repeat(61)))).status, 422);
+    assert.equal((await post(images, rename('a\u0000b'))).status, 422);
+    assert.equal(
+      (await post(images, rename('Monarcas'), pupilCookie)).status,
+      403,
+    );
+    assert.deepEqual(await ok(images, rename('')), {
+      nickname: null,
+      changed: true,
+    });
+    assert.equal((await card()).nickname, null);
+    assert.equal(await db.classNicknameVersion.count(), 2);
+    await assert.rejects(db.$executeRaw`DELETE FROM class_nickname_versions`);
     console.log(
-      'OK: a secretaria envia, troca e remove a imagem da turma; tipo, tamanho, turma e acesso são conferidos e o histórico é imutável.',
+      'OK: a secretaria dá nome à turma e envia, troca e remove a imagem; tipo, tamanho, turma e acesso são conferidos e o histórico é imutável.',
     );
   } finally {
     await env.close();
