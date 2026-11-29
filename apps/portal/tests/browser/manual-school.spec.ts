@@ -47,7 +47,7 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
       .getByRole('button', { name: 'Salvar turma', exact: true })
       .click();
     const row = classes.getByRole('listitem').filter({ hasText: 'TDS1IN-Z' });
-    await expect(row.getByText('0 aluno(s)', { exact: false })).toBeVisible();
+    await expect(row.getByText('0 alunos', { exact: false })).toBeVisible();
     await row
       .getByRole('button', {
         name: 'Adicionar aluno à turma TDS1IN-Z',
@@ -76,8 +76,8 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
     await expect(confirm).toBeVisible();
     expect(await env.db.student.count()).toBe(0);
     await confirm.click();
-    await expect(row.getByText('1 aluno(s)', { exact: false })).toBeVisible();
-    await expect(row.getByText('1 matrícula(s) a conferir')).toBeVisible();
+    await expect(row.getByText('1 aluno', { exact: true })).toBeVisible();
+    await expect(row.getByText('1 a conferir')).toBeVisible();
     await row
       .getByRole('button', {
         name: 'Confirmar matrículas da turma TDS1IN-Z',
@@ -96,7 +96,7 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
       batch.getByText(/matrícula\(s\) confirmada\(s\)/),
     ).toBeVisible();
     await batch.getByRole('button', { name: 'Fechar', exact: true }).click();
-    await expect(row.getByText('1 matrícula(s) a conferir')).toHaveCount(0);
+    await expect(row.getByText('1 a conferir')).toHaveCount(0);
     expect(
       await env.db.enrollment.count({
         where: { className: 'TDS1IN-Z', status: 'ACTIVE' },
