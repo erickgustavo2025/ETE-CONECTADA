@@ -45,6 +45,16 @@ async function main() {
       return response.headers.get('set-cookie')!.split(';')[0];
     };
     const staffCookie = await login(secretary.email);
+    const other = await db.account.create({
+      data: {
+        staffName: 'Segunda secretaria fictícia',
+        role: 'secretary',
+        status: 'active',
+        email: randomUUID() + '@example.invalid',
+        passwordHash: await hashPassword(password),
+      },
+    });
+    const otherCookie = await login(other.email);
     const pupilCookie = await login(pupil.account!.email);
     const post = (
       path: string,
@@ -61,8 +71,12 @@ async function main() {
         },
         body: JSON.stringify(body),
       });
-    const ok = async (path: string, body: object) => {
-      const response = await post(path, body);
+    const ok = async (
+      path: string,
+      body: object,
+      cookie: string = staffCookie,
+    ) => {
+      const response = await post(path, body, cookie);
       const data = await response.json();
       assert.equal(response.status, 200, JSON.stringify(data));
       return data;
@@ -203,35 +217,44 @@ async function main() {
       expectedNickname,
     });
     assert.equal((await card()).nickname, null);
-    assert.deepEqual(await ok(images, rename('  Monarcas  ')), {
+    assert.deepEqual(await ok(images, rename('  Monarcas  '), otherCookie), {
       nickname: 'Monarcas',
       changed: true,
     });
     assert.equal((await card()).nickname, 'Monarcas');
     assert.equal((await card()).className, key.className);
-    assert.deepEqual(await ok(images, rename('Monarcas')), {
+    assert.deepEqual(await ok(images, rename('Monarcas'), otherCookie), {
       nickname: 'Monarcas',
       changed: false,
     });
     // Outra secretaria, com a tela aberta antes do nome, não o apaga sem saber.
-    assert.equal((await post(images, rename('Águias'))).status, 409);
+    assert.equal(
+      (await post(images, rename('Águias'), otherCookie)).status,
+      409,
+    );
     assert.equal((await card()).nickname, 'Monarcas');
-    assert.equal((await post(images, rename('M'))).status, 422);
-    assert.equal((await post(images, rename('x'.repeat(61)))).status, 422);
-    assert.equal((await post(images, rename('a\u0000b'))).status, 422);
+    assert.equal((await post(images, rename('M'), otherCookie)).status, 422);
+    assert.equal(
+      (await post(images, rename('x'.repeat(61)), otherCookie)).status,
+      422,
+    );
+    assert.equal(
+      (await post(images, rename('a\u0000b'), otherCookie)).status,
+      422,
+    );
     assert.equal(
       (await post(images, rename('Águias', 'Monarcas'), pupilCookie)).status,
       403,
     );
     // Duas gravações simultâneas sobre a mesma tela: só uma passa.
     const race = await Promise.all([
-      post(images, rename('Águias', 'Monarcas')),
-      post(images, rename('Leões', 'Monarcas')),
+      post(images, rename('Águias', 'Monarcas'), otherCookie),
+      post(images, rename('Leões', 'Monarcas'), staffCookie),
     ]);
     assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
     const winner = (await card()).nickname;
     assert.ok(['Águias', 'Leões'].includes(winner));
-    assert.deepEqual(await ok(images, rename('', winner)), {
+    assert.deepEqual(await ok(images, rename('', winner), otherCookie), {
       nickname: null,
       changed: true,
     });
