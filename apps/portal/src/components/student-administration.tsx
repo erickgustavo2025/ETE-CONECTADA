@@ -16,7 +16,12 @@ import type {
 } from '@/lib/student-administration-input';
 import styles from './document-registry.module.css';
 import { useRouter } from 'next/navigation';
-import { handOffSearch, takeHandedSearch } from './search-handoff';
+import {
+  handOffSearch,
+  takeHandedClass,
+  takeHandedStatus,
+  takeHandedSearch,
+} from './search-handoff';
 
 const initial: StudentSearch = {
   operation: 'search',
@@ -153,6 +158,20 @@ export default function StudentAdministration() {
   }, []);
   // A busca rápida da página inicial chega pela memória da aba.
   useEffect(() => {
+    const status = takeHandedStatus();
+    if (status) {
+      const next = { ...initial, status };
+      setFilters(next);
+      setApplied(next);
+      return;
+    }
+    const handed = takeHandedClass();
+    if (handed) {
+      const next = { ...initial, ...handed };
+      setFilters(next);
+      setApplied(next);
+      return;
+    }
     const query = takeHandedSearch('alunos');
     if (!query) return;
     const next = { ...initial, query };

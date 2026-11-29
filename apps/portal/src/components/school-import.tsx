@@ -11,6 +11,9 @@ import { useFormValidation } from './use-form-validation';
 import ImportPreview from './import-preview';
 import ImportRepeaters from './import-repeaters';
 import styles from './integrated-import.module.css';
+import { useRouter } from 'next/navigation';
+import ClassConfirmation from './class-confirmation';
+import { handOffClass } from './search-handoff';
 
 class ImportRequestError extends Error {}
 
@@ -56,6 +59,10 @@ export default function SchoolImport({
   const [calendarAccepted, setCalendarAccepted] = useState(false);
   const [repeaters, setRepeaters] = useState<RepeaterChoice[]>([]);
   const [repeatersAccepted, setRepeatersAccepted] = useState(false);
+  const [imported, setImported] = useState<ImportContextView[]>([]),
+    [confirming, setConfirming] = useState<ImportContextView | null>(null),
+    [classNotice, setClassNotice] = useState('');
+  const router = useRouter();
   const [chosenName, setChosenName] = useState(''),
     [dragging, setDragging] = useState(false);
   const calendarDiffers = !!preview?.calendarComparisons?.some(
@@ -349,6 +356,8 @@ export default function SchoolImport({
         controller,
       );
       setResult(value);
+      setImported(contexts);
+      setClassNotice('');
       setAction(null);
       setPreview(null);
       setFile(null);
@@ -741,6 +750,74 @@ export default function SchoolImport({
             Confira novamente as matrículas alteradas antes de emitir
             declarações.
           </p>
+          {!!imported.length && (
+            <section
+              className={styles.nextSteps}
+              aria-labelledby="import-next-title"
+            >
+              <h3 id="import-next-title">
+                Próximo passo: conferir as matrículas
+              </h3>
+              <p>
+                Alunos novos entram como <strong>Matrícula a conferir</strong> e
+                só pedem declaração depois da conferência. Confirme cada turma
+                de uma vez ou abra a lista para conferir aluno por aluno.
+              </p>
+              {classNotice && <p role="status">{classNotice}</p>}
+              <ul>
+                {imported.map((c) => (
+                  <li key={c.scopeId}>
+                    <span>
+                      <strong>{c.className}</strong> · {c.courseLabel} ·{' '}
+                      {c.periodLabel}
+                    </span>
+                    <span className={styles.nextActions}>
+                      <button
+                        type="button"
+                        className={button}
+                        onClick={() => setConfirming(c)}
+                        aria-label={`Confirmar matrículas da turma ${c.className}`}
+                      >
+                        Confirmar matrículas
+                      </button>
+                      <button
+                        type="button"
+                        className={secondary}
+                        onClick={() => {
+                          handOffClass({
+                            mode,
+                            className: c.className,
+                            periodLabel: c.periodLabel,
+                            courseLabel: c.courseLabel,
+                          });
+                          router.push('/secretaria/alunos');
+                        }}
+                        aria-label={`Ver alunos da turma ${c.className} importada`}
+                      >
+                        Ver alunos
+                      </button>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {confirming && (
+            <ClassConfirmation
+              target={{
+                mode,
+                className: confirming.className,
+                periodLabel: confirming.periodLabel,
+                courseLabel: confirming.courseLabel,
+                students: 0,
+              }}
+              onClose={() => setConfirming(null)}
+              onDone={(message) => {
+                setConfirming(null);
+                setClassNotice(message);
+              }}
+            />
+          )}
           <button type="button" className={button} onClick={reset}>
             Importar outro arquivo
           </button>

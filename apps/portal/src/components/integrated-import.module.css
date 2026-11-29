@@ -341,3 +341,35 @@
     transition: none;
   }
 }
+.nextSteps {
+  margin-block: 24px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--white);
+}
+.nextSteps h3 {
+  margin: 0 0 8px;
+}
+.nextSteps ul {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nextSteps li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding-block: 10px;
+  border-top: 1px solid var(--border);
+  overflow-wrap: anywhere;
+}
+.nextActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

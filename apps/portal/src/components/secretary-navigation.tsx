@@ -1,8 +1,12 @@
 'use client';
 import { usePathname, useRouter } from 'next/navigation';
-import { handOffSearch } from './search-handoff';
+import {
+  handOffSearch,
+  handOffStatus,
+  type HandedStatus,
+} from './search-handoff';
 import { useClientReady } from './use-client-ready';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import styles from './secretary-navigation.module.css';
 
 export type AreaIconName =
@@ -198,6 +202,104 @@ export function SecretaryNav() {
 
 // Página inicial da secretaria: busca rápida de aluno e atalhos para cada
 // tarefa, sem precisar abrir o menu.
+type Pending = {
+  unconfirmed: number;
+  loginBlocked: number;
+  issuanceBlocked: number;
+};
+const pendingItems: {
+  key: keyof Pending;
+  status: HandedStatus;
+  one: string;
+  many: string;
+  detail: string;
+}[] = [
+  {
+    key: 'unconfirmed',
+    status: 'UNCONFIRMED',
+    one: 'aluno com matrícula a conferir',
+    many: 'alunos com matrícula a conferir',
+    detail: 'Só pedem declaração depois da conferência.',
+  },
+  {
+    key: 'loginBlocked',
+    status: 'LOGIN_BLOCKED',
+    one: 'aluno com acesso bloqueado',
+    many: 'alunos com acesso bloqueado',
+    detail: 'Não conseguem entrar no portal.',
+  },
+  {
+    key: 'issuanceBlocked',
+    status: 'ISSUANCE_BLOCKED',
+    one: 'aluno sem novas declarações',
+    many: 'alunos sem novas declarações',
+    detail: 'Bloqueio manual ou aguardando nova turma.',
+  },
+];
+
+// Quadro com o que precisa de atenção; cada número abre a lista filtrada.
+function PendingPanel() {
+  const router = useRouter();
+  const [pending, setPending] = useState<Pending | null>(null),
+    [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/secretaria/pendencias', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{}',
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error();
+        if (!controller.signal.aborted) setPending(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setFailed(true);
+      });
+    return () => controller.abort();
+  }, []);
+  const items = pending
+    ? pendingItems.filter((item) => pending[item.key] > 0)
+    : [];
+  return (
+    <section className={styles.pending} aria-labelledby="pending-title">
+      <h2 id="pending-title">O que precisa de atenção</h2>
+      {failed ? (
+        <p>Não foi possível consultar as pendências agora.</p>
+      ) : !pending ? (
+        <p role="status">Consultando pendências…</p>
+      ) : !items.length ? (
+        <p>Nada pendente agora. Matrículas conferidas e nenhum bloqueio.</p>
+      ) : (
+        <ul className={styles.pendingList}>
+          {items.map((item) => (
+            <li key={item.key}>
+              <button
+                type="button"
+                className={styles.pendingItem}
+                data-tone={item.key === 'unconfirmed' ? 'warn' : 'blocked'}
+                onClick={() => {
+                  handOffStatus(item.status);
+                  router.push('/secretaria/alunos');
+                }}
+              >
+                <strong>{pending[item.key]}</strong>
+                <span>
+                  {pending[item.key] === 1 ? item.one : item.many}
+                  <small>{item.detail}</small>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function SecretaryHome({ name }: { name: string | null }) {
   const router = useRouter();
   const ready = useClientReady();
@@ -246,6 +348,7 @@ export function SecretaryHome({ name }: { name: string | null }) {
           bloqueios e as declarações do aluno.
         </p>
       </form>
+      <PendingPanel />
       <h2 className={styles.tasksTitle}>Tarefas da secretaria</h2>
       <ul className={styles.tasks}>
         {[
