@@ -77,6 +77,31 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
     expect(await env.db.student.count()).toBe(0);
     await confirm.click();
     await expect(row.getByText('1 aluno(s)', { exact: false })).toBeVisible();
+    await expect(row.getByText('1 matrícula(s) a conferir')).toBeVisible();
+    await row
+      .getByRole('button', {
+        name: 'Confirmar matrículas da turma TDS1IN-Z',
+        exact: true,
+      })
+      .click();
+    const batch = page.getByRole('dialog', {
+      name: 'Confirmar matrículas da turma',
+    });
+    await batch.getByLabel('Motivo').fill('Lista conferida no teste');
+    await batch.getByRole('checkbox').check();
+    await batch
+      .getByRole('button', { name: 'Confirmar 1 matrícula(s)', exact: true })
+      .click();
+    await expect(
+      batch.getByText(/matrícula\(s\) confirmada\(s\)/),
+    ).toBeVisible();
+    await batch.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(row.getByText('1 matrícula(s) a conferir')).toHaveCount(0);
+    expect(
+      await env.db.enrollment.count({
+        where: { className: 'TDS1IN-Z', status: 'ACTIVE' },
+      }),
+    ).toBe(1);
     await row
       .getByRole('button', { name: /Ver alunos da turma TDS1IN-Z/ })
       .click();

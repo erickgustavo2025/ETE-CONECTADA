@@ -100,7 +100,7 @@ export async function completeSchoolEnrollments(
     async (tx) => {
       const [actor] = await tx.$queryRaw<
         Array<{ id: string; name: string | null }>
-      >`SELECT a.id,s.full_name AS name FROM accounts a JOIN students s ON s.id=a.student_id WHERE a.id=${actorId}::uuid AND a.role='secretary' AND a.status='active' AND NOT s.login_blocked FOR SHARE OF a`;
+      >`SELECT a.id,COALESCE(a.staff_name,s.full_name) AS name FROM accounts a LEFT JOIN students s ON s.id=a.student_id WHERE a.id=${actorId}::uuid AND a.role='secretary' AND a.status='active' AND NOT COALESCE(s.login_blocked,false) FOR SHARE OF a`;
       if (!actor)
         throw new RequestError(
           'Somente a secretaria pode confirmar a conclusão.',

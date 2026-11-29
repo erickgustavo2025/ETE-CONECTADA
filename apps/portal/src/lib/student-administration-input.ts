@@ -7,7 +7,8 @@ export type StudentSearch = {
   className: string;
   periodLabel?: string | null;
   courseLabel?: string;
-  status: '' | 'LOGIN_BLOCKED' | 'ISSUANCE_BLOCKED' | 'UNBLOCKED';
+  status:
+    '' | 'LOGIN_BLOCKED' | 'ISSUANCE_BLOCKED' | 'UNBLOCKED' | 'UNCONFIRMED';
   page: number;
 };
 export type StudentAccessInput = {
@@ -90,7 +91,13 @@ export function readStudentAdminInput(value: unknown): StudentAdminInput {
       throw new RequestError('Digite pelo menos duas letras ou números.', 400);
     if (
       !['', 'INTEGRADO', 'SUBSEQUENTE'].includes(mode) ||
-      !['', 'LOGIN_BLOCKED', 'ISSUANCE_BLOCKED', 'UNBLOCKED'].includes(status)
+      ![
+        '',
+        'LOGIN_BLOCKED',
+        'ISSUANCE_BLOCKED',
+        'UNBLOCKED',
+        'UNCONFIRMED',
+      ].includes(status)
     )
       throw invalid();
     return {

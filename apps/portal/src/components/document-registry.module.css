@@ -223,3 +223,32 @@
   padding-block-start: 28px;
   border-block-start: 1px solid var(--border);
 }
+.badge[data-tone='warn'] {
+  border-color: #f0d79a;
+  background: #fff8e5;
+  color: #7a5200;
+}
+.badge[data-tone='warn']::before {
+  background: #c98a00;
+}
+.studentList {
+  margin-block: 12px 18px;
+}
+.studentList summary {
+  font-weight: 650;
+}
+.studentList ol {
+  max-height: 220px;
+  overflow-y: auto;
+  margin-block: 10px 0;
+}
+.compactRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--border);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
