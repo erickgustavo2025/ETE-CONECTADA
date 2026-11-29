@@ -242,3 +242,13 @@
   overflow-y: auto;
   margin-block: 10px 0;
 }
+.compactRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding-block: 10px;
+  border-block-end: 1px solid var(--border);
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}

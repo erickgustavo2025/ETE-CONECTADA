@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import SchoolClassList from './school-class-list';
 import SchoolCompletionPanel from './school-completion-panel';
+import StudentDocuments from './student-documents';
 import type { AcademicDetail } from '@/lib/school-academic-types';
 import AcademicEnrollmentPanel from './academic-enrollment-panel';
 import { newRequestKey } from '@/lib/request-key';
@@ -756,21 +757,6 @@ export default function StudentAdministration() {
                 Matrícula: {student.registration ?? 'Não informada'} ·{' '}
                 {accountLabel(student.accountStatus)}
               </p>
-              <p className={styles.actions}>
-                <button
-                  type="button"
-                  className="ete-button ete-button--secondary"
-                  onClick={() => {
-                    handOffSearch(
-                      'declaracoes',
-                      student.registration ?? student.name,
-                    );
-                    router.push('/secretaria/declaracoes');
-                  }}
-                >
-                  Ver declarações deste aluno
-                </button>
-              </p>
               <h3>Matrículas</h3>
               <p className={styles.hint}>Mostra até as 10 mais recentes.</p>
               <ul className={styles.rows}>
@@ -805,6 +791,23 @@ export default function StudentAdministration() {
                   onChanged={academicChanged}
                 />
               )}
+              <h3>Declarações</h3>
+              <StudentDocuments studentId={student.id} />
+              <p className={styles.actions}>
+                <button
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  onClick={() => {
+                    handOffSearch(
+                      'declaracoes',
+                      student.registration ?? student.name,
+                    );
+                    router.push('/secretaria/declaracoes');
+                  }}
+                >
+                  Abrir no painel de declarações
+                </button>
+              </p>
               <h3>Bloqueios</h3>
               <p className={styles.hint}>
                 Bloquear o acesso encerra as sessões do aluno. Bloquear novas

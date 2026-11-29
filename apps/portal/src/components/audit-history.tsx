@@ -60,6 +60,18 @@ function formatTime(value: string) {
     : 'Data indisponível';
 }
 
+// Datas no fuso da escola, no formato do campo de data (aaaa-mm-dd).
+function recifeDay(offset: number) {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Recife',
+  }).format(new Date(Date.now() + offset * 86_400_000));
+}
+const quickRanges: [string, number][] = [
+  ['Hoje', 0],
+  ['Últimos 7 dias', 6],
+  ['Últimos 30 dias', 29],
+];
+
 export function AuditHistory() {
   const ready = useClientReady();
   const [filters, setFilters] = useState(initial);
@@ -167,6 +179,31 @@ export function AuditHistory() {
               }
             />
           </label>
+          <div
+            className={styles.actions + ' ' + styles.wide}
+            role="group"
+            aria-label="Períodos rápidos"
+          >
+            {quickRanges.map(([label, days]) => (
+              <button
+                key={label}
+                type="button"
+                className="ete-button ete-button--secondary"
+                onClick={() => {
+                  const next = {
+                    ...filters,
+                    inicio: recifeDay(-days),
+                    fim: recifeDay(0),
+                    pagina: '1',
+                  };
+                  setFilters(next);
+                  search(next);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className={styles.actions}>
             <button type="submit" className="ete-button">
               Buscar
