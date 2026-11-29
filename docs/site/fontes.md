@@ -117,3 +117,12 @@ Não encontramos a planta oficial da escola em fontes públicas. As medidas abai
 - O contorno do mapa está levemente deslocado em relação à imagem de satélite, mas as dimensões batem.
 - Projeto padrão "ETE Pernambuco" (CEHAB/SEPE), que prevê 12 salas, auditório, biblioteca, teatro de arena, refeitório e quadra coberta: https://share.cehab.pe.gov.br/download.php?id=211636. ❓ Não foi lido: o servidor tem certificado inválido. Abrir pelo navegador e conferir se é o projeto desta escola.
 - Onde pedir a planta (as-built): Gerência Regional de Educação Recife Sul, Superintendência de Infraestrutura da SEE-PE ou CEHAB.
+
+### Projeto padrão "ETE Padrão" (SEPE/CEHAB), usado só como referência
+
+Baixamos 5 pranchas de elétrica do projeto padrão de ETE da Secretaria de Projetos Estratégicos (SEPE, 2025), hospedadas em `share.cehab.pe.gov.br` (ids 211566, 211693, 211703, 211705 e 211692). O servidor usa um certificado válido, mas emitido para `*.getic.pe.gov.br`, então o acesso foi feito verificando o certificado por esse nome, sem desligar a verificação. A prancha 211566 é a implantação da ETE de Nazaré da Mata.
+
+- **Não é a planta da ETE Jordão.** É um projeto de 2025 e a escola é de 2016. O programa é parecido (12 salas, quadra coberta, teatro de arena, refeitório, laboratórios, bloco em "U"), mas o desenho é outro.
+- **Escala:** o carimbo diz 1/100, mas as áreas escritas nos ambientes (laboratório de 60,62 m² e galpão da quadra de 862,20 m²) indicam cerca de 1:200, com erro de 5%. A implantação inteira dá uns 139 × 129 m, coerente com o terreno de 19.224 m² citado na prancha.
+- **Quadra do padrão:** área de jogo de cerca de **26 × 15 m**; galpão coberto de cerca de 22 × 31 m; com os vestiários, a área coberta é de **862,20 m²** (valor escrito na prancha), em torno de 22 × 39 m.
+- **Comparação:** o telhado da ETE Jordão tem cerca de 43 × 26 m (1.100 m²), maior que o galpão do padrão. Portanto as cotas do padrão **não valem** para a quadra da escola.
