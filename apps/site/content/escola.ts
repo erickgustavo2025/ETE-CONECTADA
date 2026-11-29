@@ -3,6 +3,14 @@
 
 export type Modalidade = 'INTEGRADO' | 'SUBSEQUENTE';
 
+// Matrículas distintas com situação Matriculado nas listas da secretaria de outubro de 2026.
+export const matriculasDeReferencia = {
+  integrado: 503,
+  subsequente: 308,
+  total: 811,
+  periodo: 'out/2026',
+};
+
 export const escola = {
   nome: 'ETE Advogado José David Gil Rodrigues',
   nomeCompleto: 'Escola Técnica Estadual Advogado José David Gil Rodrigues',

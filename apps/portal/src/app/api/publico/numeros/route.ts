@@ -5,7 +5,10 @@ export const runtime = 'nodejs';
 
 // Público: usado pelo site institucional para o contador de alunos.
 async function handleGET() {
-  if (!portalAccessEnabled())
+  if (
+    process.env.PUBLIC_SCHOOL_NUMBERS_ENABLED !== 'true' ||
+    !portalAccessEnabled()
+  )
     return Response.json(
       { error: 'Números indisponíveis no momento.' },
       { status: 503 },

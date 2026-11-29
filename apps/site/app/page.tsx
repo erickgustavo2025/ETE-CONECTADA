@@ -11,6 +11,7 @@ import {
   estrutura,
   historia,
   linhaDoTempo,
+  matriculasDeReferencia,
   patrono,
   projetos,
   simbolos,
@@ -105,11 +106,13 @@ function ProjectList({ mode }: { mode: Modalidade }) {
 
 export default async function Home() {
   const portal = await portalDestination();
-  const [numbers, content] = await Promise.all([
+  const [liveNumbers, content] = await Promise.all([
     schoolNumbers(portal?.href),
     publishedContent(portal?.href),
   ]);
   const history = content?.history ?? historia;
+  const confirmedNumbers = liveNumbers && liveNumbers.total > 0 ? liveNumbers : null;
+  const numbers = confirmedNumbers ?? matriculasDeReferencia;
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
@@ -174,28 +177,28 @@ export default async function Home() {
 
         <section className="numbers" aria-label="A escola em números">
           <ul className="container numbers-grid">
-            {numbers && numbers.total > 0 && (
-              <>
-                <li className="number-main">
-                  <strong>
-                    <CountUp value={numbers.total} />
-                  </strong>
-                  <span>estudantes hoje</span>
-                </li>
-                <li>
-                  <strong>
-                    <CountUp value={numbers.integrado} />
-                  </strong>
-                  <span>no Integrado</span>
-                </li>
-                <li>
-                  <strong>
-                    <CountUp value={numbers.subsequente} />
-                  </strong>
-                  <span>no Subsequente</span>
-                </li>
-              </>
-            )}
+            <li className="number-main">
+              <strong>
+                <CountUp value={numbers.total} />
+              </strong>
+              <span>
+                {confirmedNumbers
+                  ? 'estudantes com matrícula ativa'
+                  : `matrículas em ${matriculasDeReferencia.periodo}`}
+              </span>
+            </li>
+            <li>
+              <strong>
+                <CountUp value={numbers.integrado} />
+              </strong>
+              <span>no Integrado</span>
+            </li>
+            <li>
+              <strong>
+                <CountUp value={numbers.subsequente} />
+              </strong>
+              <span>no Subsequente</span>
+            </li>
             <li>
               <strong>
                 <CountUp value={escola.salas} />
