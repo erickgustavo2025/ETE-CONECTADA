@@ -1,0 +1,273 @@
+'use client';
+import { usePathname, useRouter } from 'next/navigation';
+import { handOffSearch } from './search-handoff';
+import { useClientReady } from './use-client-ready';
+import { useEffect, useRef, type ReactNode } from 'react';
+import styles from './secretary-navigation.module.css';
+
+export type AreaIconName =
+  | 'home'
+  | 'statement'
+  | 'students'
+  | 'upload'
+  | 'clock'
+  | 'account'
+  | 'history'
+  | 'diploma';
+
+const iconPaths: Record<AreaIconName, ReactNode> = {
+  home: (
+    <>
+      <path d="m3 10 9-7 9 7M5 9v12h14V9" />
+      <path d="M9 21v-8h6v8" />
+    </>
+  ),
+  statement: (
+    <>
+      <path d="M6 3.5h8l4 4V21H6z" />
+      <path d="M14 3.5V8h4M9 12h6M9 16h6" />
+    </>
+  ),
+  students: (
+    <>
+      <circle cx="9" cy="8" r="3.5" />
+      <path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5" />
+      <path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4M18 14.8c2 .7 3.2 2.4 3.5 5.2" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 15V4M7.5 8.5 12 4l4.5 4.5" />
+      <path d="M4 15v4.5h16V15" />
+    </>
+  ),
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.5V12l3 2" />
+    </>
+  ),
+  account: (
+    <>
+      <circle cx="12" cy="8.5" r="4" />
+      <path d="M4.5 20.5c.8-4 3.7-6 7.5-6s6.7 2 7.5 6" />
+    </>
+  ),
+  history: (
+    <>
+      <path d="M4.5 4.5h12a3 3 0 0 1 3 3V20h-12a3 3 0 0 0-3 1z" />
+      <path d="M4.5 4.5V21M8.5 9h7M8.5 13h7" />
+    </>
+  ),
+  diploma: (
+    <>
+      <path d="M4 4.5h16v11H4zM8 8.5h8M8 11.5h6" />
+      <path d="M12 15.5v6l2.5-2 2.5 2v-6" />
+    </>
+  ),
+};
+
+export function AreaIcon({
+  name,
+  size = 24,
+}: {
+  name: AreaIconName;
+  size?: number;
+}) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+    >
+      {iconPaths[name]}
+    </svg>
+  );
+}
+
+// Áreas de trabalho da secretaria, na ordem em que aparecem na barra, no menu
+// e nos atalhos da página inicial.
+export const secretaryAreas: {
+  href: string;
+  label: string;
+  menu: string;
+  title: string;
+  detail: string;
+  icon: AreaIconName;
+}[] = [
+  {
+    href: '/secretaria/declaracoes',
+    label: 'Declarações',
+    menu: 'Declaração de vínculo',
+    title: 'Declarações dos alunos',
+    detail: 'Consultar, conferir e cancelar declarações emitidas.',
+    icon: 'statement',
+  },
+  {
+    href: '/secretaria/alunos',
+    label: 'Alunos',
+    menu: 'Alunos e acesso',
+    title: 'Alunos e turmas',
+    detail: 'Encontrar alunos, abrir turmas e bloquear ou liberar acessos.',
+    icon: 'students',
+  },
+  {
+    href: '/secretaria/importacao/integrado',
+    label: 'Importar integrado',
+    menu: 'Importar alunos do integrado',
+    title: 'Planilha do integrado',
+    detail: 'Atualizar alunos e turmas com a planilha .xls do integrado.',
+    icon: 'upload',
+  },
+  {
+    href: '/secretaria/importacao/subsequente',
+    label: 'Importar subsequente',
+    menu: 'Importar alunos do subsequente',
+    title: 'Planilha do subsequente',
+    detail: 'Atualizar alunos e turmas com a planilha .xls do subsequente.',
+    icon: 'upload',
+  },
+  {
+    href: '/secretaria/historico',
+    label: 'Histórico',
+    menu: 'Histórico de ações',
+    title: 'Histórico da secretaria',
+    detail: 'Ver quem fez cada alteração e quando.',
+    icon: 'clock',
+  },
+];
+
+export function isCurrentArea(pathname: string | null, href: string) {
+  if (!pathname) return false;
+  return href === '/'
+    ? pathname === '/'
+    : pathname === href || pathname.startsWith(href + '/');
+}
+
+// Barra fixa abaixo do cabeçalho: a secretaria troca de área com um clique e
+// sempre sabe em qual está.
+export function SecretaryNav() {
+  const pathname = usePathname();
+  const list = useRef<HTMLUListElement>(null);
+  // No celular a barra rola de lado: deixa a área atual à vista.
+  useEffect(() => {
+    const element = list.current;
+    const current = element?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    if (!element || !current || element.scrollWidth <= element.clientWidth)
+      return;
+    element.scrollLeft = Math.max(
+      0,
+      (current.parentElement?.offsetLeft ?? 0) - 16,
+    );
+  }, [pathname]);
+  const items = [
+    { href: '/', label: 'Início', icon: 'home' as const },
+    ...secretaryAreas,
+  ];
+  return (
+    <nav className={styles.nav} aria-label="Áreas da secretaria">
+      <ul className={styles.navList} ref={list}>
+        {items.map((item) => {
+          const current = isCurrentArea(pathname, item.href);
+          return (
+            <li key={item.href}>
+              <a
+                className={styles.navLink}
+                href={item.href}
+                aria-current={current ? 'page' : undefined}
+              >
+                <AreaIcon name={item.icon} size={18} />
+                <span>{item.label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+// Página inicial da secretaria: busca rápida de aluno e atalhos para cada
+// tarefa, sem precisar abrir o menu.
+export function SecretaryHome({ name }: { name: string | null }) {
+  const router = useRouter();
+  const ready = useClientReady();
+  return (
+    <section className={styles.home} aria-labelledby="welcome-title">
+      <div className={styles.homeIntro}>
+        <span className={styles.badge}>PORTAL DA SECRETARIA</span>
+        <h1 id="welcome-title">
+          Olá, <span>{name || 'secretaria'}</span>.
+        </h1>
+        <p>O que você precisa fazer agora?</p>
+      </div>
+      <form
+        className={styles.quickSearch}
+        role="search"
+        aria-label="Buscar aluno"
+        onSubmit={(event) => {
+          event.preventDefault();
+          const input = event.currentTarget.elements.namedItem(
+            'student-query',
+          ) as HTMLInputElement;
+          if (!input.reportValidity()) return;
+          handOffSearch('alunos', input.value);
+          router.push('/secretaria/alunos');
+        }}
+      >
+        <label htmlFor="home-student-search">Buscar aluno</label>
+        <div className={styles.quickSearchRow}>
+          <input
+            id="home-student-search"
+            name="student-query"
+            type="search"
+            required
+            minLength={2}
+            maxLength={180}
+            autoComplete="off"
+            placeholder="Ex.: Maria ou 3711533"
+            aria-describedby="home-student-search-help"
+          />
+          <button type="submit" className="ete-button" disabled={!ready}>
+            Buscar
+          </button>
+        </div>
+        <p id="home-student-search-help">
+          Abre a lista de alunos já com o resultado. De lá você vê a turma, os
+          bloqueios e as declarações do aluno.
+        </p>
+      </form>
+      <h2 className={styles.tasksTitle}>Tarefas da secretaria</h2>
+      <ul className={styles.tasks}>
+        {[
+          ...secretaryAreas,
+          {
+            href: '/conta',
+            title: 'Conta e senha',
+            detail: 'Trocar sua senha ou o e-mail de acesso.',
+            icon: 'account' as const,
+          },
+        ].map((area) => (
+          <li key={area.href}>
+            <a className={styles.task} href={area.href}>
+              <span className={styles.taskIcon}>
+                <AreaIcon name={area.icon} />
+              </span>
+              <strong>{area.title}</strong>
+              <span className={styles.taskDetail}>{area.detail}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

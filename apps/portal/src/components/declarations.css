@@ -90,7 +90,7 @@
 .student-search form > label,
 .declaration-field label {
   display: block;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   margin-bottom: 7px;
 }
@@ -109,7 +109,24 @@
   background: var(--white);
   color: var(--ink);
   font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+/* Rótulo que envolve o campo: texto em destaque, campo logo abaixo. */
+label.declaration-field {
+  display: grid;
+  align-content: start;
+  gap: 7px;
+  font-size: 15px;
+  font-weight: 650;
+}
+label.declaration-field > span {
+  color: var(--muted);
   font-size: 14px;
+  font-weight: 400;
+}
+.declaration-field input::placeholder {
+  color: #7a889b;
 }
 .search-input input {
   padding-right: 45px;
