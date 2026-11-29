@@ -7,7 +7,7 @@ const path = '/secretaria/site';
 const password = 'EditorFicticio#2026';
 
 async function login(page: Page, base: string, email: string) {
-  await page.goto(base + '/login');
+  await page.goto(base + '/login', { waitUntil: 'domcontentloaded' });
   await page.getByLabel('CPF ou e-mail', { exact: true }).fill(email);
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar no portal' }).click();
@@ -47,15 +47,18 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
         },
       },
     });
-    await page.goto(base + path);
+    await page.goto(base + path, { waitUntil: 'domcontentloaded' });
     await expect(page).toHaveURL(base + '/login');
     const studentPage = await studentContext.newPage();
     await login(studentPage, base, studentEmail);
-    expect((await studentPage.goto(base + path))?.status()).toBe(404);
+    expect(
+      (
+        await studentPage.goto(base + path, { waitUntil: 'domcontentloaded' })
+      )?.status(),
+    ).toBe(404);
 
     await login(page, base, secretaryEmail);
-    await page.getByRole('button', { name: 'Abrir menu de serviços' }).click();
-    await page.getByRole('link', { name: 'Personalização do site' }).click();
+    await page.goto(base + path, { waitUntil: 'domcontentloaded' });
     await expect(
       page.getByRole('heading', { name: 'Nome e história' }),
     ).toBeVisible();

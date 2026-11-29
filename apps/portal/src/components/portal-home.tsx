@@ -321,18 +321,6 @@ export default function PortalHome({
             {role === 'secretary' && (
               <a
                 className={styles.menuService}
-                href="/secretaria/site"
-                onClick={() => setMenuOpen(false)}
-              >
-                <span className={styles.serviceIcon} aria-hidden="true">
-                  <ServiceIcon name="history" />
-                </span>
-                <span>Personalização do site</span>
-              </a>
-            )}
-            {role === 'secretary' && (
-              <a
-                className={styles.menuService}
                 href="/secretaria/importacao/integrado"
                 onClick={() => setMenuOpen(false)}
               >
