@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client';
 import { getDb } from './db';
 import { declarationPortalEnabled } from './declaration-documents';
@@ -26,7 +26,7 @@ type ClassKey = {
 };
 export type ClassConfirmationInput =
   | ({ operation: 'preview' } & ClassKey)
-  | ({ operation: 'confirm'; reason: string; expected: number } & ClassKey);
+  | ({ operation: 'confirm'; reason: string; revision: string } & ClassKey);
 
 const control = /[\p{Cc}\p{Cf}]/u;
 const text = (value: unknown, max: number) =>
@@ -48,7 +48,7 @@ export function readClassConfirmationInput(
     'courseLabel',
     'className',
     'periodLabel',
-    ...(preview ? [] : ['reason', 'confirmed', 'expected']),
+    ...(preview ? [] : ['reason', 'confirmed', 'revision']),
   ];
   if (
     (!preview && b.operation !== 'confirm') ||
@@ -68,10 +68,8 @@ export function readClassConfirmationInput(
   if (preview) return { operation: 'preview', ...key };
   if (
     b.confirmed !== true ||
-    typeof b.expected !== 'number' ||
-    !Number.isSafeInteger(b.expected) ||
-    b.expected < 1 ||
-    b.expected > CLASS_CONFIRMATION_LIMIT ||
+    typeof b.revision !== 'string' ||
+    !/^[0-9a-f]{64}$/.test(b.revision) ||
     typeof b.reason !== 'string' ||
     b.reason.length > 500 ||
     control.test(b.reason.replace(/[\r\n\t]/g, ''))
@@ -79,7 +77,7 @@ export function readClassConfirmationInput(
     throw bad();
   const reason = b.reason.trim().replace(/\s+/g, ' ');
   if (reason.length < 3) throw bad();
-  return { operation: 'confirm', ...key, reason, expected: b.expected };
+  return { operation: 'confirm', ...key, reason, revision: b.revision };
 }
 
 async function pendingEnrollments(tx: Prisma.TransactionClient, key: ClassKey) {
@@ -96,6 +94,14 @@ async function pendingEnrollments(tx: Prisma.TransactionClient, key: ClassKey) {
     select: {
       id: true,
       studentId: true,
+      academicRevision: true,
+      grade: true,
+      moduleNumber: true,
+      validFrom: true,
+      validUntil: true,
+      offeringId: true,
+      calendarModule: true,
+      calendarRevision: true,
       student: { select: { fullName: true } },
     },
     orderBy: [{ student: { fullName: 'asc' } }, { id: 'asc' }],
@@ -128,12 +134,16 @@ export async function confirmClassEnrollments(
           `Esta turma tem mais de ${CLASS_CONFIRMATION_LIMIT} matrículas a conferir. Procure o suporte.`,
           422,
         );
+      const revision = createHash('sha256')
+        .update(JSON.stringify(rows))
+        .digest('hex');
       if (input.operation === 'preview')
         return {
           pending: rows.length,
           students: rows.map((r) => r.student.fullName ?? 'Aluno sem nome'),
+          revision,
         };
-      if (rows.length !== input.expected)
+      if (!rows.length || revision !== input.revision)
         throw new RequestError(
           'A lista da turma mudou enquanto você conferia. Abra a confirmação de novo.',
           409,
