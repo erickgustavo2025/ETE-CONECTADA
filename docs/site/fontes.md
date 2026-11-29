@@ -93,3 +93,9 @@ Outras fontes úteis: matéria da SEE-PE sobre o projeto "Declare certo" (https:
 - Origem: vídeo de drone da escola enviado pela equipe (arquivo "ETE Advogado José David Gil Rodrigues 720P", 9 min, 1280×720). ✅ Vídeo da própria escola, uso confirmado pela equipe.
 - Edição: loop de 20 s, acelerado 2,5×, com fusão de 1 s entre os trechos 0:04–0:17 (fachada com a logo), 0:40–0:55 (prédio principal), 2:38–2:53 (pátio) e 7:40–7:55 (parede azul). O trecho da BR-101 com caminhões ficou de fora. Sem áudio.
 - Arquivos: `apps/site/public/video/drone-720.mp4` (4,1 MB), `drone-480.mp4` (1,8 MB, celular) e `drone-poster.jpg` (capa).
+
+## Símbolos dos cursos
+
+- **Administração:** refeito em SVG a partir da imagem enviada pela equipe (símbolo da profissão).
+- **Desenvolvimento de Sistemas:** vetorizado da imagem enviada pela equipe (xícara do Java).
+- **Enfermagem:** desenho próprio em SVG seguindo a Resolução COFEN nº 218/1999, que define o símbolo do técnico e auxiliar de enfermagem como lâmpada a óleo e seringa, e a cor verde. Fonte: https://www.cofen.gov.br/resoluo-cofen-2181999/. ❓ Se a escola ou o COREN-PE tiver um modelo oficial, trocar `apps/site/public/images/cursos/enfermagem.svg`.

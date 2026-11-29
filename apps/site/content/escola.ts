@@ -84,10 +84,11 @@ export type Curso = {
   atuacao: string;
 };
 
-// Símbolos das profissões. Enfermagem ainda usa a sigla até recebermos o símbolo.
+// Símbolos das profissões usados nos cartões dos cursos.
 export const simbolos: Record<string, string> = {
   ADM: '/images/cursos/adm.svg',
   DS: '/images/cursos/ds.svg',
+  ENF: '/images/cursos/enfermagem.svg',
 };
 
 const aprendeAdm = [
