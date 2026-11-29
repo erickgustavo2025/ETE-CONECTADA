@@ -12,7 +12,23 @@ services:
       SITE_PUBLIC_URL: https://www.etegilrodrigues.com.br
       PORTAL_LOGIN_URL: https://portal.etegilrodrigues.com.br/login
       PORTAL_INTERNAL_URL: http://portal:3000
+      PUBLIC_SCHOOL_NUMBERS_ENABLED: ${PUBLIC_SCHOOL_NUMBERS_ENABLED:-false}
       HTTPS_VERIFIED: ${HTTPS_VERIFIED:-false}
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+
+  numeros-ao-vivo:
+    image: ghcr.io/erickgustavo2025/ete-conectada-portal:${ETE_VERSAO:?Informe a tag sha- da release}
+    command: ['node', '/app/scripts/site-numbers-live.mjs']
+    init: true
+    restart: unless-stopped
+    expose:
+      - '3000'
+    environment:
+      SITE_PUBLIC_URL: https://www.etegilrodrigues.com.br
+      PORTAL_INTERNAL_URL: http://portal:3000
+      PUBLIC_SCHOOL_NUMBERS_ENABLED: ${PUBLIC_SCHOOL_NUMBERS_ENABLED:-false}
+      HEALTHCHECK_PATH: /health
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
@@ -36,6 +52,7 @@ services:
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       HTTPS_VERIFIED: ${HTTPS_VERIFIED:-false}
       PORTAL_ACCESS_MODE: ${PORTAL_ACCESS_MODE:-}
+      PUBLIC_SCHOOL_NUMBERS_ENABLED: ${PUBLIC_SCHOOL_NUMBERS_ENABLED:-false}
       DECLARATION_ISSUANCE_MODE: ${DECLARATION_ISSUANCE_MODE:-}
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]

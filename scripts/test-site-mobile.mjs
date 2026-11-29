@@ -24,6 +24,10 @@ try {
       );
       await page.goto(origin.href, { waitUntil: 'load' });
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      const numbers = page.getByRole('region', { name: 'A escola em números' });
+      await expect(numbers).toContainText('811matrículas em out/2026');
+      await expect(numbers).toContainText('503no Integrado');
+      await expect(numbers).toContainText('308no Subsequente');
       const fitsViewport = () =>
         page.evaluate(
           () => document.documentElement.scrollWidth <= window.innerWidth + 1,

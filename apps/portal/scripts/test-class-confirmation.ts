@@ -144,12 +144,13 @@ async function main() {
       (await post(batch, { operation: 'preview', ...key, extra: 1 })).status,
       400,
     );
+    const preview = await ok(batch, { operation: 'preview', ...key });
     const confirm = {
       operation: 'confirm',
       ...key,
       reason: 'Lista conferida no teste',
       confirmed: true,
-      expected: 2,
+      revision: preview.revision,
     };
     assert.equal(
       (await post(batch, { ...confirm, confirmed: false })).status,
@@ -158,20 +159,32 @@ async function main() {
     assert.equal((await post(batch, { ...confirm, reason: 'ok' })).status, 400);
 
     // Prévia, lista desatualizada e confirmação.
-    const preview = await ok(batch, { operation: 'preview', ...key });
     assert.equal(preview.pending, 2);
     assert.deepEqual(preview.students, [
       'Aluna Fictícia Lote Um',
       'Aluno Fictício Lote Dois',
     ]);
-    assert.equal((await post(batch, { ...confirm, expected: 3 })).status, 409);
+    const before = await db.enrollment.findFirstOrThrow({
+      where: { className: target.className },
+    });
+    await db.student.update({
+      where: { id: before.studentId },
+      data: { fullName: 'Nome Fictício Corrigido' },
+    });
+    assert.equal((await post(batch, confirm)).status, 409);
+    const refreshed = await ok(batch, { operation: 'preview', ...key });
+    assert.equal(refreshed.pending, preview.pending);
+    assert.notEqual(refreshed.revision, preview.revision);
     assert.equal(
       await db.enrollment.count({
         where: { className: target.className, status: 'ACTIVE' },
       }),
       0,
     );
-    const result = await ok(batch, confirm);
+    const result = await ok(batch, {
+      ...confirm,
+      revision: refreshed.revision,
+    });
     assert.deepEqual(result, { confirmed: 2, skipped: [] });
     const rows = await db.enrollment.findMany({
       where: { className: target.className },

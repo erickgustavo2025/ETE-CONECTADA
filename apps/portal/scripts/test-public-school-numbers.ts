@@ -55,15 +55,26 @@ async function main() {
           className: 'TDS1IN-C',
           status: 'ENDED',
         },
+        {
+          ...active,
+          studentId: other.id,
+          mode: 'SUBSEQUENTE',
+          moduleNumber: 1,
+          periodLabel: '2026.2',
+          courseLabel: 'ENF',
+          className: 'STENFN1U',
+          status: 'UNCONFIRMED',
+          schoolImportKey: 'school:fixture:0000001',
+        },
       ],
     });
     assert.deepEqual(await schoolNumbers(), {
       integrado: 1,
-      subsequente: 1,
-      total: 1,
+      subsequente: 2,
+      total: 2,
     });
     console.log(
-      'OK: totais públicos contam alunos ativos sem duplicar vínculos ou listar dados individuais.',
+      'OK: totais públicos incluem matrículas de lista escolar, excluem vínculos encerrados e deduplicam alunos.',
     );
   } finally {
     await env.close();
