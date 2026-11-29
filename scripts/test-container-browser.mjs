@@ -5,6 +5,7 @@ const origins = [
   process.env.CONTAINER_SITE_URL,
   process.env.CONTAINER_PORTAL_URL,
 ];
+const expectedPortalOrigin = process.env.CONTAINER_EXPECTED_PORTAL_ORIGIN;
 for (const origin of origins) {
   const url = new URL(origin);
   assert.equal(url.protocol, 'http:');
@@ -37,10 +38,7 @@ try {
         ),
       );
       await page.getByRole('heading', { level: 1 }).waitFor();
-      if (
-        !index &&
-        process.env.CONTAINER_EXPECTED_PORTAL_ORIGIN !== undefined
-      ) {
+      if (!index && expectedPortalOrigin !== undefined) {
         const portal = page.getByRole('link', {
           name: 'Acessar portal',
           exact: true,
@@ -49,17 +47,15 @@ try {
           name: 'Primeiro acesso',
           exact: false,
         });
-        if (process.env.CONTAINER_EXPECTED_PORTAL_ORIGIN) {
-          const expected = new URL(
-            process.env.CONTAINER_EXPECTED_PORTAL_ORIGIN,
-          );
-          await expect(portal).toHaveAttribute(
-            'href',
-            new URL('/', expected).toString(),
-          );
+        if (expectedPortalOrigin) {
+          const loginHref = new URL('/login', expectedPortalOrigin).href;
+          await expect(portal).toHaveAttribute('href', loginHref);
+          await expect(
+            page.getByRole('link', { name: 'Acessar meu portal', exact: true }),
+          ).toHaveAttribute('href', loginHref);
           await expect(registration).toHaveAttribute(
             'href',
-            new URL('/cadastro', expected).toString(),
+            new URL('/cadastro', expectedPortalOrigin).href,
           );
         } else {
           await expect(portal).toHaveCount(0);
@@ -86,6 +82,14 @@ try {
           () => document.documentElement.scrollWidth <= innerWidth + 1,
         ),
       );
+      if (!index && expectedPortalOrigin) {
+        await page.goto(new URL('/estrutura/espaco-cria', origin).href, {
+          waitUntil: 'networkidle',
+        });
+        await expect(
+          page.getByRole('link', { name: 'Acessar portal', exact: true }),
+        ).toHaveAttribute('href', new URL('/login', expectedPortalOrigin).href);
+      }
       assert.deepEqual(failures, []);
       console.log(
         `OK: navegador no container ${index ? 'portal' : 'site'}, fontes, scripts e tela pequena.`,

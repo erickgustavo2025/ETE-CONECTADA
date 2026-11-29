@@ -5,7 +5,7 @@ import { crossAppDestination } from '../../../shared/navigation/cross-app-destin
 export async function portalDestination() {
   const development = process.env.NODE_ENV === 'development';
   await connection();
-  return crossAppDestination(
+  const destination = crossAppDestination(
     process.env.PORTAL_LOGIN_URL || process.env.NEXT_PUBLIC_PORTAL_LOGIN_URL,
     {
       development,
@@ -13,6 +13,12 @@ export async function portalDestination() {
       requestHost: development ? (await headers()).get('host') : null,
       lanHost: process.env.NEXT_PUBLIC_LAN_HOST,
     },
+  );
+  return (
+    destination && {
+      ...destination,
+      href: new URL('/login', destination.href).href,
+    }
   );
 }
 
