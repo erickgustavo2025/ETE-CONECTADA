@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { request } from 'node:https';
@@ -118,3 +119,13 @@ await call(portal + '/api/secretaria/documentos/busca', 403, {
 console.log(
   'Site e portal HTTPS, convite da secretaria e cadastro de aluno pelo SMTP local conferidos.',
 );
+
+for (const action of ['parar', 'subir']) {
+  execFileSync('bash', ['scripts/fap-local.sh', action], {
+    stdio: 'inherit',
+    timeout: 180_000,
+  });
+}
+await login(staff, staffPassword);
+await login(student, password);
+console.log('Contas da secretaria e do aluno preservadas após reiniciar.');
