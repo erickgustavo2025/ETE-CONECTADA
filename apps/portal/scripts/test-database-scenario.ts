@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Client } from 'pg';
 import {
   assertDatabaseIdentity,
@@ -91,14 +92,20 @@ export async function createTestDatabaseScenario({
           throw new TestEnvironmentError(
             'Identidade do cenário alterada; descarte recusado.',
           );
-        const connections = await client.query(
-          'SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=$1) AS present',
-          [database],
-        );
-        if (connections.rows[0].present)
-          throw new TestEnvironmentError(
-            'Feche as conexões do cenário antes do descarte.',
+        // O socket pode fechar antes de o PostgreSQL retirar seu backend da lista.
+        const deadline = performance.now() + 3000;
+        while (true) {
+          const connections = await client.query<{ present: boolean }>(
+            'SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=$1) AS present',
+            [database],
           );
+          if (!connections.rows[0].present) break;
+          if (performance.now() >= deadline)
+            throw new TestEnvironmentError(
+              'Feche as conexões do cenário antes do descarte.',
+            );
+          await delay(75);
+        }
         // Sem FORCE e sem matar sessões: conexões ainda abertas fazem o descarte falhar.
         await client.query(`DROP DATABASE ${quote(database)}`);
         closed = true;
