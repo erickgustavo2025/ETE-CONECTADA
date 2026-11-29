@@ -343,9 +343,8 @@ if (mode === 'probe') {
           });
           await expect(portalLink).toHaveAttribute(
             'href',
-            `${origin('portal')}/`,
+            `${origin('portal')}/login`,
           );
-          // A entrada do portal decide entre a sessão existente e o login.
           await portalLink.click();
           await page.waitForURL(`${origin('portal')}/login`);
           await page
