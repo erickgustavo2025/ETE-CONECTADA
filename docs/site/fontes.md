@@ -126,3 +126,7 @@ Baixamos 5 pranchas de elétrica do projeto padrão de ETE da Secretaria de Proj
 - **Escala:** o carimbo diz 1/100, mas as áreas escritas nos ambientes (laboratório de 60,62 m² e galpão da quadra de 862,20 m²) indicam cerca de 1:200, com erro de 5%. A implantação inteira dá uns 139 × 129 m, coerente com o terreno de 19.224 m² citado na prancha.
 - **Quadra do padrão:** área de jogo de cerca de **26 × 15 m**; galpão coberto de cerca de 22 × 31 m; com os vestiários, a área coberta é de **862,20 m²** (valor escrito na prancha), em torno de 22 × 39 m.
 - **Comparação:** o telhado da ETE Jordão tem cerca de 43 × 26 m (1.100 m²), maior que o galpão do padrão. Portanto as cotas do padrão **não valem** para a quadra da escola.
+
+### Valor adotado no site
+
+A equipe decidiu usar **cerca de 1.100 m²** para o galpão coberto da quadra, na página `/estrutura/quadra-poliesportiva`. É o valor aproximado medido pelo satélite (43 × 26 m); não é cota de projeto. Trocar pela área oficial quando a escola fornecer a planta.

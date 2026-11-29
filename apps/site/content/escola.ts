@@ -340,10 +340,15 @@ export const estrutura: Estrutura[] = [
     slug: 'quadra-poliesportiva',
     nome: 'Quadra poliesportiva',
     categoria: 'Esporte',
-    resumo: 'Educação física, esportes e eventos.',
+    resumo:
+      'Educação física, esportes e eventos, em um galpão coberto de cerca de 1.100 m².',
     descricao:
-      'Quadra para as aulas de Educação Física, treinos, campeonatos e festas da escola.',
-    destaques: ['Aulas de Educação Física', 'Campeonatos e eventos'],
+      'Quadra coberta para as aulas de Educação Física, treinos, campeonatos e festas da escola. O galpão tem cerca de 1.100 m².',
+    destaques: [
+      'Galpão coberto de cerca de 1.100 m²',
+      'Aulas de Educação Física',
+      'Campeonatos e eventos',
+    ],
     icone: 'quadra',
   },
 ];
