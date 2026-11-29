@@ -16,7 +16,11 @@ import {
   simbolos,
   type Modalidade,
 } from '../content/escola';
-import { portalDestination, schoolNumbers } from '../lib/portal';
+import {
+  portalDestination,
+  publishedContent,
+  schoolNumbers,
+} from '../lib/portal';
 
 function CourseList({ mode }: { mode: Modalidade }) {
   return (
@@ -101,7 +105,11 @@ function ProjectList({ mode }: { mode: Modalidade }) {
 
 export default async function Home() {
   const portal = await portalDestination();
-  const numbers = await schoolNumbers(portal?.href);
+  const [numbers, content] = await Promise.all([
+    schoolNumbers(portal?.href),
+    publishedContent(portal?.href),
+  ]);
+  const history = content?.history ?? historia;
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
@@ -205,7 +213,11 @@ export default async function Home() {
           <div className="about-intro">
             <span className="small-label">NOSSA HISTÓRIA</span>
             <h2>Uma escola técnica feita para a comunidade.</h2>
-            <p className="about-lead">{historia[0]}</p>
+            {history.map((paragraph, index) => (
+              <p key={index} className="about-lead">
+                {paragraph}
+              </p>
+            ))}
             <aside className="patron">
               {patrono.foto ? (
                 <Image
@@ -347,7 +359,7 @@ export default async function Home() {
           </section>
         )}
       </main>
-      <SiteFooter />
+      <SiteFooter schoolName={content?.schoolName} />
     </div>
   );
 }

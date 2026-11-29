@@ -35,6 +35,8 @@ async function main() {
         (SELECT count(*) FROM accounts) +
         (SELECT count(*) FROM account_security_events) +
         (SELECT count(*) FROM manual_school_records) +
+        (SELECT count(*) FROM site_content_versions) +
+        (SELECT count(*) FROM site_content_drafts) +
         (SELECT count(*) FROM staff_access_events) +
         (SELECT count(*) FROM account_email_changes) +
         (SELECT count(*) FROM enrollments) +

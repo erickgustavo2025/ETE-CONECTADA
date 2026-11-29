@@ -7,6 +7,8 @@ const temporary = [...mutable, 'DELETE'] as const;
 // Tabelas novas exigem uma decisão explícita. O papel do portal não é dono do schema.
 export const portalDatabaseGrants = {
   manual_school_records: append,
+  site_content_versions: append,
+  site_content_drafts: mutable,
   students: mutable,
   student_details: mutable,
   enrollments: mutable,

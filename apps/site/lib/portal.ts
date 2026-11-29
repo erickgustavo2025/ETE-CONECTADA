@@ -1,6 +1,10 @@
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
 import { crossAppDestination } from '../../../shared/navigation/cross-app-destination';
+import {
+  parseSiteContent,
+  type SiteContent,
+} from '../../../shared/site-content/site-content';
 
 export async function portalDestination() {
   const development = process.env.NODE_ENV === 'development';
@@ -58,6 +62,31 @@ export async function schoolNumbers(
         total: data.total as number,
       };
     return null;
+  } catch {
+    return null;
+  }
+}
+
+export type PublishedSiteContent = Pick<SiteContent, 'schoolName' | 'history'>;
+
+// Conteúdo editado pela secretaria (EC-139). Sem versão publicada, sem resposta
+// em 2 s ou com dados fora do contrato, o site mostra o texto próprio.
+export async function publishedContent(
+  portalHref: string | undefined,
+): Promise<PublishedSiteContent | null> {
+  const base = process.env.PORTAL_INTERNAL_URL?.trim() || portalHref;
+  if (!base) return null;
+  try {
+    const response = await fetch(new URL('/api/publico/conteudo', base), {
+      signal: AbortSignal.timeout(2000),
+      cache: 'no-store',
+    });
+    if (response.status !== 200) return null;
+    const data: unknown = await response.json();
+    if (typeof data !== 'object' || data === null || !('content' in data))
+      return null;
+    const { schoolName, history } = parseSiteContent(data.content);
+    return { schoolName, history };
   } catch {
     return null;
   }

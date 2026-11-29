@@ -109,12 +109,16 @@ export function SiteHeader({ portal }: { portal: Portal }) {
   );
 }
 
-export function SiteFooter() {
+export function SiteFooter({
+  schoolName = escola.nome,
+}: {
+  schoolName?: string;
+}) {
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
-          <p className="footer-title">{escola.nome.toUpperCase()}</p>
+          <p className="footer-title">{schoolName.toUpperCase()}</p>
           <p className="footer-text">
             {escola.endereco.linha1}
             <br />

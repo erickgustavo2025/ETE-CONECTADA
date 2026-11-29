@@ -108,6 +108,8 @@ model Enrollment {
 
 model Account {
   manualRecords ManualSchoolRecord[]
+  siteContentVersions SiteContentVersion[]
+  siteContentDrafts SiteContentDraft[]
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   studentId    String?  @unique @map("student_id") @db.Uuid
   staffName    String?  @map("staff_name") @db.VarChar(180)
@@ -456,4 +458,32 @@ model ManualSchoolRecord {
   enrollment Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
   @@index([mode,className,periodLabel,courseLabel], map: "manual_school_records_class_idx")
   @@map("manual_school_records")
+}
+
+model SiteContentVersion {
+  number Int @id
+  content Json @db.JsonB
+  kind String @db.VarChar(8)
+  restoredFrom Int? @map("restored_from")
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  restoredFromVersion SiteContentVersion? @relation("SiteContentRestore", fields: [restoredFrom], references: [number], onDelete: Restrict, onUpdate: NoAction)
+  restorations SiteContentVersion[] @relation("SiteContentRestore")
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  drafts SiteContentDraft[]
+  @@index([createdById], map: "site_content_versions_created_by_idx")
+  @@map("site_content_versions")
+}
+
+model SiteContentDraft {
+  id Int @id @db.SmallInt
+  content Json @db.JsonB
+  revision Int
+  basedOnVersion Int? @map("based_on_version")
+  updatedById String @map("updated_by_id") @db.Uuid
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+  version SiteContentVersion? @relation(fields: [basedOnVersion], references: [number], onDelete: Restrict, onUpdate: NoAction)
+  updatedBy Account @relation(fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([updatedById], map: "site_content_drafts_updated_by_idx")
+  @@map("site_content_drafts")
 }

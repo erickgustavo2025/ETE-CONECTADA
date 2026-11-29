@@ -28,6 +28,10 @@ const columns: Record<string, string> = {
   manual_school_records:
     'id actor_id enrollment_id mode course_label class_name stage period_label created_at',
   staff_access_events: 'id account_id action operator_name reason created_at',
+  site_content_versions:
+    'number content kind restored_from created_by_id created_at',
+  site_content_drafts:
+    'id content revision based_on_version updated_by_id updated_at',
   account_email_changes:
     'account_id new_email token_hash credential_hash created_at expires_at',
   password_reset_tokens:
@@ -312,6 +316,7 @@ async function main() {
     const protectedHistory = [
       ['account_security_events', 'account_security_events_immutable'],
       ['manual_school_records', 'manual_school_records_immutable'],
+      ['site_content_versions', 'site_content_versions_immutable'],
       ['staff_access_events', 'staff_access_events_immutable'],
       ['student_access_changes', 'student_access_changes_immutable'],
       ['enrollment_import_history', 'enrollment_import_history_immutable'],
