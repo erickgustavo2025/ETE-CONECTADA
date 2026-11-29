@@ -1,6 +1,5 @@
 'use client';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import Link from 'next/link';
 import SchoolClassList from './school-class-list';
 import SchoolCompletionPanel from './school-completion-panel';
 import type { AcademicDetail } from '@/lib/school-academic-types';
@@ -148,6 +147,17 @@ export default function StudentAdministration() {
       mounted.current = false;
       saveController.current?.abort();
     };
+  }, []);
+  // A busca rápida da página inicial chega como /secretaria/alunos?busca=...
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+      .get('busca')
+      ?.trim()
+      .slice(0, 180);
+    if (!query || query.length < 2) return;
+    const next = { ...initial, query };
+    setFilters(next);
+    setApplied(next);
   }, []);
   useEffect(() => {
     if (!applied) return;
@@ -376,38 +386,11 @@ export default function StudentAdministration() {
   );
   return (
     <section className="document-page">
-      <Link href="/secretaria/declaracoes">Voltar às declarações</Link>
       <h1>Alunos e acesso</h1>
       <p className="document-intro">
-        Abra uma turma ou busque por nome, matrícula ou turma. A lista inclui
-        alunos que ainda não criaram conta no portal.
+        Busque por nome, matrícula ou turma, ou abra uma turma na lista abaixo.
+        A lista inclui alunos que ainda não criaram conta no portal.
       </p>
-      <aside className="document-notice">
-        <strong>Como funcionam os bloqueios</strong>
-        <p>
-          Bloquear o acesso encerra as sessões do aluno. Bloquear novas
-          declarações mantém o acesso e os downloads anteriores. Nenhuma dessas
-          ações cancela um documento já emitido.
-        </p>
-      </aside>
-      <SchoolClassList
-        onSelect={(row) => {
-          const next = {
-            ...initial,
-            mode: row.mode,
-            className: row.className,
-            periodLabel: row.periodLabel,
-            courseLabel: row.courseLabel,
-          };
-          setFilters(next);
-          setApplied(next);
-          setPage(1);
-          setSelected('');
-          setAcademic('');
-          setMessage('');
-          setRefresh((n) => n + 1);
-        }}
-      />
       <h2>Buscar alunos</h2>
       <form onSubmit={submit} noValidate aria-label="Buscar alunos">
         <div className={styles.filters}>
@@ -504,6 +487,27 @@ export default function StudentAdministration() {
           >
             Buscar alunos
           </button>
+          {(applied ||
+            filters.query ||
+            filters.className ||
+            filters.mode ||
+            filters.status) && (
+            <button
+              type="button"
+              className="ete-button ete-button--secondary"
+              disabled={loading}
+              onClick={() => {
+                setFilters(initial);
+                setApplied(null);
+                setResults(null);
+                setError('');
+                setMessage('');
+                searchValidation.reset();
+              }}
+            >
+              Limpar busca
+            </button>
+          )}
           {loading && <span role="status">Buscando alunos…</span>}
         </div>
       </form>
@@ -525,9 +529,9 @@ export default function StudentAdministration() {
         </div>
       )}
       {!applied && (
-        <p>
-          Digite um nome, use os filtros ou clique em Buscar alunos para
-          consultar a primeira página.
+        <p className="document-empty">
+          Digite um nome ou uma matrícula e clique em Buscar alunos. Para ver
+          todos, clique em Buscar alunos sem preencher nada.
         </p>
       )}
       {results && (
@@ -538,7 +542,10 @@ export default function StudentAdministration() {
               : 'Alunos encontrados'}
           </h2>
           <p>
-            {results.total} aluno(s) encontrado(s). Página {results.page} de{' '}
+            {results.total === 1
+              ? '1 aluno encontrado.'
+              : `${results.total} alunos encontrados.`}{' '}
+            Página {results.page} de{' '}
             {Math.max(1, Math.ceil(results.total / results.pageSize))}.
           </p>
           {hasFinalStage &&
@@ -571,31 +578,51 @@ export default function StudentAdministration() {
               filtros.
             </p>
           ) : (
-            <ul className={styles.rows}>
+            <ul className={styles.rows} aria-label="Alunos encontrados">
               {results.students.map((s) => (
-                <li className={styles.row} key={s.id}>
-                  <h2>{s.name}</h2>
-                  <p>
-                    Matrícula: {s.registration ?? 'Não informada'} ·{' '}
-                    {accountLabel(s.accountStatus)}
-                  </p>
-                  <p>
-                    {s.loginBlocked
-                      ? 'Acesso bloqueado'
-                      : 'Acesso sem bloqueio'}{' '}
-                    ·{' '}
-                    {s.issuanceBlocked || s.academicWaiting
-                      ? 'Novas declarações bloqueadas'
-                      : 'Novas declarações sem bloqueio'}
-                  </p>
-                  <p>
-                    {s.enrollments
-                      .map(
-                        (e) =>
-                          `${e.className} · ${e.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}${e.repetitionPending ? ' · Reprovado: aguardando nova turma' : e.status === 'ENDED' ? ' · Matrícula encerrada' : ''}`,
-                      )
-                      .join(' / ') || 'Sem turma cadastrada'}
-                  </p>
+                <li className={styles.studentRow} key={s.id}>
+                  <div className={styles.studentInfo}>
+                    <h3>{s.name}</h3>
+                    <p>
+                      Matrícula: {s.registration ?? 'Não informada'} ·{' '}
+                      {s.enrollments
+                        .map(
+                          (e) =>
+                            `${e.className} · ${e.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}${e.repetitionPending ? ' · Reprovado: aguardando nova turma' : e.status === 'ENDED' ? ' · Matrícula encerrada' : ''}`,
+                        )
+                        .join(' / ') || 'Sem turma cadastrada'}
+                    </p>
+                    <p className={styles.badges}>
+                      <span
+                        className={styles.badge}
+                        data-tone={
+                          s.accountStatus === 'active' ? 'ok' : 'neutral'
+                        }
+                      >
+                        {accountLabel(s.accountStatus)}
+                      </span>
+                      <span
+                        className={styles.badge}
+                        data-tone={s.loginBlocked ? 'blocked' : 'ok'}
+                      >
+                        {s.loginBlocked
+                          ? 'Acesso bloqueado'
+                          : 'Acesso sem bloqueio'}
+                      </span>
+                      <span
+                        className={styles.badge}
+                        data-tone={
+                          s.issuanceBlocked || s.academicWaiting
+                            ? 'blocked'
+                            : 'ok'
+                        }
+                      >
+                        {s.issuanceBlocked || s.academicWaiting
+                          ? 'Novas declarações bloqueadas'
+                          : 'Novas declarações sem bloqueio'}
+                      </span>
+                    </p>
+                  </div>
                   <button
                     type="button"
                     className="ete-button ete-button--secondary"
@@ -608,31 +635,52 @@ export default function StudentAdministration() {
                     }}
                   >
                     Ver aluno e bloqueios
+                    <span className="visually-hidden"> de {s.name}</span>
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <div className={styles.actions}>
-            <button
-              type="button"
-              className="ete-button ete-button--secondary"
-              disabled={results.page <= 1}
-              onClick={() => setPage(results.page - 1)}
-            >
-              Página anterior
-            </button>
-            <button
-              type="button"
-              className="ete-button ete-button--secondary"
-              disabled={results.page * results.pageSize >= results.total}
-              onClick={() => setPage(results.page + 1)}
-            >
-              Próxima página
-            </button>
-          </div>
+          {results.total > results.pageSize && (
+            <div className={styles.actions}>
+              <button
+                type="button"
+                className="ete-button ete-button--secondary"
+                disabled={results.page <= 1}
+                onClick={() => setPage(results.page - 1)}
+              >
+                Página anterior
+              </button>
+              <button
+                type="button"
+                className="ete-button ete-button--secondary"
+                disabled={results.page * results.pageSize >= results.total}
+                onClick={() => setPage(results.page + 1)}
+              >
+                Próxima página
+              </button>
+            </div>
+          )}
         </section>
       )}
+      <SchoolClassList
+        onSelect={(row) => {
+          const next = {
+            ...initial,
+            mode: row.mode,
+            className: row.className,
+            periodLabel: row.periodLabel,
+            courseLabel: row.courseLabel,
+          };
+          setFilters(next);
+          setApplied(next);
+          setPage(1);
+          setSelected('');
+          setAcademic('');
+          setMessage('');
+          setRefresh((n) => n + 1);
+        }}
+      />
       {selected && (
         <dialog
           ref={detailDialog}
@@ -675,7 +723,19 @@ export default function StudentAdministration() {
                 Matrícula: {student.registration ?? 'Não informada'} ·{' '}
                 {accountLabel(student.accountStatus)}
               </p>
-              <p>Até dez matrículas mais recentes.</p>
+              <p className={styles.actions}>
+                <a
+                  className="ete-button ete-button--secondary"
+                  href={
+                    '/secretaria/declaracoes?busca=' +
+                    encodeURIComponent(student.registration ?? student.name)
+                  }
+                >
+                  Ver declarações deste aluno
+                </a>
+              </p>
+              <h3>Matrículas</h3>
+              <p className={styles.hint}>Mostra até as 10 mais recentes.</p>
               <ul className={styles.rows}>
                 {student.enrollments.map((e) => (
                   <li className={styles.row} key={e.id}>
@@ -709,6 +769,11 @@ export default function StudentAdministration() {
                 />
               )}
               <h3>Bloqueios</h3>
+              <p className={styles.hint}>
+                Bloquear o acesso encerra as sessões do aluno. Bloquear novas
+                declarações mantém o acesso e os downloads anteriores. Nenhum
+                bloqueio cancela um documento já emitido.
+              </p>
               {student.academicWaiting && (
                 <p className="document-notice">
                   A reprovação está bloqueando novas solicitações enquanto o

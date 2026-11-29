@@ -102,31 +102,38 @@ export default function SchoolClassList({
     };
   }, [mode, page, refresh, cursor]);
   return (
-    <section aria-labelledby="school-classes-title">
+    <section
+      aria-labelledby="school-classes-title"
+      className={styles.classSection}
+    >
       <h2 id="school-classes-title">Turmas</h2>
       <p>Escolha a modalidade e abra uma turma para consultar os alunos.</p>
-      <div className={styles.actions} aria-label="Modalidade das turmas">
-        {(['INTEGRADO', 'SUBSEQUENTE'] as const).map((m) => (
-          <button
-            type="button"
-            key={m}
-            className={
-              'ete-button' + (mode === m ? '' : ' ete-button--secondary')
-            }
-            aria-pressed={mode === m}
-            onClick={() => {
-              setCursor(null);
-              setMode(m);
-              setEditing(null);
-              setNotice('');
-              setPage(1);
-            }}
-          >
-            {m === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}
-          </button>
-        ))}
-      </div>
-      <div className={styles.actions}>
+      <div className={styles.toolbar}>
+        <div
+          className={styles.actions}
+          role="group"
+          aria-label="Modalidade das turmas"
+        >
+          {(['INTEGRADO', 'SUBSEQUENTE'] as const).map((m) => (
+            <button
+              type="button"
+              key={m}
+              className={
+                'ete-button' + (mode === m ? '' : ' ete-button--secondary')
+              }
+              aria-pressed={mode === m}
+              onClick={() => {
+                setCursor(null);
+                setMode(m);
+                setEditing(null);
+                setNotice('');
+                setPage(1);
+              }}
+            >
+              {m === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}
+            </button>
+          ))}
+        </div>
         <button
           type="button"
           className="ete-button ete-button--secondary"
@@ -135,7 +142,7 @@ export default function SchoolClassList({
             setNotice('');
           }}
         >
-          Cadastrar turma
+          <span aria-hidden="true">+</span> Cadastrar turma
         </button>
       </div>
       {notice && <p role="status">{notice}</p>}
@@ -170,10 +177,11 @@ export default function SchoolClassList({
           {!result.classes.length ? (
             <p>Nenhuma turma encontrada nesta página.</p>
           ) : (
-            <ul className={styles.rows}>
+            <ul className={styles.classGrid}>
               {result.classes.map((row) => (
                 <li
-                  className={styles.row}
+                  className={styles.classCard}
+                  data-editing={editing === row}
                   key={JSON.stringify([
                     row.className,
                     row.periodLabel,
@@ -186,26 +194,33 @@ export default function SchoolClassList({
                     {row.periodLabel ?? 'Período não informado'} ·{' '}
                     {row.students} aluno(s)
                   </p>
-                  <button
-                    type="button"
-                    className="ete-button ete-button--secondary"
-                    onClick={() => onSelect(row)}
-                  >
-                    Ver alunos da turma {row.className} ·{' '}
-                    {row.periodLabel ?? 'sem período'}
-                  </button>
-                  {row.periodLabel && row.stage && (
+                  <div className={styles.actions}>
                     <button
                       type="button"
-                      className="ete-button ete-button--secondary"
-                      onClick={() => {
-                        setEditing(row);
-                        setNotice('');
-                      }}
+                      className="ete-button"
+                      onClick={() => onSelect(row)}
                     >
-                      Adicionar aluno à turma {row.className}
+                      Ver alunos
+                      <span className="visually-hidden">
+                        {` da turma ${row.className} · ${row.periodLabel ?? 'sem período'}`}
+                      </span>
                     </button>
-                  )}
+                    {row.periodLabel && row.stage && (
+                      <button
+                        type="button"
+                        className="ete-button ete-button--secondary"
+                        onClick={() => {
+                          setEditing(row);
+                          setNotice('');
+                        }}
+                      >
+                        Adicionar aluno
+                        <span className="visually-hidden">
+                          {` à turma ${row.className}`}
+                        </span>
+                      </button>
+                    )}
+                  </div>
                   {editing === row && (
                     <ManualSchoolForm
                       mode={mode}
@@ -219,29 +234,33 @@ export default function SchoolClassList({
             </ul>
           )}
           <div className={styles.actions}>
-            <button
-              type="button"
-              className="ete-button ete-button--secondary"
-              disabled={page === 1}
-              onClick={() => {
-                setCursor(null);
-                setPage((p) => p - 1);
-              }}
-            >
-              Turmas anteriores
-            </button>
-            <span>Página {page}</span>
-            <button
-              type="button"
-              className="ete-button ete-button--secondary"
-              disabled={!result.hasNext}
-              onClick={() => {
-                setCursor(null);
-                setPage((p) => p + 1);
-              }}
-            >
-              Próximas turmas
-            </button>
+            {(page > 1 || result.hasNext) && (
+              <>
+                <button
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  disabled={page === 1}
+                  onClick={() => {
+                    setCursor(null);
+                    setPage((p) => p - 1);
+                  }}
+                >
+                  Turmas anteriores
+                </button>
+                <span>Página {page}</span>
+                <button
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  disabled={!result.hasNext}
+                  onClick={() => {
+                    setCursor(null);
+                    setPage((p) => p + 1);
+                  }}
+                >
+                  Próximas turmas
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="ete-button ete-button--secondary"
