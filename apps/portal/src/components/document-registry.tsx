@@ -17,6 +17,13 @@ const date = (value: string) =>
     timeStyle: 'short',
     timeZone: 'America/Recife',
   }).format(new Date(value));
+const stateTone: Record<string, 'ok' | 'blocked' | 'neutral'> = {
+  ISSUED: 'ok',
+  DRAFT: 'neutral',
+  EXPIRED: 'neutral',
+  CANCELLED: 'blocked',
+  SUPERSEDED: 'neutral',
+};
 type Filters = {
   query: string;
   records: 'documents' | 'requests';
@@ -85,6 +92,17 @@ export default function DocumentRegistry() {
     trigger = useRef<HTMLElement | null>(null),
     lock = useRef(false),
     heading = useRef<HTMLHeadingElement>(null);
+  // O link "Ver declarações deste aluno" chega como ?busca=matrícula ou nome.
+  useEffect(() => {
+    const query = new URLSearchParams(window.location.search)
+      .get('busca')
+      ?.trim()
+      .slice(0, 180);
+    if (!query || query.length < 2) return;
+    const next = { ...initial, query };
+    setFilters(next);
+    setApplied(next);
+  }, []);
   useEffect(() => {
     if (!applied) return;
     const controller = new AbortController();
@@ -334,6 +352,22 @@ export default function DocumentRegistry() {
         aria-label="Buscar documentos por aluno"
       >
         <div className={styles.filters}>
+          <label className={'declaration-field ' + styles.wide}>
+            Nome ou matrícula do aluno
+            <input
+              name="query"
+              disabled={!validation.ready}
+              placeholder="Ex.: Maria ou 3711533"
+              type="search"
+              minLength={2}
+              maxLength={180}
+              value={filters.query}
+              onChange={(e) =>
+                setFilters({ ...filters, query: e.target.value })
+              }
+              {...validation.field('query')}
+            />
+          </label>
           <label className="declaration-field">
             Consultar
             <select
@@ -351,35 +385,6 @@ export default function DocumentRegistry() {
             >
               <option value="documents">Documentos</option>
               <option value="requests">Solicitações</option>
-            </select>
-          </label>
-          <label className={'declaration-field ' + styles.wide}>
-            Nome ou matrícula do aluno
-            <input
-              name="query"
-              disabled={!validation.ready}
-              type="search"
-              minLength={2}
-              maxLength={180}
-              value={filters.query}
-              onChange={(e) =>
-                setFilters({ ...filters, query: e.target.value })
-              }
-              {...validation.field('query')}
-            />
-          </label>
-          <label className="declaration-field">
-            Modalidade
-            <select
-              name="mode"
-              disabled={!validation.ready}
-              aria-label="Modalidade"
-              value={filters.mode}
-              onChange={(e) => setFilters({ ...filters, mode: e.target.value })}
-            >
-              <option value="">Integrado e Subsequente</option>
-              <option value="INTEGRADO">Integrado</option>
-              <option value="SUBSEQUENTE">Subsequente</option>
             </select>
           </label>
           <label className="declaration-field">
@@ -410,7 +415,21 @@ export default function DocumentRegistry() {
               ))}
             </select>
           </label>
-          <label className={'declaration-field ' + styles.wide}>
+          <label className="declaration-field">
+            Modalidade
+            <select
+              name="mode"
+              disabled={!validation.ready}
+              aria-label="Modalidade"
+              value={filters.mode}
+              onChange={(e) => setFilters({ ...filters, mode: e.target.value })}
+            >
+              <option value="">Integrado e Subsequente</option>
+              <option value="INTEGRADO">Integrado</option>
+              <option value="SUBSEQUENTE">Subsequente</option>
+            </select>
+          </label>
+          <label className="declaration-field">
             Nome exato da turma (opcional)
             <input
               name="className"
@@ -580,12 +599,14 @@ export default function DocumentRegistry() {
               </li>
             ))}
             {results.students.map((s) => (
-              <li className={styles.row} key={s.id}>
-                <strong>{s.name}</strong>
-                <p>
-                  Matrícula: {s.registration || 'Não informada'} · {s.count}{' '}
-                  documento(s)
-                </p>
+              <li className={styles.studentRow} key={s.id}>
+                <div className={styles.studentInfo}>
+                  <strong>{s.name}</strong>
+                  <p>
+                    Matrícula: {s.registration || 'Não informada'} ·{' '}
+                    {s.count === 1 ? '1 documento' : `${s.count} documentos`}
+                  </p>
+                </div>
                 <button
                   className="ete-button ete-button--secondary"
                   onClick={() => {
@@ -600,16 +621,23 @@ export default function DocumentRegistry() {
               </li>
             ))}
             {results.documents.map((d) => (
-              <li className={styles.row} key={d.id}>
-                <strong>{documentStateLabels[d.state]}</strong>
-                {d.expiry && <p>{expiryLabel(d.expiry)}</p>}
-                {d.testOnly && <p>Arquivo de demonstração</p>}
-                <p>
-                  {d.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'} ·{' '}
-                  {d.className} · {d.period}
-                  <br />
-                  Registrado em {date(d.createdAt)} · Página {d.page}
-                </p>
+              <li className={styles.studentRow} key={d.id}>
+                <div className={styles.studentInfo}>
+                  <strong
+                    className={styles.badge}
+                    data-tone={stateTone[d.state]}
+                  >
+                    {documentStateLabels[d.state]}
+                  </strong>
+                  {d.expiry && <p>{expiryLabel(d.expiry)}</p>}
+                  {d.testOnly && <p>Arquivo de demonstração</p>}
+                  <p>
+                    {d.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'} ·{' '}
+                    {d.className} · {d.period}
+                    <br />
+                    Registrado em {date(d.createdAt)} · Página {d.page}
+                  </p>
+                </div>
                 <button
                   className="ete-button ete-button--secondary"
                   onClick={() => {

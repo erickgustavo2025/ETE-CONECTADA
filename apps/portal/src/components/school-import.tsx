@@ -56,6 +56,8 @@ export default function SchoolImport({
   const [calendarAccepted, setCalendarAccepted] = useState(false);
   const [repeaters, setRepeaters] = useState<RepeaterChoice[]>([]);
   const [repeatersAccepted, setRepeatersAccepted] = useState(false);
+  const [chosenName, setChosenName] = useState(''),
+    [dragging, setDragging] = useState(false);
   const calendarDiffers = !!preview?.calendarComparisons?.some(
     (c) => c.differs,
   );
@@ -157,6 +159,7 @@ export default function SchoolImport({
     validation.reset();
     setAction(null);
     if (fileRef.current) fileRef.current.value = '';
+    setChosenName('');
   }
   async function send<T>(
     body: Record<string, unknown>,
@@ -437,16 +440,60 @@ export default function SchoolImport({
             Selecione a planilha de alunos no formato .xls, com até 2 MB e 25
             abas. Arquivos .xlsx não são aceitos aqui.
           </p>
-          <input
-            id="import-file"
-            name="file"
-            type="file"
-            accept=".xls"
-            required
-            ref={fileRef}
-            disabled={!validation.ready || !!busy}
-            {...validation.field('file')}
-          />
+          <div
+            className={styles.dropZone}
+            data-dragging={dragging}
+            onDragOver={(event) => {
+              if (!validation.ready || busy) return;
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={(event) => {
+              event.preventDefault();
+              setDragging(false);
+              const files = event.dataTransfer.files;
+              if (
+                !fileRef.current ||
+                !files.length ||
+                !validation.ready ||
+                busy
+              )
+                return;
+              fileRef.current.files = files;
+              setChosenName(files[0].name);
+              validation.reset();
+            }}
+          >
+            <input
+              id="import-file"
+              name="file"
+              type="file"
+              accept=".xls"
+              required
+              ref={fileRef}
+              disabled={!validation.ready || !!busy}
+              onChange={(event) => {
+                setChosenName(event.target.files?.[0]?.name ?? '');
+                validation.reset();
+              }}
+              {...validation.field('file')}
+              aria-describedby={
+                validation.field('file')['aria-describedby']
+                  ? 'import-form-error file-help'
+                  : 'file-help'
+              }
+            />
+            <p aria-hidden="true">
+              {chosenName ? (
+                <>
+                  Planilha escolhida: <strong>{chosenName}</strong>
+                </>
+              ) : (
+                'Ou arraste a planilha do computador para esta área.'
+              )}
+            </p>
+          </div>
           <button
             type="submit"
             className={button}
