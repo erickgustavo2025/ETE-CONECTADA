@@ -58,6 +58,10 @@ export async function listAuditHistory(
           a.staff_name, NULL, e.operator_name, e.reason, e.id::text, false, NULL, NULL, NULL
         FROM staff_access_events e JOIN accounts a ON a.id=e.account_id
         UNION ALL
+        SELECT 'MATRICULA', m.id, CASE WHEN m.enrollment_id IS NULL THEN 'CLASS_CREATED' ELSE 'MANUAL_ENROLLMENT' END,
+          m.created_at, n.student_id, m.class_name, m.actor_id, NULL, NULL, m.id::text, false, NULL, NULL, NULL
+        FROM manual_school_records m LEFT JOIN enrollments n ON n.id=m.enrollment_id
+        UNION ALL
         SELECT 'MATRICULA', a.id, a.kind, a.created_at, n.student_id,
           COALESCE(a.after_state->>'className', n.class_name), a.actor_id,
           a.after_state->>'actorLabel', a.reason, a.operation_key,

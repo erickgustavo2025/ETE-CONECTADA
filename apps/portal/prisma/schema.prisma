@@ -64,6 +64,7 @@ enum EnrollmentStatus {
 }
 
 model Enrollment {
+  manualRecords ManualSchoolRecord[]
   id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   studentId String @map("student_id") @db.Uuid
   mode EducationMode
@@ -106,6 +107,7 @@ model Enrollment {
 }
 
 model Account {
+  manualRecords ManualSchoolRecord[]
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   studentId    String?  @unique @map("student_id") @db.Uuid
   staffName    String?  @map("staff_name") @db.VarChar(180)
@@ -438,4 +440,20 @@ model SchoolAcademicEvent {
   @@index([createdAt,id])
   @@index([actorId])
   @@map("school_academic_events")
+}
+
+model ManualSchoolRecord {
+  id String @id @db.Uuid
+  actorId String @map("actor_id") @db.Uuid
+  enrollmentId String? @map("enrollment_id") @db.Uuid
+  mode EducationMode
+  courseLabel String @map("course_label") @db.VarChar(3)
+  className String @map("class_name") @db.VarChar(100)
+  stage Int @db.SmallInt
+  periodLabel String @map("period_label") @db.VarChar(6)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor Account @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  enrollment Enrollment? @relation(fields: [enrollmentId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([mode,className,periodLabel,courseLabel], map: "manual_school_records_class_idx")
+  @@map("manual_school_records")
 }

@@ -39,6 +39,8 @@ const actionLabel: Record<string, string> = {
   CALENDAR_PROGRESSION: 'Etapa atualizada pelo calendário',
   CALENDAR_BINDING: 'Matrícula vinculada ao calendário',
   CALENDAR_HOLD: 'Passagem pelo calendário suspensa',
+  CLASS_CREATED: 'Turma cadastrada',
+  MANUAL_ENROLLMENT: 'Aluno vinculado à turma',
   CALENDAR_CHANGE: 'Versão do calendário registrada',
   ISSUED: 'Declaração emitida',
   DRAFTED: 'Declaração preparada',

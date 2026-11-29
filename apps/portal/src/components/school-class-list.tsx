@@ -1,4 +1,5 @@
 'use client';
+import ManualSchoolForm from './manual-school-form';
 import { useEffect, useState } from 'react';
 import type {
   SchoolClassResult,
@@ -17,6 +18,16 @@ export default function SchoolClassList({
   const [result, setResult] = useState<SchoolClassResult | null>(null),
     [error, setError] = useState(''),
     [loading, setLoading] = useState(true);
+  const [editing, setEditing] = useState<'class' | SchoolClassSummary | null>(
+    null,
+  );
+  const [notice, setNotice] = useState('');
+  function saved(message: string) {
+    setNotice(message);
+    setEditing(null);
+    setCursor(null);
+    setRefresh((n) => n + 1);
+  }
   useEffect(() => {
     const c = new AbortController();
     const timer = setTimeout(() => c.abort(), 20000);
@@ -106,6 +117,8 @@ export default function SchoolClassList({
             onClick={() => {
               setCursor(null);
               setMode(m);
+              setEditing(null);
+              setNotice('');
               setPage(1);
             }}
           >
@@ -113,6 +126,27 @@ export default function SchoolClassList({
           </button>
         ))}
       </div>
+      <div className={styles.actions}>
+        <button
+          type="button"
+          className="ete-button ete-button--secondary"
+          onClick={() => {
+            setEditing('class');
+            setNotice('');
+          }}
+        >
+          Cadastrar turma
+        </button>
+      </div>
+      {notice && <p role="status">{notice}</p>}
+      {editing === 'class' && (
+        <ManualSchoolForm
+          key={mode}
+          mode={mode}
+          onClose={() => setEditing(null)}
+          onSaved={saved}
+        />
+      )}
       {loading && (
         <p role="status">Atualizando séries e módulos e consultando turmas…</p>
       )}
@@ -160,6 +194,26 @@ export default function SchoolClassList({
                     Ver alunos da turma {row.className} ·{' '}
                     {row.periodLabel ?? 'sem período'}
                   </button>
+                  {row.periodLabel && row.stage && (
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      onClick={() => {
+                        setEditing(row);
+                        setNotice('');
+                      }}
+                    >
+                      Adicionar aluno à turma {row.className}
+                    </button>
+                  )}
+                  {editing === row && (
+                    <ManualSchoolForm
+                      mode={mode}
+                      target={row}
+                      onClose={() => setEditing(null)}
+                      onSaved={saved}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

@@ -75,15 +75,24 @@ export async function listSchoolClasses(
           periodLabel: string | null;
           courseLabel: string;
           students: bigint;
+          stage: number | null;
         }>
       >(Prisma.sql`
-      SELECT e.mode::text AS mode, e.class_name AS "className", e.period_label AS "periodLabel",
-             e.course_label AS "courseLabel", COUNT(DISTINCT e.student_id) AS students
-      FROM enrollments e
-      WHERE e.mode::text=${input.mode} AND e.status::text <> 'ENDED'
-        AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.student_id=e.student_id AND a.role <> 'student')
-      GROUP BY e.mode, e.class_name, e.period_label, e.course_label
-      ORDER BY e.class_name, e.period_label NULLS LAST, e.course_label
+      WITH roster AS (
+        SELECT e.mode, e.class_name, e.period_label, e.course_label, COALESCE(e.grade,e.module_number) AS stage, e.student_id
+        FROM enrollments e WHERE e.mode::text=${input.mode} AND e.status::text <> 'ENDED'
+          AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.student_id=e.student_id AND a.role <> 'student')
+        UNION ALL
+        SELECT m.mode,m.class_name,m.period_label,m.course_label,m.stage,NULL::uuid
+        FROM manual_school_records m WHERE m.mode::text=${input.mode} AND m.enrollment_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM manual_school_records used WHERE used.enrollment_id IS NOT NULL AND
+            (used.mode,used.course_label,used.class_name,used.period_label)=(m.mode,m.course_label,m.class_name,m.period_label))
+          AND NOT EXISTS (SELECT 1 FROM enrollments old WHERE old.school_import_key LIKE ('school:' || m.id::text || ':%'))
+      )
+      SELECT mode::text AS mode, class_name AS "className", period_label AS "periodLabel", course_label AS "courseLabel",
+        CASE WHEN min(stage)=max(stage) THEN min(stage) END AS stage, count(DISTINCT student_id) AS students
+      FROM roster GROUP BY mode,class_name,period_label,course_label
+      ORDER BY class_name,period_label NULLS LAST,course_label
       LIMIT 21 OFFSET ${(input.page - 1) * 20}
     `);
       return {

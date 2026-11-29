@@ -1,3 +1,5 @@
+import { manualSchoolOperation } from '@/lib/manual-school';
+import { SheetImportError } from '@/lib/sheet-import-input';
 import { currentSession } from '@/lib/session';
 import { declarationPortalEnabled } from '@/lib/declaration-documents';
 import { listSchoolClasses } from '@/lib/school-class-catalogue';
@@ -43,7 +45,9 @@ async function handlePOST(request: Request) {
     const limit = accessLimitResponse(
       await consumeAccessAttempt(
         getDb(),
-        input.body.operation === 'change'
+        ['change', 'createClass', 'confirmStudent'].includes(
+          String(input.body.operation),
+        )
           ? 'student-admin-change'
           : 'student-admin-search',
         session.accountId,
@@ -55,13 +59,20 @@ async function handlePOST(request: Request) {
       return limit;
     }
     return Response.json(
-      input.body.operation === 'classes'
-        ? await listSchoolClasses(session.accountId, input.body)
-        : await administerStudents(session.accountId, input.body),
+      ['createClass', 'previewStudent', 'confirmStudent'].includes(
+        String(input.body.operation),
+      )
+        ? await manualSchoolOperation(session.accountId, input.body)
+        : input.body.operation === 'classes'
+          ? await listSchoolClasses(session.accountId, input.body)
+          : await administerStudents(session.accountId, input.body),
       { headers: privateHeaders },
     );
   } catch (error) {
-    const result = requestFailure(error);
+    const result =
+      error instanceof SheetImportError
+        ? { error: error.message, status: error.status }
+        : requestFailure(error);
     return Response.json(
       { error: result.error },
       { status: result.status, headers: privateHeaders },

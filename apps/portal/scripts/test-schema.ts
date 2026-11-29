@@ -25,6 +25,8 @@ const columns: Record<string, string> = {
   accounts:
     'id student_id email password_hash status created_at updated_at role password_reset_at staff_name',
   account_security_events: 'id account_id action created_at',
+  manual_school_records:
+    'id actor_id enrollment_id mode course_label class_name stage period_label created_at',
   staff_access_events: 'id account_id action operator_name reason created_at',
   account_email_changes:
     'account_id new_email token_hash credential_hash created_at expires_at',
@@ -309,6 +311,7 @@ async function main() {
       constraint(name);
     const protectedHistory = [
       ['account_security_events', 'account_security_events_immutable'],
+      ['manual_school_records', 'manual_school_records_immutable'],
       ['staff_access_events', 'staff_access_events_immutable'],
       ['student_access_changes', 'student_access_changes_immutable'],
       ['enrollment_import_history', 'enrollment_import_history_immutable'],
