@@ -29,6 +29,14 @@ Legenda: ✅ confirmado · ⚠️ divergente ou incompleto · ❓ falta confirma
 
 Ideia: pedir ao escritório uma foto e uma biografia curta oficial.
 
+### Fotos do patrono encontradas
+
+| Foto                                                                                   | Situação                                                       | Fonte                                                                                                 |
+| -------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Colorida, cabelo grisalho, camisa verde (670×468, montagem espelhada, baixa qualidade) | ❓ publicada no post sobre ele; direitos do blog ou da família | [4] — https://www.fernandomachado.blog.br/wp-content/uploads/2017/11/jose-david-gil-rodrigues3.jpg    |
+| Preto e branco, de óculos (200×200)                                                    | ❓ enviada por usuário à árvore do FamilySearch                | [5] — https://tree-portraits-pgp.familysearchcdn.org/f1tgd/thumb200s.jpg                              |
+| Homem de terno com mulher, 2022                                                        | ❌ não é ele (faleceu em 1997); provável parente               | https://www.fernandomachado.blog.br/wp-content/uploads/2022/05/pr-jose-david-gil-rodrigues-monica.jpg |
+
 ## Endereço e contato
 
 - ✅ Rodovia BR-101 Sul, km 78, s/n, Jardim Jordão, Jaboatão dos Guararapes/PE, CEP 54320-230 [2], [8]
