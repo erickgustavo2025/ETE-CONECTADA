@@ -1,7 +1,10 @@
-export type PublicDocumentState = 'VALID' | 'CANCELLED' | 'SUPERSEDED';
+import { isExpiration, type Expiration } from './declaration-expiration';
+export type PublicDocumentState =
+  'VALID' | 'EXPIRED' | 'CANCELLED' | 'SUPERSEDED';
 export type PublicVerification = {
   code: string;
   state: PublicDocumentState;
+  expiry?: Expiration;
   checkedAt: string;
   testOnly: boolean;
   pdfSha256: string;
@@ -26,7 +29,8 @@ export function isPublicVerification(
   return (
     typeof v.code === 'string' &&
     /^[\w-]{43}$/.test(v.code) &&
-    ['VALID', 'CANCELLED', 'SUPERSEDED'].includes(String(v.state)) &&
+    ['VALID', 'EXPIRED', 'CANCELLED', 'SUPERSEDED'].includes(String(v.state)) &&
+    (v.state === 'EXPIRED' ? isExpiration(v.expiry) : v.expiry === undefined) &&
     typeof v.testOnly === 'boolean' &&
     typeof v.checkedAt === 'string' &&
     Number.isFinite(Date.parse(v.checkedAt)) &&

@@ -1,3 +1,4 @@
+import { isExpiration, type Expiration } from './declaration-expiration';
 export const requestStatusLabels = {
   REQUESTED: 'Solicitada',
   IN_PREPARATION: 'Em preparação',
@@ -13,7 +14,7 @@ export type RequestSummary = {
   readyAt: string | null;
   enrollmentId: string;
   className: string;
-  document?: { id: string; state: string };
+  document?: { id: string; state: string; expiry?: Expiration };
 };
 export function isRequestSummary(value: unknown): value is RequestSummary {
   if (!value || typeof value !== 'object') return false;
@@ -39,7 +40,10 @@ export function isRequestSummary(value: unknown): value is RequestSummary {
       : !!document &&
         typeof document === 'object' &&
         uuid(document.id) &&
-        ['ISSUED', 'CANCELLED', 'SUPERSEDED'].includes(String(document.state)))
+        (document.state !== 'EXPIRED' || isExpiration(document.expiry)) &&
+        ['ISSUED', 'EXPIRED', 'CANCELLED', 'SUPERSEDED'].includes(
+          String(document.state),
+        ))
   );
 }
 export function requestDate(value: string) {

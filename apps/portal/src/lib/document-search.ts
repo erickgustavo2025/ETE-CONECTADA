@@ -1,3 +1,4 @@
+import { validitySelect, documentStanding } from './document-validity';
 import { Prisma } from '@/generated/prisma/client';
 import { getDb } from './db';
 import { RequestError, validRequestId } from './declaration-requests';
@@ -5,6 +6,7 @@ import { DeclarationValidationError } from './declarations';
 import type { DocumentListItem, DocumentState } from './document-search-types';
 
 const documentSelect = {
+  ...validitySelect,
   id: true,
   createdAt: true,
   sourcePdfPage: true,
@@ -22,10 +24,12 @@ function snapshotText(snapshot: Prisma.JsonValue, key: string) {
 function summary(
   row: Prisma.DeclarationDocumentGetPayload<{ select: typeof documentSelect }>,
 ): DocumentListItem {
+  const standing = documentStanding(row);
   return {
+    ...standing,
     id: row.id,
     createdAt: row.createdAt.toISOString(),
-    state: (row.terminalActions[0]?.action ?? row.status) as DocumentState,
+    state: standing.state as DocumentState,
     className: snapshotText(row.snapshot, 'className'),
     mode: snapshotText(row.snapshot, 'mode'),
     period: snapshotText(row.snapshot, 'periodLabel'),
@@ -194,7 +198,7 @@ export async function searchDocuments(body: Record<string, unknown>) {
     !(
       records === 'requests'
         ? ['REQUESTED', 'IN_PREPARATION', 'READY_FOR_PICKUP', 'AVAILABLE']
-        : ['DRAFT', 'ISSUED', 'CANCELLED', 'SUPERSEDED']
+        : ['DRAFT', 'ISSUED', 'EXPIRED', 'CANCELLED', 'SUPERSEDED']
     ).includes(status)
   )
     throw new DeclarationValidationError(
@@ -263,6 +267,7 @@ export async function searchDocuments(body: Record<string, unknown>) {
             },
             document: {
               select: {
+                ...validitySelect,
                 id: true,
                 status: true,
                 terminalActions: { select: { action: true } },
@@ -288,8 +293,7 @@ export async function searchDocuments(body: Record<string, unknown>) {
             document: r.document
               ? {
                   id: r.document.id,
-                  state: (r.document.terminalActions[0]?.action ??
-                    r.document.status) as DocumentState,
+                  state: documentStanding(r.document).state as DocumentState,
                 }
               : null,
           })),
@@ -307,8 +311,11 @@ export async function searchDocuments(body: Record<string, unknown>) {
   if (mode) filters.push({ snapshot: { path: ['mode'], equals: mode } });
   if (status)
     filters.push(
-      status === 'DRAFT' || status === 'ISSUED'
-        ? { status, terminalActions: { none: {} } }
+      ['DRAFT', 'ISSUED', 'EXPIRED'].includes(status)
+        ? {
+            status: status === 'EXPIRED' ? 'ISSUED' : status,
+            terminalActions: { none: {} },
+          }
         : { terminalActions: { some: { action: status } } },
     );
   if (from || to)
@@ -322,6 +329,41 @@ export async function searchDocuments(body: Record<string, unknown>) {
   const pageSize = 20;
   return db.$transaction(
     async (tx) => {
+      if (status === 'EXPIRED' || status === 'ISSUED') {
+        // Há somente uma emissão atual por matrícula. Conferir em lotes antes
+        // da contagem evita páginas incompletas ao filtrar por validade.
+        const currentWhere: Prisma.DeclarationDocumentWhereInput = {
+          AND: [...filters],
+          ...(studentId ? { studentId: studentId.toLowerCase() } : {}),
+          ...(query
+            ? {
+                student: {
+                  OR: [
+                    { fullName: { contains: query, mode: 'insensitive' } },
+                    { schoolRegistration: { startsWith: query } },
+                  ],
+                },
+              }
+            : {}),
+        };
+        const ids: string[] = [];
+        const now = new Date();
+        let cursor: string | undefined;
+        while (true) {
+          const batch = await tx.declarationDocument.findMany({
+            where: currentWhere,
+            select: documentSelect,
+            take: 100,
+            orderBy: { id: 'asc' },
+            ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
+          });
+          for (const item of batch)
+            if (documentStanding(item, now).state === status) ids.push(item.id);
+          if (batch.length < 100) break;
+          cursor = batch[batch.length - 1].id;
+        }
+        filters.push({ id: { in: ids } });
+      }
       if (studentId) {
         const where = { ...documentWhere, studentId: studentId.toLowerCase() };
         const total = await tx.declarationDocument.count({ where });

@@ -1,3 +1,12 @@
+import {
+  documentExpiration,
+  validitySelect,
+} from '../src/lib/document-validity';
+import { recordAcademicChange } from '../src/lib/school-academic';
+import { readPublicVerification } from '../src/lib/public-verification';
+import { searchDocuments } from '../src/lib/document-search';
+import { studentRequests } from '../src/lib/declaration-requests';
+import { calendarDay } from '../src/lib/course-calendar-input';
 import assert from 'node:assert/strict';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { openTestEnvironment, reportTestFailure } from './test-environment';
@@ -250,6 +259,104 @@ async function main() {
     assert.notEqual(
       pdfAnonymous.headers.get('content-type'),
       'application/pdf',
+    );
+    // A correção retira somente o efeito do encerramento registrado.
+    const ended = await db.$transaction((tx) =>
+      recordAcademicChange(
+        tx,
+        enrollment,
+        { status: 'ENDED' },
+        {
+          kind: 'END',
+          actorId: staff.a.id,
+          operationKey: randomUUID(),
+          effectiveOn: calendarDay(new Date()),
+          reason: 'Encerramento fictício para conferência',
+          completion: true,
+        },
+      ),
+    );
+    const closedEvent = await db.schoolAcademicEvent.findFirstOrThrow({
+      where: { enrollmentId: enrollment.id, kind: 'END' },
+    });
+    async function countByStatus(status: string) {
+      const result = await searchDocuments({ studentId: student.s.id, status });
+      assert.ok('total' in result);
+      return result.total;
+    }
+    const closed = await readPublicVerification(publicCode, null);
+    assert.equal(closed?.state, 'EXPIRED');
+    assert.equal(closed?.expiry?.reason, 'ENCERRAMENTO');
+    assert.equal(
+      (await studentRequests(student.s.id))[0]?.document?.state,
+      'EXPIRED',
+    );
+    // O vínculo tem duas emissões, inclusive a anterior ao QR público.
+    assert.equal(await countByStatus('EXPIRED'), 2);
+    assert.equal(await countByStatus('ISSUED'), 0);
+    await db.$transaction((tx) =>
+      recordAcademicChange(
+        tx,
+        ended,
+        { status: enrollment.status },
+        {
+          kind: 'REOPEN',
+          actorId: staff.a.id,
+          operationKey: randomUUID(),
+          effectiveOn: calendarDay(new Date()),
+          reason: 'Correção de encerramento fictício',
+          correctsEventId: closedEvent.id,
+        },
+      ),
+    );
+    assert.equal(
+      (await readPublicVerification(publicCode, null))?.state,
+      'VALID',
+    );
+    assert.equal(await countByStatus('EXPIRED'), 0);
+    const restored = await db.declarationDocument.findUniqueOrThrow({
+      where: { id: first.document.id },
+      select: validitySelect,
+    });
+    assert.equal(
+      documentExpiration(
+        restored,
+        new Date(restored.createdAt.getTime() + 367 * 86400000),
+      )?.reason,
+      'ANIVERSARIO',
+    );
+    const cycle = {
+      ...restored,
+      createdAt: new Date('2026-09-10T12:00:00Z'),
+      enrollment: {
+        ...restored.enrollment,
+        academicEvents: [],
+        className: '2A DS',
+        progressionHeld: false,
+        grade: 2,
+        periodLabel: '2026',
+        validFrom: new Date('2026-02-01'),
+        validUntil: new Date('2026-12-31'),
+        reviewedAt: new Date('2026-02-01'),
+      },
+    };
+    assert.equal(
+      documentExpiration(cycle, new Date('2027-02-01T02:59:59Z')),
+      null,
+    );
+    assert.equal(
+      documentExpiration(cycle, new Date('2027-02-01T03:00:00Z'))?.reason,
+      'MUDANCA_ETAPA',
+    );
+    assert.equal(
+      documentExpiration(
+        {
+          ...cycle,
+          enrollment: { ...cycle.enrollment, repetitionPending: true },
+        },
+        new Date('2027-02-01T03:00:00Z'),
+      ),
+      null,
     );
     const changedName = 'Nome corrigido fictício ' + randomUUID();
     await db.student.update({

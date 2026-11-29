@@ -1,4 +1,5 @@
 'use client';
+import { expiryLabel } from '@/lib/declaration-expiration';
 import {
   useCallback,
   useEffect,
@@ -17,6 +18,7 @@ import styles from './public-verification.module.css';
 type Phase = 'loading' | 'ready' | 'not-found' | 'unavailable' | 'limited';
 const labels = {
   VALID: 'Declaração válida',
+  EXPIRED: 'Declaração vencida',
   CANCELLED: 'Declaração cancelada',
   SUPERSEDED: 'Declaração substituída',
 };
@@ -227,9 +229,12 @@ export default function PublicVerificationPage({ code }: { code: string }) {
               <p>
                 {data.state === 'VALID'
                   ? 'Nenhum cancelamento ou substituição registrado.'
-                  : data.state === 'CANCELLED'
-                    ? 'O registro foi cancelado. Não use esta declaração como vigente.'
-                    : 'Uma nova emissão substituiu esta declaração. Não use a versão anterior como vigente.'}
+                  : data.state === 'EXPIRED'
+                    ? 'A escola emitiu este documento. ' +
+                      (data.expiry ? expiryLabel(data.expiry) : '')
+                    : data.state === 'CANCELLED'
+                      ? 'O registro foi cancelado. Não use esta declaração como vigente.'
+                      : 'Uma nova emissão substituiu esta declaração. Não use a versão anterior como vigente.'}
               </p>
               <p>Consultado em {date(data.checkedAt)} (horário de Recife).</p>
             </>

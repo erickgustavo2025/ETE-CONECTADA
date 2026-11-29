@@ -1,3 +1,4 @@
+import { validitySelect, documentExpiration } from './document-validity';
 import { Prisma } from '@/generated/prisma/client';
 import { getDb } from './db';
 import { declarationPortalEnabled } from './declaration-documents';
@@ -20,6 +21,7 @@ export async function readPublicVerification(
       const row = await tx.declarationDocument.findUnique({
         where: { publicCode: code },
         select: {
+          ...validitySelect,
           publicCode: true,
           status: true,
           origin: true,
@@ -82,6 +84,9 @@ export async function readPublicVerification(
       )
         state = 'VALID';
       else throw new Error('Situação de verificação indisponível.');
+      const expiry =
+        state === 'VALID' ? documentExpiration(row, new Date(checkedAt)) : null;
+      if (expiry) state = 'EXPIRED';
       const name = field('subjectName');
       const socialName =
         typeof snapshot.socialName === 'string' &&
@@ -98,6 +103,7 @@ export async function readPublicVerification(
       return {
         code: row.publicCode,
         state,
+        ...(expiry ? { expiry } : {}),
         checkedAt,
         testOnly: preview,
         pdfSha256: row.sourcePdfSha256,

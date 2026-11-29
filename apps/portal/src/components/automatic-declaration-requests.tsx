@@ -1,4 +1,5 @@
 'use client';
+import { expiryLabel } from '@/lib/declaration-expiration';
 import { newRequestKey as newKey } from '@/lib/request-key';
 import { useClientReady } from './use-client-ready';
 import { useEffect, useRef, useState } from 'react';
@@ -296,7 +297,9 @@ export default function AutomaticDeclarationRequests({
                       ? 'Cancelada'
                       : row.document?.state === 'SUPERSEDED'
                         ? 'Substituída'
-                        : requestStatusLabels[row.status]}
+                        : row.document?.state === 'EXPIRED'
+                          ? 'Vencida'
+                          : requestStatusLabels[row.status]}
                   </span>
                   <h3>Declaração de vínculo</h3>
                   <p>
@@ -306,7 +309,9 @@ export default function AutomaticDeclarationRequests({
                     <p>
                       {row.document.state === 'ISSUED'
                         ? 'Documento disponível para abrir ou baixar.'
-                        : 'Este documento não é mais válido. O arquivo permanece no seu histórico.'}
+                        : row.document.expiry
+                          ? expiryLabel(row.document.expiry)
+                          : 'Este documento não é mais válido. O arquivo permanece no seu histórico.'}
                     </p>
                   ) : (
                     <p>

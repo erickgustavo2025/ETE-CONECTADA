@@ -1,0 +1,52 @@
+import { calendarDay } from './course-calendar-input';
+
+export type ExpirationReason = 'ANIVERSARIO' | 'MUDANCA_ETAPA' | 'ENCERRAMENTO';
+export type Expiration = { day: string; reason: ExpirationReason };
+
+export function declarationExpiration(
+  issuedAt: Date,
+  now: Date,
+  academicChanges: Expiration[],
+): Expiration | null {
+  const issueDay = calendarDay(issuedAt);
+  const [year, month, day] = issueDay.split('-').map(Number);
+  const lastDay = new Date(Date.UTC(year + 1, month, 0)).getUTCDate();
+  const anniversary = new Date(
+    Date.UTC(year + 1, month - 1, Math.min(day, lastDay)),
+  );
+  let first: Expiration = {
+    day: anniversary.toISOString().slice(0, 10),
+    reason: 'ANIVERSARIO',
+  };
+  for (const change of academicChanges) {
+    if (change.day <= first.day) first = change;
+  }
+  return first.day <= calendarDay(now) ? first : null;
+}
+
+export function expiryLabel(expiry: Expiration) {
+  const reason = {
+    ANIVERSARIO: 'Completou um ano da emissão.',
+    MUDANCA_ETAPA: 'O aluno mudou de série ou módulo.',
+    ENCERRAMENTO: 'A matrícula foi encerrada.',
+  }[expiry.reason];
+  return (
+    'Venceu em ' + expiry.day.split('-').reverse().join('/') + '. ' + reason
+  );
+}
+export function isExpiration(value: unknown): value is Expiration {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    !('reason' in value) ||
+    !('day' in value)
+  )
+    return false;
+  return (
+    ['ANIVERSARIO', 'MUDANCA_ETAPA', 'ENCERRAMENTO'].includes(
+      String(value.reason),
+    ) &&
+    typeof value.day === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(value.day)
+  );
+}

@@ -1,4 +1,5 @@
 'use client';
+import { expiryLabel } from '@/lib/declaration-expiration';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { downloadDeclaration } from './declaration-download';
@@ -601,6 +602,7 @@ export default function DocumentRegistry() {
             {results.documents.map((d) => (
               <li className={styles.row} key={d.id}>
                 <strong>{documentStateLabels[d.state]}</strong>
+                {d.expiry && <p>{expiryLabel(d.expiry)}</p>}
                 {d.testOnly && <p>Arquivo de demonstração</p>}
                 <p>
                   {d.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'} ·{' '}
@@ -675,6 +677,9 @@ export default function DocumentRegistry() {
                 <p>
                   <strong>{documentStateLabels[detail.document.state]}</strong>{' '}
                   · {date(detail.document.createdAt)}
+                  {detail.document.expiry && (
+                    <> · {expiryLabel(detail.document.expiry)}</>
+                  )}
                 </p>
                 {detail.document.testOnly && (
                   <p>
