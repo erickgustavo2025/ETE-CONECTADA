@@ -196,6 +196,8 @@ for (const mode of ['INTEGRADO', 'SUBSEQUENTE'] as const) {
         result.getByText(student.s.fullName!, { exact: true }),
       ).toBeVisible();
       await result
+        .getByRole('listitem')
+        .filter({ hasText: student.s.fullName! })
         .getByRole('button', { name: 'Ver aluno e bloqueios' })
         .click();
       const detail = page.getByRole('dialog', {
