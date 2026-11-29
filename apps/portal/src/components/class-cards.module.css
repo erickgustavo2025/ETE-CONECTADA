@@ -26,30 +26,22 @@
   border-radius: 16px;
   background: var(--bg);
 }
-.segmented button {
-  min-height: 42px;
+.segmentedButton:global(.ete-button) {
+  --button-bg: transparent;
+  --button-hover: #ffffff99;
+  --button-pressed: var(--white);
+  --button-ink: var(--muted);
+  --button-shadow: none;
+  min-height: 44px;
   padding: 0 20px;
-  border: 0;
   border-radius: 12px;
-  background: transparent;
-  color: var(--muted);
   font: 700 15px var(--font-display);
-  transition:
-    background 0.15s ease,
-    color 0.15s ease,
-    box-shadow 0.15s ease;
 }
-.segmented button:hover {
-  color: var(--ink);
-}
-.segmented button[aria-pressed='true'] {
-  background: var(--white);
-  color: var(--blue);
-  box-shadow: 0 2px 10px #0a203f17;
-}
-.segmented button:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
+.segmentedButton:global(.ete-button)[aria-pressed='true'] {
+  --button-bg: var(--white);
+  --button-hover: var(--white);
+  --button-ink: var(--blue);
+  --button-shadow: 0 2px 10px #0a203f17;
 }
 .notice {
   margin-block: 14px 0;
@@ -183,27 +175,23 @@
 .course[data-course='ENF']::before {
   background: #0b8a5f;
 }
-.coverButton {
+.coverButton:global(.ete-button) {
+  --button-bg: #0a203fb8;
+  --button-hover: var(--navy-deep);
+  --button-pressed: var(--navy-deep);
+  --button-border: #ffffff4d;
+  --button-shadow: none;
   position: absolute;
   right: 12px;
-  bottom: 14px;
-  display: inline-flex;
-  align-items: center;
+  bottom: 12px;
   gap: 6px;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid #ffffff4d;
+  min-height: 44px;
+  padding: 0 14px;
   border-radius: 999px;
-  background: #0a203fb8;
-  color: var(--white);
-  font: 650 13px var(--font-body);
+  font: 650 14px var(--font-body);
   backdrop-filter: blur(4px);
-  transition: background 0.15s ease;
 }
-.coverButton:hover {
-  background: var(--navy-deep);
-}
-.coverButton:focus-visible {
+.coverButton:global(.ete-button):focus-visible {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
@@ -259,22 +247,15 @@
 .cardActions :global(.ete-button) {
   width: 100%;
 }
-.linkButton {
-  justify-self: center;
-  min-height: 36px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--blue);
+.linkButton:global(.ete-button) {
+  --button-bg: transparent;
+  --button-hover: var(--pale);
+  --button-pressed: var(--pale);
+  --button-ink: var(--blue);
+  --button-shadow: none;
+  min-height: 44px;
+  padding: 0 12px;
   font: 650 14px var(--font-body);
-}
-.linkButton:hover {
-  text-decoration: underline;
-}
-.linkButton:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
 }
 .form {
   padding: 0 20px 20px;
@@ -359,7 +340,7 @@
   .segmented {
     display: flex;
   }
-  .segmented button {
+  .segmentedButton:global(.ete-button) {
     flex: 1;
   }
   .dialog {
@@ -368,9 +349,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .card,
-  .segmented button,
-  .dropArea,
-  .coverButton {
+  .dropArea {
     transition: none;
   }
   .card:hover {

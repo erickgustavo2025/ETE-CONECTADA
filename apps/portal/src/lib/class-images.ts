@@ -63,7 +63,11 @@ export function readClassImageInput(value: unknown) {
     'courseLabel',
     'className',
     'periodLabel',
-    ...(save ? ['imageBase64'] : rename ? ['nickname'] : []),
+    ...(save
+      ? ['imageBase64', 'expectedImageId']
+      : rename
+        ? ['nickname', 'expectedNickname']
+        : ['expectedImageId']),
   ];
   if (
     (!save && !rename && b.operation !== 'remove') ||
@@ -80,8 +84,15 @@ export function readClassImageInput(value: unknown) {
     className: b.className as string,
     periodLabel: b.periodLabel as string,
   };
+  // O que a secretaria viu ao abrir a turma: se mudou, a gravação é recusada.
   if (rename) {
-    if (b.nickname !== null && typeof b.nickname !== 'string') throw bad();
+    if (
+      (b.nickname !== null && typeof b.nickname !== 'string') ||
+      (b.expectedNickname !== null &&
+        (typeof b.expectedNickname !== 'string' ||
+          b.expectedNickname.length > 60))
+    )
+      throw bad();
     const nickname =
       typeof b.nickname === 'string'
         ? b.nickname.trim().replace(/\s+/g, ' ')
@@ -94,9 +105,20 @@ export function readClassImageInput(value: unknown) {
         'O nome da turma precisa ter de 2 a 60 caracteres.',
         422,
       );
-    return { operation: 'rename' as const, key, nickname: nickname || null };
+    return {
+      operation: 'rename' as const,
+      key,
+      nickname: nickname || null,
+      expectedNickname: b.expectedNickname as string | null,
+    };
   }
-  if (!save) return { operation: 'remove' as const, key };
+  if (
+    b.expectedImageId !== null &&
+    (typeof b.expectedImageId !== 'string' || !uuid.test(b.expectedImageId))
+  )
+    throw bad();
+  const expectedImageId = b.expectedImageId as string | null;
+  if (!save) return { operation: 'remove' as const, key, expectedImageId };
   const encoded = b.imageBase64;
   if (
     typeof encoded !== 'string' ||
@@ -121,7 +143,7 @@ export function readClassImageInput(value: unknown) {
       'Escolha uma imagem JPG, PNG ou WebP de até 2 MB.',
       422,
     );
-  return { operation: 'save' as const, key, bytes, mime };
+  return { operation: 'save' as const, key, bytes, mime, expectedImageId };
 }
 
 async function authorize(tx: Tx, actorId: string) {
@@ -157,6 +179,12 @@ export async function currentClassNicknames(tx: Tx, scopeIds: string[]) {
   );
 }
 
+const changedMeanwhile = () =>
+  new RequestError(
+    'Outra pessoa alterou esta turma enquanto você editava. Feche a janela e abra de novo.',
+    409,
+  );
+
 export function classImageScope(key: ClassKey) {
   return schoolClassScope(
     key.mode,
@@ -174,6 +202,8 @@ export async function classImageOperation(actorId: string, value: unknown) {
     await authorize(tx, actorId);
     const { key } = input;
     const scopeId = classImageScope(key);
+    // Gravações da mesma turma entram uma de cada vez.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(774300, hashtext(${scopeId}))::text`;
     // Só turmas que existem: com matrícula em andamento ou cadastradas à mão.
     const [exists] = await tx.$queryRaw<Array<{ ok: boolean }>>`
       SELECT EXISTS (
@@ -190,6 +220,7 @@ export async function classImageOperation(actorId: string, value: unknown) {
         (await currentClassNicknames(tx, [scopeId])).get(scopeId) ?? null;
       if (before === input.nickname)
         return { nickname: before, changed: false };
+      if (before !== input.expectedNickname) throw changedMeanwhile();
       await tx.classNicknameVersion.create({
         data: {
           scopeId,
@@ -204,6 +235,7 @@ export async function classImageOperation(actorId: string, value: unknown) {
       (await currentClassImages(tx, [scopeId])).get(scopeId) ?? null;
     if (input.operation === 'remove') {
       if (!current) return { imageId: null, changed: false };
+      if (current !== input.expectedImageId) throw changedMeanwhile();
       await tx.classImageVersion.create({
         data: { scopeId, ...key, createdById: actorId },
       });
@@ -217,6 +249,7 @@ export async function classImageOperation(actorId: string, value: unknown) {
       });
       if (same?.sha256 === sha256) return { imageId: current, changed: false };
     }
+    if (current !== input.expectedImageId) throw changedMeanwhile();
     const created = await tx.classImageVersion.create({
       data: {
         scopeId,

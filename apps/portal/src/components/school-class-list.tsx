@@ -141,6 +141,7 @@ export default function SchoolClassList({
           <button
             type="button"
             key={m}
+            className={'ete-button ' + cards.segmentedButton}
             aria-pressed={mode === m}
             onClick={() => {
               setCursor(null);
@@ -243,7 +244,7 @@ export default function SchoolClassList({
                     {row.imageable && row.periodLabel && (
                       <button
                         type="button"
-                        className={cards.coverButton}
+                        className={'ete-button ' + cards.coverButton}
                         onClick={() =>
                           setPicture({ ...row, periodLabel: row.periodLabel! })
                         }
@@ -317,7 +318,7 @@ export default function SchoolClassList({
                     {row.periodLabel && row.stage && (
                       <button
                         type="button"
-                        className={cards.linkButton}
+                        className={'ete-button ' + cards.linkButton}
                         onClick={() => {
                           setEditing(row);
                           setNotice('');

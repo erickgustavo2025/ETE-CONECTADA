@@ -90,10 +90,15 @@ async function main() {
         Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
         Buffer.alloc(400, fill),
       ]).toString('base64');
-    const save = (imageBase64: string, extra: object = {}) => ({
+    const save = (
+      imageBase64: string,
+      extra: object = {},
+      expectedImageId: string | null = null,
+    ) => ({
       operation: 'save',
       ...key,
       imageBase64,
+      expectedImageId,
       ...extra,
     });
 
@@ -152,21 +157,31 @@ async function main() {
       ).status,
       403,
     );
+    // Reenvio da mesma imagem não grava de novo, mesmo com a tela antiga.
     assert.deepEqual(await ok(images, save(jpeg(1))), {
       imageId: first.imageId,
       changed: false,
     });
-    const second = await ok(images, save(jpeg(2)));
+    // Tela aberta antes da primeira imagem não sobrescreve a troca de outra pessoa.
+    assert.equal((await post(images, save(jpeg(2)))).status, 409);
+    const second = await ok(images, save(jpeg(2), {}, first.imageId));
     assert.notEqual(second.imageId, first.imageId);
     assert.equal((await card()).imageId, second.imageId);
 
     // Remoção volta para a arte do curso e mantém o histórico.
-    assert.deepEqual(await ok(images, { operation: 'remove', ...key }), {
+    const remove = (expectedImageId: string | null) => ({
+      operation: 'remove',
+      ...key,
+      expectedImageId,
+    });
+    assert.equal((await post(images, remove(first.imageId))).status, 409);
+    assert.equal((await card()).imageId, second.imageId);
+    assert.deepEqual(await ok(images, remove(second.imageId)), {
       imageId: null,
       changed: true,
     });
     assert.equal((await card()).imageId, null);
-    assert.deepEqual(await ok(images, { operation: 'remove', ...key }), {
+    assert.deepEqual(await ok(images, remove(second.imageId)), {
       imageId: null,
       changed: false,
     });
@@ -178,10 +193,14 @@ async function main() {
     );
     await assert.rejects(db.$executeRaw`DELETE FROM class_image_versions`);
     // Nome próprio da turma: define, repete, recusa inválido e retira.
-    const rename = (nickname: string | null) => ({
+    const rename = (
+      nickname: string | null,
+      expectedNickname: string | null = null,
+    ) => ({
       operation: 'rename',
       ...key,
       nickname,
+      expectedNickname,
     });
     assert.equal((await card()).nickname, null);
     assert.deepEqual(await ok(images, rename('  Monarcas  ')), {
@@ -194,19 +213,30 @@ async function main() {
       nickname: 'Monarcas',
       changed: false,
     });
+    // Outra secretaria, com a tela aberta antes do nome, não o apaga sem saber.
+    assert.equal((await post(images, rename('Águias'))).status, 409);
+    assert.equal((await card()).nickname, 'Monarcas');
     assert.equal((await post(images, rename('M'))).status, 422);
     assert.equal((await post(images, rename('x'.repeat(61)))).status, 422);
     assert.equal((await post(images, rename('a\u0000b'))).status, 422);
     assert.equal(
-      (await post(images, rename('Monarcas'), pupilCookie)).status,
+      (await post(images, rename('Águias', 'Monarcas'), pupilCookie)).status,
       403,
     );
-    assert.deepEqual(await ok(images, rename('')), {
+    // Duas gravações simultâneas sobre a mesma tela: só uma passa.
+    const race = await Promise.all([
+      post(images, rename('Águias', 'Monarcas')),
+      post(images, rename('Leões', 'Monarcas')),
+    ]);
+    assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+    const winner = (await card()).nickname;
+    assert.ok(['Águias', 'Leões'].includes(winner));
+    assert.deepEqual(await ok(images, rename('', winner)), {
       nickname: null,
       changed: true,
     });
     assert.equal((await card()).nickname, null);
-    assert.equal(await db.classNicknameVersion.count(), 2);
+    assert.equal(await db.classNicknameVersion.count(), 3);
     await assert.rejects(db.$executeRaw`DELETE FROM class_nickname_versions`);
     console.log(
       'OK: a secretaria dá nome à turma e envia, troca e remove a imagem; tipo, tamanho, turma e acesso são conferidos e o histórico é imutável.',

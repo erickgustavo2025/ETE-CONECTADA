@@ -199,7 +199,14 @@ export default function ClassImageDialog({
             run(
               [
                 ...(renamed
-                  ? [() => post({ operation: 'rename', nickname })]
+                  ? [
+                      () =>
+                        post({
+                          operation: 'rename',
+                          nickname,
+                          expectedNickname: target.nickname ?? null,
+                        }),
+                    ]
                   : []),
                 ...(chosen
                   ? [
@@ -207,6 +214,7 @@ export default function ClassImageDialog({
                         post({
                           operation: 'save',
                           imageBase64: await toBase64(chosen.blob),
+                          expectedImageId: target.imageId ?? null,
                         }),
                     ]
                   : []),
@@ -224,7 +232,13 @@ export default function ClassImageDialog({
             disabled={busy}
             onClick={() =>
               run(
-                [() => post({ operation: 'remove' })],
+                [
+                  () =>
+                    post({
+                      operation: 'remove',
+                      expectedImageId: target.imageId ?? null,
+                    }),
+                ],
                 `Imagem da turma ${target.className} removida.`,
               )
             }
