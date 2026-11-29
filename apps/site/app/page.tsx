@@ -214,9 +214,19 @@ export default async function Home() {
             <h2>Uma escola técnica feita para a comunidade.</h2>
             <p className="about-lead">{historia[0]}</p>
             <aside className="patron">
-              <span className="patron-mark" aria-hidden="true">
-                JD
-              </span>
+              {patrono.foto ? (
+                <Image
+                  className="patron-photo"
+                  src={patrono.foto}
+                  alt={`Foto do ${patrono.nome}`}
+                  width={335}
+                  height={335}
+                />
+              ) : (
+                <span className="patron-mark" aria-hidden="true">
+                  JD
+                </span>
+              )}
               <div>
                 <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
                 <h3>{patrono.nome}</h3>

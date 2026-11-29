@@ -64,6 +64,8 @@ export const linhaDoTempo = [
 
 export const patrono = {
   nome: 'Advogado José David Gil Rodrigues',
+  // Provisória, do blog Fernando Machado (ver docs/site/fontes.md). Trocar por foto cedida pela escola ou família.
+  foto: '/images/patrono.jpg' as string | undefined,
   texto:
     'A escola leva o nome do advogado pernambucano José David Gil Rodrigues, nascido em 14 de fevereiro de 1928. Em 1959, fundou no Recife o escritório de advocacia que leva seu nome e segue em atividade até hoje. Faleceu em 1997, em Fernando de Noronha.',
 };
