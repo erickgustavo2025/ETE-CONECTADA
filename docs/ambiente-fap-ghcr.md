@@ -23,7 +23,9 @@ O laboratório usa as imagens publicadas do site e do portal, com um PostgreSQL 
 | Portal                          | [portal.ete.localhost:3444](https://portal.ete.localhost:3444) |
 | Caixa de e-mails do laboratório | [127.0.0.1:8025](http://127.0.0.1:8025)                        |
 
-Abra o portal pelo endereço da tabela. O botão de entrada do site depende de configuração feita ao publicar a imagem.
+No site, use **Acessar portal** para entrar ou **Primeiro acesso** para criar a conta de aluno. O portal também abre diretamente pelo endereço da tabela.
+
+Se você já usa o laboratório, atualize o clone e rode `bash scripts/fap-local.sh subir` na mesma pasta. O Compose atualiza as imagens e reaproveita o volume do banco, as contas e as senhas. Use a caixa de e-mails local. O script configura o ambiente automaticamente.
 
 ## Criar as contas
 
@@ -36,4 +38,4 @@ Use apenas dados fictícios neste ambiente. Os endereços ficam na máquina que 
 
 Execute `bash scripts/fap-local.sh parar` para parar os contêineres e preservar as contas e os alunos. Use `subir` para retomar na mesma pasta. Guarde `tasks/fap-ghcr` enquanto usar o volume: a pasta contém as credenciais geradas para esse banco e o certificado local.
 
-O Compose baixa **site** e **portal** pelo GHCR, ambos da versão `sha-056d7265ded1` para Linux AMD64. As referências completas estão no [arquivo Compose](../compose.fap.yaml). A preparação usa o código desta pasta para migrar e alimentar o banco dentro de um contêiner auxiliar. O comando de subida faz os downloads automaticamente.
+O Compose baixa **site** e **portal** pelo GHCR, ambos da versão `sha-3d35fcab26f6` para Linux AMD64. As referências completas estão no [arquivo Compose](../compose.fap.yaml). A preparação usa o código desta pasta para migrar e alimentar o banco dentro de um contêiner auxiliar. O comando de subida faz os downloads automaticamente.

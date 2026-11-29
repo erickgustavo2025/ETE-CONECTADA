@@ -69,7 +69,17 @@ async function login(identifier, password) {
   return cookie.split(';')[0];
 }
 
-await call('https://site.ete.localhost:3443', 200);
+const site = 'https://site.ete.localhost:3443';
+const home = await call(site, 200);
+assert.ok(
+  home.body.includes(`href="${portal}/"`),
+  'O site abre o portal local',
+);
+assert.ok(
+  home.body.includes(`href="${portal}/cadastro"`),
+  'O site abre o primeiro acesso local',
+);
+await call(site + '/estrutura/espaco-cria', 200);
 await call(portal + '/cadastro', 200);
 
 const staff = 'secretaria.fap@example.invalid';
