@@ -1,4 +1,8 @@
 import Image from 'next/image';
+import {
+  initialPatron,
+  initialTimeline,
+} from '../../../shared/site-content/site-content';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
 import CountUp from '../components/count-up';
 import EnrollmentNumbers from '../components/enrollment-numbers';
@@ -11,7 +15,6 @@ import {
   escola,
   estrutura,
   historia,
-  linhaDoTempo,
   patrono,
   projetos,
   simbolos,
@@ -112,6 +115,8 @@ export default async function Home() {
     publishedContent(portal?.href),
   ]);
   const history = content?.history ?? historia;
+  const patron = content?.patron ?? initialPatron;
+  const timeline = content?.timeline ?? initialTimeline;
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
@@ -204,7 +209,7 @@ export default async function Home() {
                 <Image
                   className="patron-photo"
                   src={patrono.foto}
-                  alt={`Foto do ${patrono.nome}`}
+                  alt={patron.alt}
                   width={200}
                   height={200}
                 />
@@ -216,21 +221,24 @@ export default async function Home() {
               <div>
                 <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
                 <h3>{patrono.nome}</h3>
-                <p>{patrono.texto}</p>
+                <p>{patron.biography}</p>
+                {patron.caption && patrono.foto && <p>{patron.caption}</p>}
               </div>
             </aside>
           </div>
-          <ol className="timeline">
-            {linhaDoTempo.map((item) => (
-              <li key={item.marco}>
-                <span className="timeline-mark">{item.marco}</span>
-                <div>
-                  <h3>{item.titulo}</h3>
-                  <p>{item.texto}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          {timeline.length > 0 && (
+            <ol className="timeline">
+              {timeline.map((item, index) => (
+                <li key={index}>
+                  <span className="timeline-mark">{item.date}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
 
         <section id="cursos" className="band">

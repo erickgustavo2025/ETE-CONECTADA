@@ -61,4 +61,34 @@ for (const [input, field] of rejected)
     (error) => error instanceof SiteContentError && error.field === field,
     JSON.stringify(input)?.slice(0, 80),
   );
-console.log('OK: contrato do conteúdo do site valida nome e história.');
+const patron = {
+  biography: 'Biografia fictícia.',
+  alt: 'Retrato fictício',
+  caption: '',
+};
+const timeline = [
+  { date: 'Hoje', title: 'Segundo marco', description: 'Descrição fictícia.' },
+  {
+    date: '29/11/2026',
+    title: 'Primeiro marco',
+    description: 'Descrição fictícia.',
+  },
+];
+assert.deepEqual(parseSiteContent({ ...valid, patron, timeline }), {
+  ...valid,
+  patron,
+  timeline,
+});
+assert.deepEqual(parseSiteContent({ ...valid, timeline: [] }).timeline, []);
+assert.throws(
+  () => parseSiteContent({ ...valid, patron: { ...patron, alt: '' } }),
+  SiteContentError,
+);
+assert.throws(
+  () =>
+    parseSiteContent({ ...valid, timeline: [{ ...timeline[0], date: '' }] }),
+  SiteContentError,
+);
+console.log(
+  'OK: contrato do conteúdo do site valida história, patrono e ordem dos marcos.',
+);

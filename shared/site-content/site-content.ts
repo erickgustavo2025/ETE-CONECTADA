@@ -1,21 +1,34 @@
 // Contrato do conteúdo editável do site (EC-139). O portal guarda e publica;
 // o site só lê a versão publicada. Começa pelo nome e pela história.
+export type PatronContent = { biography: string; alt: string; caption: string };
+export type TimelineEntry = {
+  date: string;
+  title: string;
+  description: string;
+};
+
 export type SiteContent = {
   schemaVersion: 1;
   schoolName: string;
   history: string[];
+  patron?: PatronContent;
+  timeline?: TimelineEntry[];
 };
 
 export const siteContentLimits = {
   schoolName: { min: 3, max: 120 },
   paragraph: { min: 1, max: 1200 },
   paragraphs: { min: 1, max: 8 },
+  timelineEntries: 12,
+  patron: { biography: 1200, alt: 200, caption: 300 },
+  timeline: { date: 40, title: 120, description: 600 },
 } as const;
 
 export class SiteContentError extends Error {
   constructor(
     message: string,
-    readonly field: 'schoolName' | 'history' | 'content',
+    readonly field:
+      'schoolName' | 'history' | 'patron' | 'timeline' | 'content',
   ) {
     super(message);
   }
@@ -34,7 +47,16 @@ export function parseSiteContent(value: unknown): SiteContent {
   const input = value as Record<string, unknown>;
   const keys = Object.keys(input);
   if (
-    keys.some((k) => !['schemaVersion', 'schoolName', 'history'].includes(k)) ||
+    keys.some(
+      (k) =>
+        ![
+          'schemaVersion',
+          'schoolName',
+          'history',
+          'patron',
+          'timeline',
+        ].includes(k),
+    ) ||
     input.schemaVersion !== 1
   )
     throw new SiteContentError('Confira os campos enviados.', 'content');
@@ -62,7 +84,64 @@ export function parseSiteContent(value: unknown): SiteContent {
         'history',
       );
   });
-  return { schemaVersion: 1, schoolName, history: history as string[] };
+  const result: SiteContent = {
+    schemaVersion: 1,
+    schoolName,
+    history: history as string[],
+  };
+  if (input.patron !== undefined) {
+    const { biography, alt, caption } = section(
+      input.patron,
+      siteContentLimits.patron,
+      'patron',
+    );
+    result.patron = { biography, alt, caption };
+  }
+  if (input.timeline !== undefined) {
+    if (
+      !Array.isArray(input.timeline) ||
+      input.timeline.length > siteContentLimits.timelineEntries
+    )
+      throw new SiteContentError('Confira a quantidade de marcos.', 'timeline');
+    result.timeline = input.timeline.map((entry, index) => {
+      const { date, title, description } = section(
+        entry,
+        siteContentLimits.timeline,
+        'timeline',
+        index,
+      );
+      return { date, title, description };
+    });
+  }
+  return result;
+}
+
+function section<K extends string>(
+  value: unknown,
+  limits: Record<K, number>,
+  field: 'patron' | 'timeline',
+  index?: number,
+): Record<K, string> {
+  const label =
+    index === undefined ? 'os dados do patrono' : `o marco ${index + 1}`;
+  const error = new SiteContentError(`Confira ${label}.`, field);
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw error;
+  const input = value as Record<string, unknown>;
+  const keys = Object.keys(limits) as K[];
+  if (Object.keys(input).length !== keys.length) throw error;
+  const normalized = {} as Record<K, string>;
+  for (const key of keys) {
+    const item = text(input[key]);
+    if (
+      item === null ||
+      (!item && key !== 'caption') ||
+      item.length > limits[key]
+    )
+      throw error;
+    normalized[key] = item;
+  }
+  return normalized;
 }
 
 // Versão inicial: o texto que o site já publica em apps/site/content/escola.ts.
@@ -75,4 +154,38 @@ export const initialSiteContent: SiteContent = {
     'O primeiro ano letivo começou com cerca de 180 estudantes do 1º ano do Ensino Médio Integrado, nos cursos de Administração e Informática. De lá para cá, a escola cresceu: hoje oferece Administração e Desenvolvimento de Sistemas no Integrado e, à noite, Administração, Desenvolvimento de Sistemas e Enfermagem no Subsequente.',
     'Com 12 salas de aula, laboratórios, biblioteca, auditório e quadra poliesportiva, a escola une formação geral e profissional, com projetos que levam o que se aprende em sala para a comunidade.',
   ],
+};
+
+export const initialTimeline: TimelineEntry[] = [
+  {
+    date: '1959',
+    title: 'O patrono',
+    description:
+      'O advogado José David Gil Rodrigues funda no Recife o escritório que leva seu nome.',
+  },
+  {
+    date: '2016',
+    title: 'Inauguração',
+    description:
+      'Em 29 de fevereiro, a escola abre as portas com cerca de 180 estudantes do 1º ano do Integrado, em Administração e Informática.',
+  },
+  {
+    date: '2024',
+    title: 'Escola para a comunidade',
+    description:
+      'No projeto "Declare certo", estudantes de ADM e DS ajudam mais de 70 pessoas a declarar o Imposto de Renda.',
+  },
+  {
+    date: 'Hoje',
+    title: 'Cinco cursos, dois turnos',
+    description:
+      'Integrado em ADM e DS e, à noite, Subsequente em ADM, DS e Enfermagem, com 12 salas e até 540 alunos por turno.',
+  },
+];
+
+export const initialPatron: PatronContent = {
+  biography:
+    'A escola leva o nome do advogado pernambucano José David Gil Rodrigues, nascido em 14 de fevereiro de 1928. Em 1959, fundou no Recife o escritório de advocacia que leva seu nome e segue em atividade até hoje. Faleceu em 1997, em Fernando de Noronha.',
+  alt: 'Foto do Advogado José David Gil Rodrigues',
+  caption: '',
 };

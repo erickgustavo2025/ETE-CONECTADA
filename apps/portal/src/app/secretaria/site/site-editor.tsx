@@ -3,9 +3,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
+  initialPatron,
+  initialTimeline,
   parseSiteContent,
   siteContentLimits,
   type SiteContent,
+  type TimelineEntry,
 } from '../../../../../../shared/site-content/site-content';
 import styles from './site-editor.module.css';
 
@@ -80,9 +83,18 @@ export default function SiteEditor() {
   const dirty =
     content &&
     state &&
-    (content.schoolName !== state.draft.content.schoolName ||
-      JSON.stringify(content.history) !==
-        JSON.stringify(state.draft.content.history));
+    JSON.stringify(content) !== JSON.stringify(state.draft.content);
+  const patron = content?.patron ?? initialPatron;
+  const timeline = content?.timeline ?? initialTimeline;
+  const editingDisabled = busy || conflict;
+
+  function moveEntry(index: number, offset: number) {
+    if (!content) return;
+    const entries = [...timeline];
+    const target = index + offset;
+    [entries[index], entries[target]] = [entries[target], entries[index]];
+    setContent({ ...content, timeline: entries });
+  }
 
   async function run(input: Operation, message: string) {
     setBusy(true);
@@ -138,7 +150,8 @@ export default function SiteEditor() {
       <header>
         <h1 id="site-editor-title">Personalização do site</h1>
         <p>
-          Edite o nome e a história da escola. Use a prévia antes de publicar.
+          Edite a história, o patrono e a linha do tempo. Use a prévia antes de
+          publicar.
         </p>
       </header>
       {error && (
@@ -246,10 +259,152 @@ export default function SiteEditor() {
                 >
                   Adicionar parágrafo
                 </button>
+              </div>
+              <h2>Patrono</h2>
+              <label htmlFor="patron-biography">Biografia</label>
+              <textarea
+                id="patron-biography"
+                value={patron.biography}
+                required
+                rows={4}
+                maxLength={siteContentLimits.patron.biography}
+                disabled={editingDisabled}
+                onChange={(event) =>
+                  setContent({
+                    ...content,
+                    patron: { ...patron, biography: event.target.value },
+                  })
+                }
+              />
+              {(
+                [
+                  ['alt', 'Texto alternativo do retrato'],
+                  ['caption', 'Legenda do retrato'],
+                ] as const
+              ).map(([field, label]) => (
+                <label key={field}>
+                  {label}
+                  <input
+                    value={patron[field]}
+                    required={field === 'alt'}
+                    maxLength={siteContentLimits.patron[field]}
+                    disabled={editingDisabled}
+                    onChange={(event) =>
+                      setContent({
+                        ...content,
+                        patron: { ...patron, [field]: event.target.value },
+                      })
+                    }
+                  />
+                </label>
+              ))}
+              <h2>Linha do tempo</h2>
+              {timeline.map((entry, index) => (
+                <fieldset key={index} className={styles.paragraph}>
+                  <legend>Marco {index + 1}</legend>
+                  {(
+                    [
+                      ['date', 'Data ou período'],
+                      ['title', 'Título'],
+                      ['description', 'Texto'],
+                    ] satisfies [keyof TimelineEntry, string][]
+                  ).map(([field, label]) => {
+                    const props = {
+                      value: entry[field],
+                      required: true,
+                      maxLength: siteContentLimits.timeline[field],
+                      disabled: editingDisabled,
+                      onChange: (
+                        event: React.ChangeEvent<
+                          HTMLInputElement | HTMLTextAreaElement
+                        >,
+                      ) => {
+                        const value = event.target.value;
+                        setContent({
+                          ...content,
+                          timeline: timeline.map((item, position) =>
+                            position === index
+                              ? { ...item, [field]: value }
+                              : item,
+                          ),
+                        });
+                      },
+                    };
+                    return (
+                      <label key={field}>
+                        {label}
+                        {field === 'description' ? (
+                          <textarea {...props} rows={3} />
+                        ) : (
+                          <input {...props} />
+                        )}
+                      </label>
+                    );
+                  })}
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Subir marco ${index + 1}`}
+                      disabled={editingDisabled || index === 0}
+                      onClick={() => moveEntry(index, -1)}
+                    >
+                      Subir
+                    </button>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Descer marco ${index + 1}`}
+                      disabled={
+                        editingDisabled || index === timeline.length - 1
+                      }
+                      onClick={() => moveEntry(index, 1)}
+                    >
+                      Descer
+                    </button>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Remover marco ${index + 1}`}
+                      disabled={editingDisabled}
+                      onClick={() =>
+                        setContent({
+                          ...content,
+                          timeline: timeline.filter(
+                            (_, position) => position !== index,
+                          ),
+                        })
+                      }
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </fieldset>
+              ))}
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  disabled={
+                    editingDisabled ||
+                    timeline.length >= siteContentLimits.timelineEntries
+                  }
+                  onClick={() =>
+                    setContent({
+                      ...content,
+                      timeline: [
+                        ...timeline,
+                        { date: '', title: '', description: '' },
+                      ],
+                    })
+                  }
+                >
+                  Adicionar marco
+                </button>
                 <button
                   className="ete-button ete-button--primary"
                   disabled={
-                    busy || conflict || (!dirty && state.draft.revision > 0)
+                    editingDisabled || (!dirty && state.draft.revision > 0)
                   }
                 >
                   Salvar rascunho
@@ -269,6 +424,24 @@ export default function SiteEditor() {
                 .map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
+              <h3>Patrono</h3>
+              <p>{patron.biography}</p>
+              {patron.caption && <p>{patron.caption}</p>}
+              {timeline.length > 0 && (
+                <>
+                  <h3>Linha do tempo</h3>
+                  <ol>
+                    {timeline.map((entry, index) => (
+                      <li key={index}>
+                        <strong>
+                          {entry.date} · {entry.title}
+                        </strong>
+                        <p>{entry.description}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
               <p className={styles.version}>
                 {state.published
                   ? `Versão ${state.published.number} no site`

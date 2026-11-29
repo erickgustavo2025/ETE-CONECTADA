@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTestEnvironment } from '../../scripts/test-environment';
 import { hashPassword } from '../../src/lib/password';
 
@@ -12,6 +12,11 @@ async function login(page: Page, base: string, email: string) {
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar no portal' }).click();
   await expect(page).toHaveURL(base + '/');
+}
+
+async function confirmWithKeyboard(page: Page, button: Locator) {
+  const accept = page.waitForEvent('dialog').then((dialog) => dialog.accept());
+  await Promise.all([accept, button.press('Enter')]);
 }
 
 test('a secretaria salva, publica e restaura conteúdo em tela pequena', async ({
@@ -86,12 +91,28 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(page.getByLabel('Parágrafo 4')).toBeVisible();
     await page.getByRole('button', { name: 'Remover parágrafo 4' }).click();
     await expect(page.getByLabel('Parágrafo 4')).toHaveCount(0);
+    await page.getByLabel('Biografia').fill('Biografia fictícia.');
+    await page
+      .getByLabel('Texto alternativo do retrato')
+      .fill('Retrato fictício');
+    await page.getByLabel('Legenda do retrato').fill('Legenda fictícia');
+    await page.getByRole('button', { name: 'Adicionar marco' }).click();
+    const entry = page.getByRole('group', { name: 'Marco 5' });
+    await entry.getByLabel('Data ou período').fill('29/11/2026');
+    await entry.getByLabel('Título').fill('Marco fictício');
+    await entry.getByLabel('Texto', { exact: true }).fill('Texto de teste.');
+    await page.getByRole('button', { name: 'Subir marco 5' }).click();
+    await expect(preview.getByRole('listitem').nth(3)).toContainText(
+      'Marco fictício',
+    );
+    await expect(preview.getByRole('listitem').nth(4)).toContainText(
+      'Cinco cursos',
+    );
     await expect(preview.getByText('Escola fictícia versão um')).toBeVisible();
     await save.click();
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     expect((await publicContent()).status()).toBe(204);
-    page.once('dialog', (dialog) => dialog.accept());
-    await publish.click();
+    await confirmWithKeyboard(page, publish);
     await expect(page.getByRole('status')).toHaveText(
       'Conteúdo publicado no site.',
     );
@@ -100,21 +121,36 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     );
 
     await name.fill('Escola fictícia versão dois');
+    await page.getByRole('button', { name: 'Remover marco 4' }).click();
     await save.click();
     await expect(publish).toBeEnabled();
-    page.once('dialog', (dialog) => dialog.accept());
-    await publish.click();
+    await confirmWithKeyboard(page, publish);
     await expect(preview.getByText('Versão 2 no site')).toBeVisible();
-    page.once('dialog', (dialog) => dialog.accept());
-    await page
-      .getByRole('button', { name: 'Restaurar versão 1', exact: true })
-      .click();
+    await confirmWithKeyboard(
+      page,
+      page.getByRole('button', { name: 'Restaurar versão 1', exact: true }),
+    );
     await expect(page.getByRole('status')).toHaveText(
       'Versão restaurada e publicada.',
     );
     expect(await (await publicContent()).json()).toMatchObject({
       version: 3,
       content: { schoolName: 'Escola fictícia versão um' },
+    });
+
+    expect((await (await publicContent()).json()).content).toMatchObject({
+      patron: {
+        biography: 'Biografia fictícia.',
+        alt: 'Retrato fictício',
+        caption: 'Legenda fictícia',
+      },
+      timeline: expect.arrayContaining([
+        {
+          date: '29/11/2026',
+          title: 'Marco fictício',
+          description: 'Texto de teste.',
+        },
+      ]),
     });
 
     const api = base + '/api/secretaria/site';
@@ -140,8 +176,10 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
         .getByRole('alert'),
     ).toContainText('Outra pessoa alterou');
     await expect(name).toHaveValue('Edição local ainda não salva');
-    page.once('dialog', (dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Recarregar conteúdo' }).click();
+    await confirmWithKeyboard(
+      page,
+      page.getByRole('button', { name: 'Recarregar conteúdo' }),
+    );
     await expect(name).toHaveValue('Escola fictícia atualizada');
   } finally {
     await studentContext.close();

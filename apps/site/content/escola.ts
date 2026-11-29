@@ -43,39 +43,10 @@ export const historia = [
   'Com 12 salas de aula, laboratórios, biblioteca, auditório e quadra poliesportiva, a escola une formação geral e profissional, com projetos que levam o que se aprende em sala para a comunidade.',
 ];
 
-export const linhaDoTempo = [
-  {
-    marco: '1959',
-    titulo: 'O patrono',
-    texto:
-      'O advogado José David Gil Rodrigues funda no Recife o escritório que leva seu nome.',
-  },
-  {
-    marco: '2016',
-    titulo: 'Inauguração',
-    texto:
-      'Em 29 de fevereiro, a escola abre as portas com cerca de 180 estudantes do 1º ano do Integrado, em Administração e Informática.',
-  },
-  {
-    marco: '2024',
-    titulo: 'Escola para a comunidade',
-    texto:
-      'No projeto "Declare certo", estudantes de ADM e DS ajudam mais de 70 pessoas a declarar o Imposto de Renda.',
-  },
-  {
-    marco: 'Hoje',
-    titulo: 'Cinco cursos, dois turnos',
-    texto:
-      'Integrado em ADM e DS e, à noite, Subsequente em ADM, DS e Enfermagem, com 12 salas e até 540 alunos por turno.',
-  },
-];
-
 export const patrono = {
   nome: 'Advogado José David Gil Rodrigues',
   // Retrato da árvore do FamilySearch (ver docs/site/fontes.md). Trocar por foto cedida pela escola ou família.
   foto: '/images/patrono.jpg' as string | undefined,
-  texto:
-    'A escola leva o nome do advogado pernambucano José David Gil Rodrigues, nascido em 14 de fevereiro de 1928. Em 1959, fundou no Recife o escritório de advocacia que leva seu nome e segue em atividade até hoje. Faleceu em 1997, em Fernando de Noronha.',
 };
 
 export type Curso = {
