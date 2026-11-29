@@ -276,42 +276,108 @@ function PendingPanel() {
       });
     return () => controller.abort();
   }, []);
-  const items = pending
-    ? pendingItems.filter((item) => pending[item.key] > 0)
-    : [];
+  const total = pending
+    ? pending.unconfirmed + pending.loginBlocked + pending.issuanceBlocked
+    : 0;
   return (
     <section className={styles.pending} aria-labelledby="pending-title">
-      <h2 id="pending-title">O que precisa de atenção</h2>
-      {failed ? (
-        <p>Não foi possível consultar as pendências agora.</p>
-      ) : !pending ? (
-        <p role="status">Consultando pendências…</p>
-      ) : !items.length ? (
-        <p>Nada pendente agora. Matrículas conferidas e nenhum bloqueio.</p>
-      ) : (
-        <ul className={styles.pendingList}>
-          {items.map((item) => (
-            <li key={item.key}>
-              <button
-                type="button"
-                className={styles.pendingItem}
-                data-tone={item.key === 'unconfirmed' ? 'warn' : 'blocked'}
-                onClick={() => {
-                  handOffStatus(item.status);
-                  router.push('/secretaria/alunos');
-                }}
-              >
-                <strong>{pending[item.key]}</strong>
-                <span>
-                  {pending[item.key] === 1 ? item.one : item.many}
-                  <small>{item.detail}</small>
+      <div className={styles.pendingHead}>
+        <div>
+          <span className={styles.pendingEyebrow}>PAINEL DO DIA</span>
+          <h2 id="pending-title">O que precisa de atenção</h2>
+        </div>
+        <p className={styles.pendingSummary} role="status">
+          {failed
+            ? 'Não foi possível consultar agora.'
+            : !pending
+              ? 'Consultando…'
+              : total
+                ? `${total} ${total === 1 ? 'caso' : 'casos'} para olhar`
+                : 'Tudo em dia'}
+        </p>
+      </div>
+      <ul className={styles.pendingList}>
+        {pendingItems.map((item) => {
+          const value = pending?.[item.key] ?? null;
+          const clear = value === 0;
+          const content = (
+            <>
+              <span className={styles.pendingIcon} aria-hidden="true">
+                <PendingIcon name={item.key} />
+              </span>
+              <span className={styles.pendingNumber}>
+                {value === null ? '–' : value}
+              </span>
+              <span className={styles.pendingLabel}>
+                {value === 1 ? item.one : item.many}
+              </span>
+              <small>{clear ? 'Nada pendente aqui.' : item.detail}</small>
+              {!clear && value !== null && (
+                <span className={styles.pendingGo} aria-hidden="true">
+                  Ver alunos →
                 </span>
-              </button>
+              )}
+            </>
+          );
+          return (
+            <li key={item.key}>
+              {value && value > 0 ? (
+                <button
+                  type="button"
+                  className={styles.pendingItem}
+                  data-tone={item.key === 'unconfirmed' ? 'warn' : 'blocked'}
+                  onClick={() => {
+                    handOffStatus(item.status);
+                    router.push('/secretaria/alunos');
+                  }}
+                >
+                  {content}
+                </button>
+              ) : (
+                <div
+                  className={styles.pendingItem}
+                  data-tone={value === null ? 'loading' : 'clear'}
+                >
+                  {content}
+                </div>
+              )}
             </li>
-          ))}
-        </ul>
-      )}
+          );
+        })}
+      </ul>
     </section>
+  );
+}
+
+function PendingIcon({ name }: { name: keyof Pending }) {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      {name === 'unconfirmed' ? (
+        <>
+          <path d="M9 4h6v3H9zM7 5.5H5.5V21h13V5.5H17" />
+          <path d="m9 14 2 2 4-4" />
+        </>
+      ) : name === 'loginBlocked' ? (
+        <>
+          <rect x="5" y="10.5" width="14" height="10" rx="2.5" />
+          <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 14.5v2.5" />
+        </>
+      ) : (
+        <>
+          <path d="M6 3.5h8l4 4V21H6z" />
+          <path d="M14 3.5V8h4M9.5 12.5l5 5M14.5 12.5l-5 5" />
+        </>
+      )}
+    </svg>
   );
 }
 
