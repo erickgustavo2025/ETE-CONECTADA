@@ -8,7 +8,16 @@
 !apps/site/tsconfig.json
 !apps/site/proxy.ts
 !apps/site/app/**
+!apps/site/components/**
+!apps/site/content/**
+!apps/site/lib/**
 !apps/site/public/icons/login.png
+!apps/site/public/images/cursos/adm.svg
+!apps/site/public/images/cursos/ds.svg
+!apps/site/public/images/patrono.jpg
+!apps/site/public/video/drone-480.mp4
+!apps/site/public/video/drone-720.mp4
+!apps/site/public/video/drone-poster.jpg
 !apps/site/public/images/bandeira.png
 !apps/site/public/images/ete-conectada-light.svg
 !apps/site/public/images/ete-jose-david-gil-rodrigues-logo.png
