@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { SchoolClassSummary } from '@/lib/student-administration-types';
 import styles from './document-registry.module.css';
 
-type Preview = { pending: number; students: string[] };
+type Preview = { pending: number; students: string[]; revision: string };
 type Result = {
   confirmed: number;
   skipped: { name: string; reason: string }[];
@@ -105,7 +105,7 @@ export default function ClassConfirmation({
           ...key,
           reason,
           confirmed: true,
-          expected: preview.pending,
+          revision: preview.revision,
         }),
       );
     } catch (e) {
