@@ -99,3 +99,21 @@ Outras fontes úteis: matéria da SEE-PE sobre o projeto "Declare certo" (https:
 - **Administração:** refeito em SVG a partir da imagem enviada pela equipe (símbolo da profissão).
 - **Desenvolvimento de Sistemas:** vetorizado da imagem enviada pela equipe (xícara do Java).
 - **Enfermagem:** desenho próprio em SVG seguindo a Resolução COFEN nº 218/1999, que define o símbolo do técnico e auxiliar de enfermagem como lâmpada a óleo e seringa, e a cor verde. Fonte: https://www.cofen.gov.br/resoluo-cofen-2181999/. ❓ Se a escola ou o COREN-PE tiver um modelo oficial, trocar `apps/site/public/images/cursos/enfermagem.svg`.
+
+## Dimensões da estrutura (medidas aéreas, 29/11/2026)
+
+Não encontramos a planta oficial da escola em fontes públicas. As medidas abaixo vêm do contorno dos prédios no OpenStreetMap (https://www.openstreetmap.org/way/428080501), conferido sobre imagem de satélite (Esri World Imagery, 0,2956 m por pixel). Erro estimado de 1 a 2 m. São referências, não cotas de projeto.
+
+| Elemento                                          | Medida                                       | Fonte                                                   |
+| ------------------------------------------------- | -------------------------------------------- | ------------------------------------------------------- |
+| Terreno (contorno do campus)                      | cerca de 165 × 87 m, 13.900 m²               | OSM, way 428080501                                      |
+| Bloco principal (salas), em "U" com pátio interno | 68 × 63 m por fora, 2.275 m² de área ocupada | OSM, relation 8398048                                   |
+| **Quadra coberta (telhado em arco)**              | **cerca de 43 × 25–26 m, 1.100 a 1.120 m²**  | OSM, way 599959323, e medição na imagem (42,7 × 25,4 m) |
+| Teatro de arena                                   | 23,4 × 21,5 m, 501 m²                        | OSM, way 599959324                                      |
+| Refeitório                                        | 24,0 × 21,4 m, 513 m²                        | OSM, way 599959325                                      |
+
+- O telhado mede 43 × 26 m por fora, então a quadra de jogo é menor. Pelo padrão de quadras de ETEs em Pernambuco no PLIPE do MEC (https://www.gov.br/mec/pt-br/novo-ensino-medio-descontinuado/pdfs/PLIPE.pdf), os tamanhos são G 32 × 24 m, P 33 × 19 m e PP 26 × 17 m. ❓ Não sabemos qual é o desta escola.
+- ❓ **Altura:** não medida. O OpenStreetMap marca o bloco principal com 1 pavimento, mas o vídeo de drone mostra o prédio com duas fileiras de janelas. Confirmar no local.
+- O contorno do mapa está levemente deslocado em relação à imagem de satélite, mas as dimensões batem.
+- Projeto padrão "ETE Pernambuco" (CEHAB/SEPE), que prevê 12 salas, auditório, biblioteca, teatro de arena, refeitório e quadra coberta: https://share.cehab.pe.gov.br/download.php?id=211636. ❓ Não foi lido: o servidor tem certificado inválido. Abrir pelo navegador e conferir se é o projeto desta escola.
+- Onde pedir a planta (as-built): Gerência Regional de Educação Recife Sul, Superintendência de Infraestrutura da SEE-PE ou CEHAB.
