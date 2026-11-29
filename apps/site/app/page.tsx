@@ -219,8 +219,8 @@ export default async function Home() {
                   className="patron-photo"
                   src={patrono.foto}
                   alt={`Foto do ${patrono.nome}`}
-                  width={335}
-                  height={335}
+                  width={200}
+                  height={200}
                 />
               ) : (
                 <span className="patron-mark" aria-hidden="true">

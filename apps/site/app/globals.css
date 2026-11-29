@@ -436,8 +436,7 @@ main {
   border-radius: 50%;
   border: 3px solid var(--yellow);
   object-fit: cover;
-  object-position: center 35%;
-  filter: saturate(0.85);
+  object-position: center 40%;
 }
 .patron-label {
   color: #99bfff;
