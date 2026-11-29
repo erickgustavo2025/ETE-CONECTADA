@@ -130,7 +130,11 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     expect(savedByAnotherTab.ok()).toBe(true);
     await name.fill('Edição local ainda não salva');
     await save.click();
-    await expect(page.getByRole('alert')).toContainText('Outra pessoa alterou');
+    await expect(
+      page
+        .getByRole('region', { name: 'Personalização do site' })
+        .getByRole('alert'),
+    ).toContainText('Outra pessoa alterou');
     await expect(name).toHaveValue('Edição local ainda não salva');
     page.once('dialog', (dialog) => dialog.accept());
     await page.getByRole('button', { name: 'Recarregar conteúdo' }).click();
