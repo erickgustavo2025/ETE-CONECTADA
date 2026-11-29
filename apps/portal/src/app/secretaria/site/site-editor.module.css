@@ -1,0 +1,117 @@
+.editor {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  display: grid;
+  gap: 1.5rem;
+  overflow-wrap: anywhere;
+}
+
+.editor h1,
+.editor h2,
+.editor p {
+  margin: 0;
+}
+
+.editor header,
+.editor section,
+.form,
+.paragraph {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.form,
+.preview {
+  border: 1px solid #cbd8ec;
+  border-radius: 12px;
+  padding: clamp(0.875rem, 3vw, 1.5rem);
+}
+
+.preview {
+  background-color: #f4f7fc;
+}
+
+.previewName {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.editor label,
+.version {
+  font-weight: 700;
+}
+
+.editor input,
+.editor textarea {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid #8197b8;
+  border-radius: 8px;
+  padding: 0.65rem;
+}
+
+.editor textarea {
+  resize: vertical;
+}
+
+.actions,
+.history li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.editor button {
+  min-height: 44px;
+  justify-self: start;
+}
+
+.editor button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.notice,
+.error {
+  border-left: 3px solid currentColor;
+  padding: 0.75rem;
+}
+
+.notice {
+  color: #125037;
+  background-color: #e8f5ee;
+}
+
+.error {
+  color: #89252d;
+  background-color: #fff1f0;
+}
+
+.history {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.history li {
+  justify-content: space-between;
+  border-top: 1px solid #cbd8ec;
+  padding-block: 0.75rem;
+}
+
+@media (max-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

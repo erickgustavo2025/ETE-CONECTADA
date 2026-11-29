@@ -1,0 +1,151 @@
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+import { openTestEnvironment } from '../../scripts/test-environment';
+import { hashPassword } from '../../src/lib/password';
+
+const path = '/secretaria/site';
+const password = 'EditorFicticio#2026';
+
+async function login(page: Page, base: string, email: string) {
+  await page.goto(base + '/login', { waitUntil: 'domcontentloaded' });
+  await page.getByLabel('CPF ou e-mail', { exact: true }).fill(email);
+  await page.getByLabel('Senha', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Entrar no portal' }).click();
+  await expect(page).toHaveURL(base + '/');
+}
+
+test('a secretaria salva, publica e restaura conteúdo em tela pequena', async ({
+  page,
+  browser,
+}) => {
+  const { db, base, close } = await openTestEnvironment({ http: true });
+  const studentContext = await browser.newContext();
+  try {
+    const secretaryEmail = `secretaria.${randomUUID()}@example.invalid`;
+    const studentEmail = `aluno.${randomUUID()}@example.invalid`;
+    const passwordHash = await hashPassword(password);
+    await db.account.create({
+      data: {
+        email: secretaryEmail,
+        staffName: 'Secretaria fictícia',
+        role: 'secretary',
+        status: 'active',
+        passwordHash,
+      },
+    });
+    await db.student.create({
+      data: {
+        fullName: 'Estudante fictício',
+        birthDate: new Date('2008-01-01'),
+        account: {
+          create: {
+            email: studentEmail,
+            role: 'student',
+            status: 'active',
+            passwordHash,
+          },
+        },
+      },
+    });
+    await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    await expect(page).toHaveURL(base + '/login');
+    const studentPage = await studentContext.newPage();
+    await login(studentPage, base, studentEmail);
+    expect(
+      (
+        await studentPage.goto(base + path, { waitUntil: 'domcontentloaded' })
+      )?.status(),
+    ).toBe(404);
+
+    await login(page, base, secretaryEmail);
+    await page
+      .getByRole('navigation', { name: 'Áreas da secretaria' })
+      .getByRole('link', { name: 'Site', exact: true })
+      .click();
+    await expect(page).toHaveURL(base + path);
+    await expect(
+      page.getByRole('heading', { name: 'Nome e história' }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 850 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+
+    const name = page.getByLabel('Nome da escola');
+    const preview = page.getByRole('region', { name: 'Prévia' });
+    const save = page.getByRole('button', { name: 'Salvar rascunho' });
+    const publish = page.getByRole('button', { name: 'Publicar no site' });
+    const publicContent = () =>
+      page.request.get(base + '/api/publico/conteudo');
+
+    await expect(publish).toBeDisabled();
+    await name.fill('Escola fictícia versão um');
+    await page.getByRole('button', { name: 'Adicionar parágrafo' }).click();
+    await expect(page.getByLabel('Parágrafo 4')).toBeVisible();
+    await page.getByRole('button', { name: 'Remover parágrafo 4' }).click();
+    await expect(page.getByLabel('Parágrafo 4')).toHaveCount(0);
+    await expect(preview.getByText('Escola fictícia versão um')).toBeVisible();
+    await save.click();
+    await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
+    expect((await publicContent()).status()).toBe(204);
+    page.once('dialog', (dialog) => dialog.accept());
+    await publish.click();
+    await expect(page.getByRole('status')).toHaveText(
+      'Conteúdo publicado no site.',
+    );
+    expect((await (await publicContent()).json()).content.schoolName).toBe(
+      'Escola fictícia versão um',
+    );
+
+    await name.fill('Escola fictícia versão dois');
+    await save.click();
+    await expect(publish).toBeEnabled();
+    page.once('dialog', (dialog) => dialog.accept());
+    await publish.click();
+    await expect(preview.getByText('Versão 2 no site')).toBeVisible();
+    page.once('dialog', (dialog) => dialog.accept());
+    await page
+      .getByRole('button', { name: 'Restaurar versão 1', exact: true })
+      .click();
+    await expect(page.getByRole('status')).toHaveText(
+      'Versão restaurada e publicada.',
+    );
+    expect(await (await publicContent()).json()).toMatchObject({
+      version: 3,
+      content: { schoolName: 'Escola fictícia versão um' },
+    });
+
+    const api = base + '/api/secretaria/site';
+    const read = await page.request.post(api, {
+      headers: { Origin: base },
+      data: { operation: 'read' },
+    });
+    const { draft } = await read.json();
+    const savedByAnotherTab = await page.request.post(api, {
+      headers: { Origin: base },
+      data: {
+        operation: 'save',
+        revision: draft.revision,
+        content: { ...draft.content, schoolName: 'Escola fictícia atualizada' },
+      },
+    });
+    expect(savedByAnotherTab.ok()).toBe(true);
+    await name.fill('Edição local ainda não salva');
+    await save.click();
+    await expect(
+      page
+        .getByRole('region', { name: 'Personalização do site' })
+        .getByRole('alert'),
+    ).toContainText('Outra pessoa alterou');
+    await expect(name).toHaveValue('Edição local ainda não salva');
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.getByRole('button', { name: 'Recarregar conteúdo' }).click();
+    await expect(name).toHaveValue('Escola fictícia atualizada');
+  } finally {
+    await studentContext.close();
+    await page.close();
+    await close();
+  }
+});
