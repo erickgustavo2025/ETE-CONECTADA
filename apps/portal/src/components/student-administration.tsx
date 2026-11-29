@@ -541,13 +541,15 @@ export default function StudentAdministration() {
               ? `Alunos de ${applied.className}${applied.periodLabel ? ` · ${applied.periodLabel}` : ''}`
               : 'Alunos encontrados'}
           </h2>
-          <p>
-            {results.total === 1
-              ? '1 aluno encontrado.'
-              : `${results.total} alunos encontrados.`}{' '}
-            Página {results.page} de{' '}
-            {Math.max(1, Math.ceil(results.total / results.pageSize))}.
-          </p>
+          {results.total > 0 && (
+            <p>
+              {results.total === 1
+                ? '1 aluno encontrado.'
+                : `${results.total} alunos encontrados.`}{' '}
+              Página {results.page} de{' '}
+              {Math.max(1, Math.ceil(results.total / results.pageSize))}.
+            </p>
+          )}
           {hasFinalStage &&
             applied?.mode &&
             applied.className &&

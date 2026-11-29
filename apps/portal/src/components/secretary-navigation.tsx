@@ -1,6 +1,6 @@
 'use client';
 import { usePathname } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './secretary-navigation.module.css';
 
 export type AreaIconName =
@@ -153,13 +153,27 @@ export function isCurrentArea(pathname: string | null, href: string) {
 // sempre sabe em qual está.
 export function SecretaryNav() {
   const pathname = usePathname();
+  const list = useRef<HTMLUListElement>(null);
+  // No celular a barra rola de lado: deixa a área atual à vista.
+  useEffect(() => {
+    const element = list.current;
+    const current = element?.querySelector<HTMLElement>(
+      '[aria-current="page"]',
+    );
+    if (!element || !current || element.scrollWidth <= element.clientWidth)
+      return;
+    element.scrollLeft = Math.max(
+      0,
+      (current.parentElement?.offsetLeft ?? 0) - 16,
+    );
+  }, [pathname]);
   const items = [
     { href: '/', label: 'Início', icon: 'home' as const },
     ...secretaryAreas,
   ];
   return (
     <nav className={styles.nav} aria-label="Áreas da secretaria">
-      <ul className={styles.navList}>
+      <ul className={styles.navList} ref={list}>
         {items.map((item) => {
           const current = isCurrentArea(pathname, item.href);
           return (
@@ -209,7 +223,7 @@ export function SecretaryHome({ name }: { name: string | null }) {
             minLength={2}
             maxLength={180}
             autoComplete="off"
-            placeholder="Nome ou matrícula, ex.: Maria ou 3711533"
+            placeholder="Ex.: Maria ou 3711533"
             aria-describedby="home-student-search-help"
           />
           <button type="submit" className="ete-button">
