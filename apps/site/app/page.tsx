@@ -1,7 +1,7 @@
 import Image from 'next/image';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
-import PernambucoArt from '../../../shared/brand/pernambuco-art';
 import CountUp from '../components/count-up';
+import HeroVideo from '../components/hero-video';
 import ModalityTabs from '../components/modality-tabs';
 import StructureCarousel from '../components/structure-carousel';
 import { SiteFooter, SiteHeader } from '../components/site-shell';
@@ -114,6 +114,8 @@ export default async function Home() {
       <SiteHeader portal={portal} />
       <main id="conteudo" tabIndex={-1}>
         <div className="hero-background">
+          <HeroVideo />
+          <div className="hero-shade" aria-hidden="true" />
           <section className="hero container" aria-labelledby="intro-title">
             <div className="hero-copy">
               <p className="school-label">
@@ -146,21 +148,18 @@ export default async function Home() {
                 )}
               </div>
             </div>
-            <div className="brand-stage">
-              <PernambucoArt className="stage-art" />
-              <div className="stage-school">
-                <Image
-                  src="/images/ete-jose-david-gil-rodrigues-logo.png"
-                  alt="Logo da escola"
-                  width={657}
-                  height={544}
-                />
-                <p>
-                  Da nossa ETE.
-                  <br />
-                  Para a nossa comunidade.
-                </p>
-              </div>
+            <div className="stage-school">
+              <Image
+                src="/images/ete-jose-david-gil-rodrigues-logo.png"
+                alt="Logo da escola"
+                width={657}
+                height={544}
+              />
+              <p>
+                Da nossa ETE.
+                <br />
+                Para a nossa comunidade.
+              </p>
             </div>
           </section>
         </div>

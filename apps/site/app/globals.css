@@ -131,16 +131,62 @@ main {
   flex: 1;
 }
 .hero-background {
+  position: relative;
+  isolation: isolate;
   background: var(--navy);
   color: var(--white);
   overflow: hidden;
 }
-.hero {
+.hero-video {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Azul por cima do vídeo para manter o texto legível. */
+.hero-shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, #0a203ff0 0%, #0a203fc7 42%, #0a203f4d 100%),
+    linear-gradient(0deg, #0a203fb3 0%, transparent 35%);
+}
+.hero-video-toggle {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 2;
   display: grid;
-  grid-template-columns: 1.08fr 1fr;
-  gap: 64px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #ffffff3d;
+  border-radius: 50%;
+  background: #0a203f8c;
+  color: var(--white);
+  backdrop-filter: blur(6px);
+}
+.hero-video-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+.hero-video-toggle:hover {
+  background: #0a203fcc;
+}
+.hero-video-toggle:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 3px;
+}
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr;
   align-items: center;
-  min-height: 610px;
+  min-height: 640px;
   padding-block: 65px 82px;
 }
 .school-label {
@@ -209,27 +255,18 @@ main {
 .text-link span {
   margin-left: 12px;
 }
-.brand-stage {
-  position: relative;
-  isolation: isolate;
-  color: var(--white);
-}
-.stage-art {
-  width: 100%;
-  height: auto;
-  display: block;
-}
 .stage-school {
   position: absolute;
   right: 0;
-  bottom: 5px;
+  bottom: 48px;
   display: flex;
   align-items: center;
   gap: 16px;
   padding: 17px 20px;
-  border: 1px solid #ffffff24;
+  border: 1px solid #ffffff2e;
   border-radius: 16px;
-  background: var(--navy-deep);
+  background: #0a203fa6;
+  backdrop-filter: blur(8px);
 }
 .stage-school img {
   width: 54px;
@@ -960,9 +997,6 @@ main {
   .hero h1 {
     font-size: 52px;
   }
-  .stage-school {
-    right: -5px;
-  }
   .nav-links {
     display: none;
   }
@@ -1040,14 +1074,23 @@ main {
   .text-link {
     font-size: 15px;
   }
-  .brand-stage {
-    width: min(380px, 100%);
-    margin: 0 auto;
-  }
   .stage-school {
-    right: 0;
-    bottom: 0;
-    padding: 12px 16px;
+    display: none;
+  }
+  .hero {
+    min-height: 560px;
+  }
+  .hero-shade {
+    background: linear-gradient(
+      0deg,
+      #0a203ff2 0%,
+      #0a203fbf 55%,
+      #0a203f80 100%
+    );
+  }
+  .hero-video-toggle {
+    right: 16px;
+    bottom: 16px;
   }
   .numbers-grid {
     display: grid;

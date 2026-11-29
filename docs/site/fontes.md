@@ -87,3 +87,9 @@ Outras fontes úteis: matéria da SEE-PE sobre o projeto "Declare certo" (https:
 - **Seminário de Práticas Profissionais:** ❓ colocado na aba Subsequente pelo endereço "2026.1" no Even3 (https://www.even3.com.br/v-seminario-de-praticas-profissionais-20261-732074/). Confirmar a modalidade.
 - **Equipamentos:** ❓ 46 notebooks nos carrinhos, Espaço Cria com cortadora a laser, impressoras 3D, 12 computadores e sala climatizada vieram da descrição da equipe. Conferir os números e fotografar cada espaço.
 - **"O que você aprende" e "Onde atuar":** textos gerais baseados no perfil de cada curso no Catálogo Nacional de Cursos Técnicos do MEC (https://cnct.mec.gov.br/) e, no DS Subsequente, na ementa de 2023. Trocar pela ementa atual quando a coordenação enviar.
+
+## Vídeo do topo
+
+- Origem: vídeo de drone da escola enviado pela equipe (arquivo "ETE Advogado José David Gil Rodrigues 720P", 9 min, 1280×720). ❓ Confirmar o autor e a autorização de uso no site.
+- Edição: loop de 20 s, acelerado 2,5×, com fusão de 1 s entre os trechos 0:04–0:17 (fachada com a logo), 0:40–0:55 (prédio principal), 2:38–2:53 (pátio) e 7:40–7:55 (parede azul). O trecho da BR-101 com caminhões ficou de fora. Sem áudio.
+- Arquivos: `apps/site/public/video/drone-720.mp4` (4,1 MB), `drone-480.mp4` (1,8 MB, celular) e `drone-poster.jpg` (capa).
