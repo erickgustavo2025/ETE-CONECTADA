@@ -1,3 +1,4 @@
+import { validitySelect, documentStanding } from './document-validity';
 import { RequestError } from './request-error';
 export { RequestError } from './request-error';
 import { lockStudentAccess, requireIssuanceAccess } from './student-access';
@@ -52,6 +53,7 @@ export const requestSummarySelect = {
   enrollment: { select: { className: true } },
   document: {
     select: {
+      ...validitySelect,
       id: true,
       status: true,
       terminalActions: { select: { action: true } },
@@ -75,8 +77,7 @@ export function requestSummary(
       ? {
           document: {
             id: row.document.id,
-            state:
-              row.document.terminalActions[0]?.action ?? row.document.status,
+            ...documentStanding(row.document),
           },
         }
       : {}),

@@ -1,7 +1,10 @@
-export type DocumentState = 'DRAFT' | 'ISSUED' | 'CANCELLED' | 'SUPERSEDED';
+import type { Expiration } from './declaration-expiration';
+export type DocumentState =
+  'DRAFT' | 'ISSUED' | 'EXPIRED' | 'CANCELLED' | 'SUPERSEDED';
 export const documentStateLabels: Record<DocumentState, string> = {
   DRAFT: 'Não emitida',
   ISSUED: 'Emitida',
+  EXPIRED: 'Vencida',
   CANCELLED: 'Cancelada',
   SUPERSEDED: 'Substituída',
 };
@@ -9,6 +12,7 @@ export type DocumentListItem = {
   id: string;
   createdAt: string;
   state: DocumentState;
+  expiry?: Expiration;
   className: string;
   mode: string;
   period: string;

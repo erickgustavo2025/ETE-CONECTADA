@@ -181,6 +181,47 @@ function progressionPatch(
   };
 }
 
+export function plannedAcademicChange(row: AcademicRow, now: Date) {
+  if (!row.validFrom || !row.validUntil || !row.periodLabel) return null;
+  if (!['ADM', 'DS', 'ENF'].includes(row.courseLabel)) return null;
+  const source = {
+    mode: row.mode,
+    courseLabel: row.courseLabel as 'ADM' | 'DS' | 'ENF',
+    stage: (row.mode === 'INTEGRADO' ? row.grade : row.moduleNumber) ?? 0,
+    periodLabel: row.periodLabel,
+    status: row.status,
+    reviewedAt: row.reviewedAt,
+    repetitionPending: row.repetitionPending,
+    progressionHeld: row.progressionHeld,
+  };
+  if (day(row.validFrom)! > calendarDay(now)) return null;
+  let decision;
+  try {
+    decision = automaticPromotionDecision(source, now);
+  } catch (error) {
+    if (!(error instanceof SchoolPromotionError)) throw error;
+    return { kind: 'review' as const };
+  }
+  if (decision.kind === 'blocked' || decision.kind === 'final-stage')
+    return null;
+  const next = decision.next,
+    periodEnd = `${row.periodLabel.slice(0, 4)}-${row.mode === 'SUBSEQUENTE' && row.periodLabel.endsWith('.1') ? '07-31' : '12-31'}`,
+    until = dayBeforePromotion(next.effectiveOn);
+  // Uma vigência excepcional conferida não é substituída pela regra padrão.
+  if (![periodEnd, until].includes(day(row.validUntil)!)) return null;
+  let patch;
+  try {
+    patch = progressionPatch(row, next);
+  } catch (error) {
+    if (!(error instanceof CalendarError)) throw error;
+    return { kind: 'review' as const };
+  }
+  if (!patch) {
+    return { kind: 'review' as const };
+  }
+  return { kind: decision.kind, next, periodEnd, until, patch };
+}
+
 // Executado somente sob a trava acadêmica comum às importações e à emissão.
 // Uma visita pode aplicar operações vencidas; effectiveOn conserva a data escolar.
 export async function applyStudentAcademicProgression(
@@ -204,46 +245,14 @@ export async function applyStudentAcademicProgression(
   for (const initial of rows) {
     let row = initial;
     for (let attempt = 0; attempt < 4; attempt++) {
-      if (!row.validFrom || !row.validUntil || !row.periodLabel) break;
-      if (!['ADM', 'DS', 'ENF'].includes(row.courseLabel)) break;
-      const source = {
-        mode: row.mode,
-        courseLabel: row.courseLabel as 'ADM' | 'DS' | 'ENF',
-        stage: (row.mode === 'INTEGRADO' ? row.grade : row.moduleNumber) ?? 0,
-        periodLabel: row.periodLabel,
-        status: row.status,
-        reviewedAt: row.reviewedAt,
-        repetitionPending: row.repetitionPending,
-        progressionHeld: row.progressionHeld,
-      };
-      if (day(row.validFrom)! > calendarDay(now)) break;
-      let decision;
-      try {
-        decision = automaticPromotionDecision(source, now);
-      } catch (error) {
-        if (!(error instanceof SchoolPromotionError)) throw error;
+      const change = plannedAcademicChange(row, now);
+      if (!change) break;
+      if (change.kind === 'review') {
         result.needsReview.push(row.id);
         break;
       }
-      if (decision.kind === 'blocked' || decision.kind === 'final-stage') break;
-      const next = decision.next,
-        periodEnd = `${row.periodLabel.slice(0, 4)}-${row.mode === 'SUBSEQUENTE' && row.periodLabel.endsWith('.1') ? '07-31' : '12-31'}`,
-        until = dayBeforePromotion(next.effectiveOn);
-      // Uma vigência excepcional conferida não é substituída pela regra padrão.
-      if (![periodEnd, until].includes(day(row.validUntil)!)) break;
-      let patch;
-      try {
-        patch = progressionPatch(row, next);
-      } catch (error) {
-        if (!(error instanceof CalendarError)) throw error;
-        result.needsReview.push(row.id);
-        break;
-      }
-      if (!patch) {
-        result.needsReview.push(row.id);
-        break;
-      }
-      if (decision.kind === 'wait') {
+      const { next, periodEnd, until, patch } = change;
+      if (change.kind === 'wait') {
         if (day(row.validUntil) === periodEnd && until > periodEnd) {
           await recordAcademicChange(
             tx,
