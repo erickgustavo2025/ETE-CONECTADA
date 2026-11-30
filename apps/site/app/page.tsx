@@ -22,11 +22,52 @@ import {
   publishedContent,
   schoolNumbers,
 } from '../lib/portal';
+import { publishedMedia } from '../lib/media';
+import {
+  mediaSource,
+  type PublicMediaItem,
+} from '../../../shared/media/public-media';
+import type { SiteCourse } from '../../../shared/site-content/site-content';
 
-function CourseList({ mode }: { mode: Modalidade }) {
+type CourseCard = (typeof cursos)[number] & { fotos: PublicMediaItem[] };
+
+// EC-148: texto publicado pela secretaria por cima do texto próprio, curso a
+// curso. Só entram fotos que continuam liberadas na biblioteca.
+function courseCards(
+  published: SiteCourse[] | undefined,
+  media: PublicMediaItem[],
+): CourseCard[] {
+  const images = new Map(
+    media.filter((m) => m.kind === 'IMAGE').map((m) => [m.id, m]),
+  );
+  return cursos.map((curso) => {
+    const edit = published?.find((c) => c.slug === curso.slug);
+    if (!edit) return { ...curso, fotos: [] };
+    return {
+      ...curso,
+      nome: edit.name,
+      resumo: edit.summary,
+      turno: edit.shift,
+      horario: edit.schedule,
+      duracao: edit.duration,
+      vagas: edit.seats ?? undefined,
+      aprende: edit.learn,
+      atuacao: edit.careers,
+      fotos: edit.photos.flatMap((id) => images.get(id) ?? []),
+    };
+  });
+}
+
+function CourseList({
+  mode,
+  courses,
+}: {
+  mode: Modalidade;
+  courses: CourseCard[];
+}) {
   return (
     <div className="course-grid">
-      {cursos
+      {courses
         .filter((curso) => curso.modalidade === mode)
         .map((curso) => (
           <article key={curso.slug} className="course-card">
@@ -43,6 +84,25 @@ function CourseList({ mode }: { mode: Modalidade }) {
                 <p className="muted">{curso.resumo}</p>
               </div>
             </div>
+            {curso.fotos.length > 0 && (
+              <ul
+                className="course-photos"
+                aria-label={`Fotos de ${curso.nome}`}
+              >
+                {curso.fotos.map((foto) => (
+                  <li key={foto.id}>
+                    <img
+                      src={mediaSource(foto)}
+                      alt={foto.altText}
+                      width={foto.width ?? undefined}
+                      height={foto.height ?? undefined}
+                      loading="lazy"
+                      decoding="async"
+                    />
+                  </li>
+                ))}
+              </ul>
+            )}
             <dl className="course-facts">
               <div>
                 <dt>Turno</dt>
@@ -112,6 +172,12 @@ export default async function Home() {
     publishedContent(portal?.href),
   ]);
   const history = content?.history ?? historia;
+  const courses = courseCards(
+    content?.courses,
+    content?.courses?.some((c) => c.photos.length)
+      ? await publishedMedia()
+      : [],
+  );
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
@@ -248,8 +314,10 @@ export default async function Home() {
             <ModalityTabs
               label="Cursos por modalidade"
               panels={{
-                INTEGRADO: <CourseList mode="INTEGRADO" />,
-                SUBSEQUENTE: <CourseList mode="SUBSEQUENTE" />,
+                INTEGRADO: <CourseList mode="INTEGRADO" courses={courses} />,
+                SUBSEQUENTE: (
+                  <CourseList mode="SUBSEQUENTE" courses={courses} />
+                ),
               }}
             />
           </div>

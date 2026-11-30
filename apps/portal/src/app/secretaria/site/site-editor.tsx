@@ -142,6 +142,8 @@ export default function SiteEditor() {
           Edite o nome e a história da escola. Use a prévia antes de publicar.
         </p>
         <p>
+          <Link href="/secretaria/site/cursos">Cursos do site</Link>
+          {' · '}
           <Link href="/secretaria/site/midia">Imagens e vídeos do site</Link>
         </p>
       </header>
