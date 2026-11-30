@@ -80,20 +80,99 @@ const students = [
   ],
 ] as const;
 
+const subsequentStudents = [
+  [
+    '9900401',
+    '99999040179',
+    '2005-02-01',
+    'Ana Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900402',
+    '99999040250',
+    '2005-02-02',
+    'Bruno Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900403',
+    '99999040330',
+    '2005-02-03',
+    'Célia Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900404',
+    '99999040411',
+    '2005-02-04',
+    'Davi Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900405',
+    '99999040500',
+    '2005-02-05',
+    'Eva Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900406',
+    '99999040683',
+    '2005-02-06',
+    'Fábio Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900407',
+    '99999040764',
+    '2005-02-07',
+    'Giovana Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900408',
+    '99999040845',
+    '2005-02-08',
+    'Hugo Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900409',
+    '99999040926',
+    '2005-02-09',
+    'Íris Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+  [
+    '9900410',
+    '99999041060',
+    '2005-02-10',
+    'João Fictício Fap',
+    'Responsável Fictício Fap',
+  ],
+] as const;
+
 async function main() {
   const expected = parseTestEnvironment(process.env);
   await verifyTestDatabase(expected);
+  const fap = expected.database === 'ete_test_fap';
+  const enrollments = [
+    ...students.map((student) => ({ student, mode: 'INTEGRADO' as const })),
+    ...(fap
+      ? subsequentStudents.map((student) => ({
+          student,
+          mode: 'SUBSEQUENTE' as const,
+        }))
+      : []),
+  ];
   const db = openMaintenanceDatabase(expected.url);
   try {
     await db.$transaction(
       async (tx) => {
-        for (const [
-          schoolRegistration,
-          cpf,
-          birth,
-          fullName,
-          parentOne,
-        ] of students) {
+        for (const { student, mode } of enrollments) {
+          const [schoolRegistration, cpf, birth, fullName, parentOne] = student;
+          const integrated = mode === 'INTEGRADO';
           const importSourceId = `demo:devops:${schoolRegistration}`;
           const birthDate = new Date(`${birth}T00:00:00Z`);
           const existing = await tx.student.findUnique({
@@ -132,13 +211,14 @@ async function main() {
               enrollments: {
                 create: {
                   importSourceId,
-                  mode: 'INTEGRADO',
-                  className: turma,
+                  mode,
+                  className: integrated ? turma : 'Turma DevOps Subsequente',
                   courseLabel: 'DS',
-                  grade: 2,
+                  grade: integrated ? 2 : null,
+                  moduleNumber: integrated ? null : 1,
                   status: 'ACTIVE',
-                  periodLabel: '2026',
-                  validFrom: new Date('2026-01-01T00:00:00Z'),
+                  periodLabel: integrated ? '2026' : '2026.2',
+                  validFrom: new Date(integrated ? '2026-01-01' : '2026-07-01'),
                   validUntil: new Date('2099-12-31T00:00:00Z'),
                   reviewedAt: new Date(),
                 },
@@ -149,7 +229,11 @@ async function main() {
       },
       { timeout: 30_000 },
     );
-    console.log('Turma DevOps preparada com 10 matrículas sintéticas.');
+    console.log(
+      fap
+        ? 'FAP preparado com 10 matrículas fictícias do Integrado e 10 do Subsequente.'
+        : 'Turma DevOps preparada com 10 matrículas sintéticas.',
+    );
   } finally {
     await db.$disconnect();
   }
