@@ -24,38 +24,42 @@ A versão inicial do painel é o texto que o site já mostra (`apps/site/content
 
 ## Cursos (EC-148)
 
-A tela fica em **Site → Cursos do site** (`/secretaria/site/cursos`). Os cinco cursos têm identidade fixa, em `courseCatalogue`: `slug`, sigla e modalidade. A secretaria não cria nem apaga curso; edita o texto e escolhe as fotos.
+A tela fica em **Site → Cursos do site** (`/secretaria/site/cursos`). Os cinco cursos e o texto de cada um ficam em [`shared/site-content/site-courses.ts`](../../shared/site-content/site-courses.ts), lido pelo site e pelo portal, no mesmo padrão dos espaços. A identidade (`slug`, sigla e modalidade) é fixa: a secretaria edita o texto e escolhe as fotos.
+
+O conteúdo guarda só os cursos editados, por `slug`:
 
 ```json
 {
-  "slug": "integrado-administracao",
-  "name": "Administração",
-  "summary": "Ensino Médio completo e formação técnica…",
-  "shift": "Integral",
-  "schedule": "Jornada integral, de segunda a sexta",
-  "duration": "3 anos, junto com o Ensino Médio",
-  "seats": null,
-  "learn": ["Rotinas administrativas…", "…"],
-  "careers": "Empresas de todos os portes…",
-  "photos": ["6f1c…"]
+  "cursos": {
+    "integrado-administracao": {
+      "nome": "Administração",
+      "resumo": "Ensino Médio completo e formação técnica…",
+      "turno": "Integral",
+      "horario": "Jornada integral, de segunda a sexta",
+      "duracao": "3 anos, junto com o Ensino Médio",
+      "vagas": "",
+      "aprende": ["Rotinas administrativas…"],
+      "atuacao": "Empresas de todos os portes…",
+      "fotos": ["6f1c…"]
+    }
+  }
 }
 ```
 
-| Campo                           | Regra                                                                            |
-| ------------------------------- | -------------------------------------------------------------------------------- |
-| `courses`                       | Opcional. Quando vem, traz os cinco cursos na ordem do catálogo.                 |
-| `name`                          | De 3 a 80 caracteres.                                                            |
-| `summary`                       | De 10 a 300 caracteres.                                                          |
-| `shift`, `schedule`, `duration` | Até 40, 120 e 120 caracteres.                                                    |
-| `seats`                         | Opcional (`null`), até 120 caracteres.                                           |
-| `learn`                         | De 1 a 8 itens, cada um com 3 a 160 caracteres.                                  |
-| `careers`                       | De 10 a 400 caracteres.                                                          |
-| `photos`                        | Até 6 ids diferentes da [biblioteca](biblioteca-midia.md), na ordem de exibição. |
+| Campo                         | Regra                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------- |
+| `cursos`                      | Opcional. Cada chave é o `slug` de um dos cinco cursos.                          |
+| `nome`, `resumo`              | Obrigatórios, até 80 e 300 caracteres.                                           |
+| `turno`, `horario`, `duracao` | Obrigatórios, até 40, 120 e 120 caracteres.                                      |
+| `vagas`                       | Pode ficar vazio (o site esconde), até 120 caracteres.                           |
+| `aprende`                     | De 1 a 8 itens, cada um com até 160 caracteres.                                  |
+| `atuacao`                     | Obrigatório, até 400 caracteres.                                                 |
+| `fotos`                       | Até 6 ids diferentes da [biblioteca](biblioteca-midia.md), na ordem de exibição. |
 
-- O valor inicial (`initialCourses`) é o texto que o site já mostra em `apps/site/content/escola.ts`. O `test-site-content-input` confere que as duas cópias continuam iguais.
-- Versões publicadas antes da EC-148 não têm `courses` e continuam válidas: o site mostra os cursos próprios.
+- `publishedCourses()` junta o texto publicado ao do site, curso a curso. Curso sem edição aparece como está.
+- Versões publicadas antes da EC-148 não têm `cursos` e continuam válidas.
 - **Publicar** confere se cada foto existe na biblioteca, está liberada para o site e não foi removida. Se não estiver, a resposta é 422 com o nome do curso. Restaurar não confere: o site já omite foto que saiu do catálogo.
-- O site junta o texto publicado ao próprio curso a curso, pelo `slug`, e mostra as fotos com `mediaSource()` (ver a biblioteca). O ícone da sigla continua vindo do site.
+- O site mostra as fotos com `mediaSource()` (ver a biblioteca). O ícone da sigla continua vindo do site.
 
 ## Serviço da secretaria
 

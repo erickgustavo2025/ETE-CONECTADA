@@ -50,10 +50,7 @@ export async function schoolNumbers(
   }
 }
 
-export type PublishedSiteContent = Pick<
-  SiteContent,
-  'schoolName' | 'history' | 'courses'
->;
+export type PublishedSiteContent = SiteContent;
 
 // Conteúdo editado pela secretaria (EC-139). Sem versão publicada, sem resposta
 // em 2 s ou com dados fora do contrato, o site mostra o texto próprio.
@@ -71,8 +68,7 @@ export async function publishedContent(
     const data: unknown = await response.json();
     if (typeof data !== 'object' || data === null || !('content' in data))
       return null;
-    const { schoolName, history, courses } = parseSiteContent(data.content);
-    return { schoolName, history, courses };
+    return parseSiteContent(data.content);
   } catch {
     return null;
   }

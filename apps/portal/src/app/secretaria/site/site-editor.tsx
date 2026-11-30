@@ -4,10 +4,28 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
+  heroFields,
+  initialHero,
+  initialPatron,
+  initialTimeline,
   parseSiteContent,
   siteContentLimits,
+  type HeroField,
   type SiteContent,
+  type TimelineEntry,
 } from '../../../../../../shared/site-content/site-content';
+import {
+  contactLinks,
+  initialSiteContact,
+  siteContactFields,
+  type ContactField,
+} from '../../../../../../shared/site-content/site-contact';
+import {
+  estrutura,
+  initialSpace,
+  spaceLimits,
+  type SpaceEdit,
+} from '../../../../../../shared/site-content/site-spaces';
 import styles from './site-editor.module.css';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
@@ -58,6 +76,7 @@ export default function SiteEditor() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
+  const [spaceIndex, setSpaceIndex] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -81,9 +100,35 @@ export default function SiteEditor() {
   const dirty =
     content &&
     state &&
-    (content.schoolName !== state.draft.content.schoolName ||
-      JSON.stringify(content.history) !==
-        JSON.stringify(state.draft.content.history));
+    JSON.stringify(content) !== JSON.stringify(state.draft.content);
+  const hero = content?.hero ?? initialHero;
+  const patron = content?.patron ?? initialPatron;
+  const timeline = content?.timeline ?? initialTimeline;
+  const contact = content?.contact ?? initialSiteContact;
+  const editingDisabled = busy || conflict;
+  const space = estrutura[spaceIndex];
+  const spaceEdit = content?.spaces?.[space.slug] ?? initialSpace(space);
+
+  function updateSpace(fields: Partial<SpaceEdit>) {
+    setContent(
+      (current) =>
+        current && {
+          ...current,
+          spaces: {
+            ...current.spaces,
+            [space.slug]: { ...spaceEdit, ...fields },
+          },
+        },
+    );
+  }
+
+  function moveEntry(index: number, offset: number) {
+    if (!content) return;
+    const entries = [...timeline];
+    const target = index + offset;
+    [entries[index], entries[target]] = [entries[target], entries[index]];
+    setContent({ ...content, timeline: entries });
+  }
 
   async function run(input: Operation, message: string) {
     setBusy(true);
@@ -109,7 +154,18 @@ export default function SiteEditor() {
     event.preventDefault();
     if (!state || !content) return;
     try {
-      const normalized = parseSiteContent(content);
+      const spaces =
+        content.spaces &&
+        Object.fromEntries(
+          Object.entries(content.spaces).map(([slug, edit]) => [
+            slug,
+            {
+              ...edit,
+              destaques: edit.destaques.filter((item) => item.trim()),
+            },
+          ]),
+        );
+      const normalized = parseSiteContent({ ...content, spaces });
       void run(
         {
           operation: 'save',
@@ -138,9 +194,7 @@ export default function SiteEditor() {
     >
       <header>
         <h1 id="site-editor-title">Personalização do site</h1>
-        <p>
-          Edite o nome e a história da escola. Use a prévia antes de publicar.
-        </p>
+        <p>Edite o conteúdo do site e confira a prévia antes de publicar.</p>
         <p>
           <Link href="/secretaria/site/cursos">Cursos do site</Link>
           {' · '}
@@ -194,6 +248,38 @@ export default function SiteEditor() {
                   setContent({ ...content, schoolName: event.target.value })
                 }
               />
+              <fieldset className={styles.paragraph}>
+                <legend>Abertura do site</legend>
+                {(Object.keys(heroFields) as HeroField[]).map((field) => {
+                  const { label, max } = heroFields[field];
+                  const props = {
+                    value: hero[field],
+                    required: true,
+                    disabled: editingDisabled,
+                    maxLength: max,
+                    onChange: (
+                      event: React.ChangeEvent<
+                        HTMLInputElement | HTMLTextAreaElement
+                      >,
+                    ) =>
+                      setContent({
+                        ...content,
+                        hero: { ...hero, [field]: event.target.value },
+                      }),
+                  };
+                  return (
+                    <label key={field}>
+                      {label}
+                      {field === 'description' ? (
+                        <textarea rows={4} {...props} />
+                      ) : (
+                        <input {...props} />
+                      )}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              <h3>História da escola</h3>
               {content.history.map((paragraph, index) => (
                 <div key={index} className={styles.paragraph}>
                   <label htmlFor={`history-${index}`}>
@@ -252,10 +338,279 @@ export default function SiteEditor() {
                 >
                   Adicionar parágrafo
                 </button>
+              </div>
+              <h2>Patrono</h2>
+              <label htmlFor="patron-biography">Biografia</label>
+              <textarea
+                id="patron-biography"
+                value={patron.biography}
+                required
+                rows={4}
+                maxLength={siteContentLimits.patron.biography}
+                disabled={editingDisabled}
+                onChange={(event) =>
+                  setContent({
+                    ...content,
+                    patron: { ...patron, biography: event.target.value },
+                  })
+                }
+              />
+              {(
+                [
+                  ['alt', 'Texto alternativo do retrato'],
+                  ['caption', 'Legenda do retrato'],
+                ] as const
+              ).map(([field, label]) => (
+                <label key={field}>
+                  {label}
+                  <input
+                    value={patron[field]}
+                    required={field === 'alt'}
+                    maxLength={siteContentLimits.patron[field]}
+                    disabled={editingDisabled}
+                    onChange={(event) =>
+                      setContent({
+                        ...content,
+                        patron: { ...patron, [field]: event.target.value },
+                      })
+                    }
+                  />
+                </label>
+              ))}
+              <h2>Linha do tempo</h2>
+              {timeline.map((entry, index) => (
+                <fieldset key={index} className={styles.paragraph}>
+                  <legend>Marco {index + 1}</legend>
+                  {(
+                    [
+                      ['date', 'Data ou período'],
+                      ['title', 'Título'],
+                      ['description', 'Texto'],
+                    ] satisfies [keyof TimelineEntry, string][]
+                  ).map(([field, label]) => {
+                    const props = {
+                      value: entry[field],
+                      required: true,
+                      maxLength: siteContentLimits.timeline[field],
+                      disabled: editingDisabled,
+                      onChange: (
+                        event: React.ChangeEvent<
+                          HTMLInputElement | HTMLTextAreaElement
+                        >,
+                      ) => {
+                        const value = event.target.value;
+                        setContent({
+                          ...content,
+                          timeline: timeline.map((item, position) =>
+                            position === index
+                              ? { ...item, [field]: value }
+                              : item,
+                          ),
+                        });
+                      },
+                    };
+                    return (
+                      <label key={field}>
+                        {label}
+                        {field === 'description' ? (
+                          <textarea {...props} rows={3} />
+                        ) : (
+                          <input {...props} />
+                        )}
+                      </label>
+                    );
+                  })}
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Subir marco ${index + 1}`}
+                      disabled={editingDisabled || index === 0}
+                      onClick={() => moveEntry(index, -1)}
+                    >
+                      Subir
+                    </button>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Descer marco ${index + 1}`}
+                      disabled={
+                        editingDisabled || index === timeline.length - 1
+                      }
+                      onClick={() => moveEntry(index, 1)}
+                    >
+                      Descer
+                    </button>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Remover marco ${index + 1}`}
+                      disabled={editingDisabled}
+                      onClick={() =>
+                        setContent({
+                          ...content,
+                          timeline: timeline.filter(
+                            (_, position) => position !== index,
+                          ),
+                        })
+                      }
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </fieldset>
+              ))}
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  disabled={
+                    editingDisabled ||
+                    timeline.length >= siteContentLimits.timelineEntries
+                  }
+                  onClick={() =>
+                    setContent({
+                      ...content,
+                      timeline: [
+                        ...timeline,
+                        { date: '', title: '', description: '' },
+                      ],
+                    })
+                  }
+                >
+                  Adicionar marco
+                </button>
+              </div>
+              <fieldset className={styles.paragraph}>
+                <legend>Localização, contatos e rodapé</legend>
+                <p>
+                  Use ponto decimal nas coordenadas. Se o link da rota ficar
+                  vazio, ele será montado a partir do mapa.
+                </p>
+                {(Object.keys(siteContactFields) as ContactField[]).map(
+                  (field) => {
+                    const { label, max, required } = siteContactFields[field];
+                    return (
+                      <label key={field}>
+                        {label}
+                        <input
+                          value={contact[field]}
+                          required={required}
+                          maxLength={max}
+                          disabled={editingDisabled}
+                          onChange={(event) =>
+                            setContent({
+                              ...content,
+                              contact: {
+                                ...contact,
+                                [field]: event.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    );
+                  },
+                )}
+              </fieldset>
+              <fieldset className={styles.paragraph}>
+                <legend>Espaços da escola</legend>
+                <label htmlFor="space-selection">Espaço a editar</label>
+                <select
+                  id="space-selection"
+                  value={spaceIndex}
+                  onChange={(event) =>
+                    setSpaceIndex(Number(event.target.value))
+                  }
+                >
+                  {estrutura.map((item, index) => (
+                    <option key={item.slug} value={index}>
+                      {item.nome}
+                    </option>
+                  ))}
+                </select>
+                <label className={styles.spaceVisibility}>
+                  <input
+                    type="checkbox"
+                    checked={spaceEdit.visivel}
+                    disabled={editingDisabled}
+                    onChange={(event) =>
+                      updateSpace({ visivel: event.target.checked })
+                    }
+                  />
+                  Mostrar o espaço no site
+                </label>
+                {(
+                  [
+                    ['nome', 'Título do espaço'],
+                    ['resumo', 'Resumo do espaço'],
+                    ['descricao', 'Descrição do espaço'],
+                  ] as const
+                ).map(([field, label]) => {
+                  const props = {
+                    value: spaceEdit[field],
+                    required: true,
+                    maxLength: spaceLimits[field],
+                    disabled: editingDisabled,
+                    onChange: (
+                      event: React.ChangeEvent<
+                        HTMLInputElement | HTMLTextAreaElement
+                      >,
+                    ) => updateSpace({ [field]: event.target.value }),
+                  };
+                  return (
+                    <label key={field}>
+                      {label}
+                      {field === 'nome' ? (
+                        <input {...props} />
+                      ) : (
+                        <textarea
+                          rows={field === 'resumo' ? 2 : 4}
+                          {...props}
+                        />
+                      )}
+                    </label>
+                  );
+                })}
+                <label>
+                  Capacidade em pessoas (opcional)
+                  <input
+                    type="number"
+                    min={1}
+                    max={spaceLimits.capacidade}
+                    step={1}
+                    value={spaceEdit.capacidade}
+                    disabled={editingDisabled}
+                    onChange={(event) =>
+                      updateSpace({ capacidade: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Equipamentos e destaques
+                  <textarea
+                    rows={5}
+                    value={spaceEdit.destaques.join('\n')}
+                    disabled={editingDisabled}
+                    maxLength={
+                      (spaceLimits.destaque + 1) * spaceLimits.destaques
+                    }
+                    aria-describedby="space-inventory-help"
+                    onChange={(event) =>
+                      updateSpace({ destaques: event.target.value.split('\n') })
+                    }
+                  />
+                </label>
+                <p id="space-inventory-help">
+                  Um item por linha. Até {spaceLimits.destaques} itens, com{' '}
+                  {spaceLimits.destaque} caracteres por item.
+                </p>
+              </fieldset>
+              <div className={styles.actions}>
                 <button
                   className="ete-button ete-button--primary"
                   disabled={
-                    busy || conflict || (!dirty && state.draft.revision > 0)
+                    editingDisabled || (!dirty && state.draft.revision > 0)
                   }
                 >
                   Salvar rascunho
@@ -270,11 +625,81 @@ export default function SiteEditor() {
               <p className={styles.previewName}>
                 {content.schoolName || 'Nome da escola'}
               </p>
+              <section aria-label="Prévia da abertura">
+                <h3>
+                  {hero.headline}
+                  <br />
+                  {hero.headlineSecond}
+                  <br />
+                  {hero.highlight}
+                </h3>
+                <p>{hero.description}</p>
+                <p>
+                  {hero.coursesLabel} · {hero.portalLabel}
+                </p>
+                <p>{hero.caption}</p>
+              </section>
               {content.history
                 .filter((paragraph) => paragraph.trim())
                 .map((paragraph, index) => (
                   <p key={index}>{paragraph}</p>
                 ))}
+              <h3>Patrono</h3>
+              <p>{patron.biography}</p>
+              {patron.caption && <p>{patron.caption}</p>}
+              {timeline.length > 0 && (
+                <>
+                  <h3>Linha do tempo</h3>
+                  <ol>
+                    {timeline.map((entry, index) => (
+                      <li key={index}>
+                        <strong>
+                          {entry.date} · {entry.title}
+                        </strong>
+                        <p>{entry.description}</p>
+                      </li>
+                    ))}
+                  </ol>
+                </>
+              )}
+              <section aria-label="Prévia de localização e contatos">
+                <h3>Localização e contatos</h3>
+                <p>
+                  {contact.address}
+                  <br />
+                  {contact.locality}
+                  <br />
+                  CEP {contact.postalCode}
+                </p>
+                {contact.reference && <p>{contact.reference}</p>}
+                <p>
+                  Mapa em {contact.latitude}, {contact.longitude}
+                </p>
+                {contact.routeUrl && <p>Rota {contact.routeUrl}</p>}
+                {contact.hours && <p>{contact.hours}</p>}
+                {contactLinks(contact).map(({ label }) => (
+                  <p key={label}>{label}</p>
+                ))}
+                {contact.footer && <p>{contact.footer}</p>}
+              </section>
+              <section aria-label="Prévia do espaço">
+                <h3>{spaceEdit.nome}</h3>
+                {!spaceEdit.visivel && <p>Oculto no site</p>}
+                <p>{spaceEdit.resumo}</p>
+                <p>{spaceEdit.descricao}</p>
+                {spaceEdit.capacidade && (
+                  <p>Capacidade para {spaceEdit.capacidade} pessoas</p>
+                )}
+                {spaceEdit.destaques.some((item) => item.trim()) && (
+                  <ul>
+                    {spaceEdit.destaques
+                      .filter((item) => item.trim())
+                      .map((item, index) => (
+                        <li key={index}>{item}</li>
+                      ))}
+                  </ul>
+                )}
+              </section>
               <p className={styles.version}>
                 {state.published
                   ? `Versão ${state.published.number} no site`

@@ -4,13 +4,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import type { MediaItemState } from '@/lib/media-library';
+import { parseSiteContent } from '../../../../../../../shared/site-content/site-content';
 import {
-  courseCatalogue,
   courseLimits,
-  initialCourses,
-  parseSiteContent,
-  type SiteCourse,
-} from '../../../../../../../shared/site-content/site-content';
+  cursos,
+  initialCourse,
+  type CourseEdit,
+  type SiteCourses,
+} from '../../../../../../../shared/site-content/site-courses';
 import styles from '../midia/media-library.module.css';
 
 // EC-148: a secretaria edita o texto dos cinco cursos e escolhe fotos da
@@ -44,16 +45,21 @@ async function post<T>(url: string, body: object) {
 }
 
 const site = (body: object) => post<EditorState>('/api/secretaria/site', body);
-const label = (slug: string) => {
-  const base = courseCatalogue.find((c) => c.slug === slug)!;
-  return `${base.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'} · ${base.code}`;
-};
 const message = (cause: unknown) =>
   cause instanceof Error ? cause.message : 'Não foi possível concluir.';
 
+// Os cinco cursos com o que já foi editado ou, sem edição, o texto do site.
+const allCourses = (edits?: SiteCourses): SiteCourses =>
+  Object.fromEntries(
+    cursos.map((curso) => [
+      curso.slug,
+      edits?.[curso.slug] ?? initialCourse(curso),
+    ]),
+  );
+
 export default function CoursesEditor() {
   const [state, setState] = useState<EditorState | null>(null);
-  const [courses, setCourses] = useState<SiteCourse[] | null>(null);
+  const [courses, setCourses] = useState<SiteCourses | null>(null);
   const [photos, setPhotos] = useState<MediaItemState[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -62,7 +68,7 @@ export default function CoursesEditor() {
 
   function load(result: EditorState) {
     setState(result);
-    setCourses(structuredClone(result.draft.content.courses ?? initialCourses));
+    setCourses(structuredClone(allCourses(result.draft.content.cursos)));
   }
 
   useEffect(() => {
@@ -84,17 +90,18 @@ export default function CoursesEditor() {
     };
   }, []);
 
-  const saved = state?.draft.content.courses ?? initialCourses;
-  const dirty = !!courses && JSON.stringify(courses) !== JSON.stringify(saved);
+  const dirty =
+    !!courses &&
+    !!state &&
+    JSON.stringify(courses) !==
+      JSON.stringify(allCourses(state.draft.content.cursos));
 
-  async function run(body: () => object, done: string, keepCourses = false) {
+  async function run(body: () => object, done: string) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const result = await site(body());
-      if (keepCourses) setState(result);
-      else load(result);
+      load(await site(body()));
       setNotice(done);
     } catch (cause) {
       if (cause instanceof EditorError && cause.status === 409) setStale(true);
@@ -109,7 +116,10 @@ export default function CoursesEditor() {
     if (!state || !courses) return;
     try {
       // Mesmas regras do portal, antes de enviar.
-      const content = parseSiteContent({ ...state.draft.content, courses });
+      const content = parseSiteContent({
+        ...state.draft.content,
+        cursos: courses,
+      });
       void run(
         () => ({
           operation: 'save',
@@ -123,12 +133,8 @@ export default function CoursesEditor() {
     }
   }
 
-  const update = (index: number, change: Partial<SiteCourse>) =>
-    setCourses((list) =>
-      list!.map((course, i) =>
-        i === index ? { ...course, ...change } : course,
-      ),
-    );
+  const update = (slug: string, change: Partial<CourseEdit>) =>
+    setCourses((all) => ({ ...all!, [slug]: { ...all![slug], ...change } }));
 
   return (
     <section
@@ -180,26 +186,29 @@ export default function CoursesEditor() {
         !error && <p role="status">Carregando os cursos…</p>
       ) : (
         <form onSubmit={save} className={styles.form}>
-          {courses.map((course, index) => (
+          {cursos.map((curso, index) => (
             <details
-              key={course.slug}
+              key={curso.slug}
               className={styles.panel}
               open={index === 0}
             >
               <summary>
-                <strong>{course.name}</strong> ({label(course.slug)})
+                <strong>{courses[curso.slug].nome}</strong> (
+                {curso.modalidade === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}{' '}
+                · {curso.sigla})
               </summary>
               <CourseFields
-                course={course}
+                slug={curso.slug}
+                course={courses[curso.slug]}
                 photos={photos}
                 disabled={busy || stale}
-                onChange={(change) => update(index, change)}
+                onChange={(change) => update(curso.slug, change)}
               />
             </details>
           ))}
           <p className={styles.help}>
             {state.draft.unpublished
-              ? 'O rascunho tem mudanças que o site ainda não mostra. Publicar envia todo o rascunho do site, inclusive nome e história.'
+              ? 'O rascunho tem mudanças que o site ainda não mostra. Publicar envia todo o rascunho do site, inclusive as outras partes do editor.'
               : 'O site mostra o rascunho salvo.'}
           </p>
           <div className={styles.actions}>
@@ -237,95 +246,89 @@ export default function CoursesEditor() {
 }
 
 function CourseFields({
+  slug,
   course,
   photos,
   disabled,
   onChange,
 }: {
-  course: SiteCourse;
+  slug: string;
+  course: CourseEdit;
   photos: MediaItemState[];
   disabled: boolean;
-  onChange: (change: Partial<SiteCourse>) => void;
+  onChange: (change: Partial<CourseEdit>) => void;
 }) {
-  const id = (field: string) => `${course.slug}-${field}`;
+  const id = (field: string) => `${slug}-${field}`;
   const input = (
-    field: 'name' | 'shift' | 'schedule' | 'duration',
+    field: 'nome' | 'turno' | 'horario' | 'duracao' | 'vagas',
     title: string,
+    required = true,
   ) => (
     <>
       <label htmlFor={id(field)}>{title}</label>
       <input
         id={id(field)}
         value={course[field]}
-        required
-        minLength={courseLimits[field].min}
-        maxLength={courseLimits[field].max}
+        required={required}
+        maxLength={courseLimits[field]}
         disabled={disabled}
         onChange={(e) => onChange({ [field]: e.target.value })}
       />
     </>
   );
-  const chosen = course.photos;
+  const chosen = course.fotos;
   const missing = chosen.filter((p) => !photos.some((photo) => photo.id === p));
   return (
     <div className={styles.form}>
-      {input('name', 'Nome do curso')}
-      <label htmlFor={id('summary')}>Resumo</label>
+      {input('nome', 'Nome do curso')}
+      <label htmlFor={id('resumo')}>Resumo</label>
       <textarea
-        id={id('summary')}
-        value={course.summary}
+        id={id('resumo')}
+        value={course.resumo}
         required
         rows={3}
-        maxLength={courseLimits.summary.max}
+        maxLength={courseLimits.resumo}
         disabled={disabled}
-        onChange={(e) => onChange({ summary: e.target.value })}
+        onChange={(e) => onChange({ resumo: e.target.value })}
       />
-      {input('shift', 'Turno')}
-      {input('schedule', 'Horário')}
-      {input('duration', 'Duração')}
-      <label htmlFor={id('seats')}>Vagas (opcional)</label>
-      <input
-        id={id('seats')}
-        value={course.seats ?? ''}
-        maxLength={courseLimits.seats.max}
-        disabled={disabled}
-        onChange={(e) => onChange({ seats: e.target.value || null })}
-      />
-      <label htmlFor={id('learn')}>O que se aprende</label>
+      {input('turno', 'Turno')}
+      {input('horario', 'Horário')}
+      {input('duracao', 'Duração')}
+      {input('vagas', 'Vagas (opcional)', false)}
+      <label htmlFor={id('aprende')}>O que se aprende</label>
       <textarea
-        id={id('learn')}
-        value={course.learn.join('\n')}
+        id={id('aprende')}
+        value={course.aprende.join('\n')}
         required
         rows={6}
         disabled={disabled}
-        aria-describedby={id('learn-help')}
-        onChange={(e) => onChange({ learn: e.target.value.split('\n') })}
+        aria-describedby={id('aprende-help')}
+        onChange={(e) => onChange({ aprende: e.target.value.split('\n') })}
         onBlur={(e) =>
           onChange({
-            learn: e.target.value
+            aprende: e.target.value
               .split('\n')
               .map((line) => line.trim())
               .filter(Boolean),
           })
         }
       />
-      <p id={id('learn-help')} className={styles.help}>
-        Um item por linha, de {courseLimits.learn.min} a{' '}
-        {courseLimits.learn.max} itens.
+      <p id={id('aprende-help')} className={styles.help}>
+        Um item por linha, até {courseLimits.aprende} itens.
       </p>
-      <label htmlFor={id('careers')}>Onde atuar</label>
+      <label htmlFor={id('atuacao')}>Onde atuar</label>
       <textarea
-        id={id('careers')}
-        value={course.careers}
+        id={id('atuacao')}
+        value={course.atuacao}
         required
         rows={3}
-        maxLength={courseLimits.careers.max}
+        maxLength={courseLimits.atuacao}
         disabled={disabled}
-        onChange={(e) => onChange({ careers: e.target.value })}
+        onChange={(e) => onChange({ atuacao: e.target.value })}
       />
       <fieldset className={styles.form} disabled={disabled}>
         <legend>
-          Fotos ({chosen.length} de {courseLimits.photos.max})
+          Fotos ({chosen.length} de {courseLimits.fotos})
         </legend>
         {missing.length > 0 && (
           <div className={styles.error}>
@@ -338,7 +341,7 @@ function CourseFields({
               type="button"
               className="ete-button ete-button--secondary"
               onClick={() =>
-                onChange({ photos: chosen.filter((p) => !missing.includes(p)) })
+                onChange({ fotos: chosen.filter((p) => !missing.includes(p)) })
               }
             >
               Tirar do curso
@@ -351,10 +354,10 @@ function CourseFields({
             <Link href="/secretaria/site/midia">Adicionar fotos</Link>
           </p>
         ) : (
-          <ul className={styles.grid} aria-label={`Fotos de ${course.name}`}>
+          <ul className={styles.grid} aria-label={`Fotos de ${course.nome}`}>
             {photos.map((photo) => {
               const position = chosen.indexOf(photo.id);
-              const full = chosen.length >= courseLimits.photos.max;
+              const full = chosen.length >= courseLimits.fotos;
               return (
                 <li key={photo.id} className={styles.card}>
                   <img
@@ -369,7 +372,7 @@ function CourseFields({
                       disabled={position < 0 && (full || !photo.public)}
                       onChange={(e) =>
                         onChange({
-                          photos: e.target.checked
+                          fotos: e.target.checked
                             ? [...chosen, photo.id]
                             : chosen.filter((p) => p !== photo.id),
                         })

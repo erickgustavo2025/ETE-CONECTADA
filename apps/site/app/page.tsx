@@ -1,4 +1,14 @@
 import Image from 'next/image';
+import { visibleSpaces } from '../../../shared/site-content/site-spaces';
+import {
+  contactMap,
+  initialSiteContact,
+} from '../../../shared/site-content/site-contact';
+import {
+  initialHero,
+  initialPatron,
+  initialTimeline,
+} from '../../../shared/site-content/site-content';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
 import CountUp from '../components/count-up';
 import EnrollmentNumbers from '../components/enrollment-numbers';
@@ -7,11 +17,8 @@ import ModalityTabs from '../components/modality-tabs';
 import StructureCarousel from '../components/structure-carousel';
 import { SiteFooter, SiteHeader } from '../components/site-shell';
 import {
-  cursos,
   escola,
-  estrutura,
   historia,
-  linhaDoTempo,
   patrono,
   projetos,
   simbolos,
@@ -27,35 +34,26 @@ import {
   mediaSource,
   type PublicMediaItem,
 } from '../../../shared/media/public-media';
-import type { SiteCourse } from '../../../shared/site-content/site-content';
+import { publishedCourses } from '../../../shared/site-content/site-courses';
+import type { SiteCourses } from '../../../shared/site-content/site-courses';
 
-type CourseCard = (typeof cursos)[number] & { fotos: PublicMediaItem[] };
+type CourseCard = ReturnType<typeof publishedCourses>[number] & {
+  imagens: PublicMediaItem[];
+};
 
-// EC-148: texto publicado pela secretaria por cima do texto próprio, curso a
-// curso. Só entram fotos que continuam liberadas na biblioteca.
+// EC-148: texto publicado por cima do próprio, curso a curso. Só entram fotos
+// que continuam liberadas na biblioteca.
 function courseCards(
-  published: SiteCourse[] | undefined,
+  edits: SiteCourses | undefined,
   media: PublicMediaItem[],
 ): CourseCard[] {
   const images = new Map(
     media.filter((m) => m.kind === 'IMAGE').map((m) => [m.id, m]),
   );
-  return cursos.map((curso) => {
-    const edit = published?.find((c) => c.slug === curso.slug);
-    if (!edit) return { ...curso, fotos: [] };
-    return {
-      ...curso,
-      nome: edit.name,
-      resumo: edit.summary,
-      turno: edit.shift,
-      horario: edit.schedule,
-      duracao: edit.duration,
-      vagas: edit.seats ?? undefined,
-      aprende: edit.learn,
-      atuacao: edit.careers,
-      fotos: edit.photos.flatMap((id) => images.get(id) ?? []),
-    };
-  });
+  return publishedCourses(edits).map((curso) => ({
+    ...curso,
+    imagens: curso.fotos.flatMap((id) => images.get(id) ?? []),
+  }));
 }
 
 function CourseList({
@@ -84,12 +82,12 @@ function CourseList({
                 <p className="muted">{curso.resumo}</p>
               </div>
             </div>
-            {curso.fotos.length > 0 && (
+            {curso.imagens.length > 0 && (
               <ul
                 className="course-photos"
                 aria-label={`Fotos de ${curso.nome}`}
               >
-                {curso.fotos.map((foto) => (
+                {curso.imagens.map((foto) => (
                   <li key={foto.id}>
                     <img
                       src={mediaSource(foto)}
@@ -171,19 +169,22 @@ export default async function Home() {
     showLiveNumbers ? schoolNumbers(portal?.href) : null,
     publishedContent(portal?.href),
   ]);
+  const hero = content?.hero ?? initialHero;
   const history = content?.history ?? historia;
   const courses = courseCards(
-    content?.courses,
-    content?.courses?.some((c) => c.photos.length)
+    content?.cursos,
+    Object.values(content?.cursos ?? {}).some((c) => c.fotos.length)
       ? await publishedMedia()
       : [],
   );
+  const patron = content?.patron ?? initialPatron;
+  const timeline = content?.timeline ?? initialTimeline;
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
-  const { lat, lon } = escola.endereco;
-  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.006}%2C${lat - 0.004}%2C${lon + 0.006}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lon}`;
-  const routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
+  const spaces = visibleSpaces(content?.spaces);
+  const contact = content?.contact ?? initialSiteContact;
+  const { mapSrc, routeUrl } = contactMap(contact);
 
   return (
     <div className="site-page">
@@ -195,23 +196,21 @@ export default async function Home() {
           <section className="hero container" aria-labelledby="intro-title">
             <div className="hero-copy">
               <p className="school-label">
-                ETE ADVOGADO JOSÉ DAVID GIL RODRIGUES
+                {(content?.schoolName ?? escola.nome).toLocaleUpperCase(
+                  'pt-BR',
+                )}
               </p>
               <h1 id="intro-title">
-                Nossa escola.
+                {hero.headline}
                 <br />
-                Sua história.
+                {hero.headlineSecond}
                 <br />
-                <em>Mais conectadas.</em>
+                <em>{hero.highlight}</em>
               </h1>
-              <p className="hero-description">
-                Ensino Médio Integrado e cursos técnicos gratuitos em
-                Administração, Desenvolvimento de Sistemas e Enfermagem, no
-                Jardim Jordão.
-              </p>
+              <p className="hero-description">{hero.description}</p>
               <div className="hero-actions">
                 <a className="primary-button ete-button" href="#cursos">
-                  Conhecer os cursos <span aria-hidden="true">→</span>
+                  {hero.coursesLabel} <span aria-hidden="true">→</span>
                 </a>
                 {portal && (
                   <CrossAppLink
@@ -219,7 +218,7 @@ export default async function Home() {
                     href={portal.href}
                     developmentPort={portal.developmentPort}
                   >
-                    Acessar meu portal <span aria-hidden="true">↗</span>
+                    {hero.portalLabel} <span aria-hidden="true">↗</span>
                   </CrossAppLink>
                 )}
               </div>
@@ -231,11 +230,7 @@ export default async function Home() {
                 width={657}
                 height={544}
               />
-              <p>
-                Da nossa ETE.
-                <br />
-                Para a nossa comunidade.
-              </p>
+              <p>{hero.caption}</p>
             </div>
           </section>
         </div>
@@ -270,7 +265,7 @@ export default async function Home() {
                 <Image
                   className="patron-photo"
                   src={patrono.foto}
-                  alt={`Foto do ${patrono.nome}`}
+                  alt={patron.alt}
                   width={200}
                   height={200}
                 />
@@ -282,21 +277,24 @@ export default async function Home() {
               <div>
                 <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
                 <h3>{patrono.nome}</h3>
-                <p>{patrono.texto}</p>
+                <p>{patron.biography}</p>
+                {patron.caption && patrono.foto && <p>{patron.caption}</p>}
               </div>
             </aside>
           </div>
-          <ol className="timeline">
-            {linhaDoTempo.map((item) => (
-              <li key={item.marco}>
-                <span className="timeline-mark">{item.marco}</span>
-                <div>
-                  <h3>{item.titulo}</h3>
-                  <p>{item.texto}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          {timeline.length > 0 && (
+            <ol className="timeline">
+              {timeline.map((item, index) => (
+                <li key={index}>
+                  <span className="timeline-mark">{item.date}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
 
         <section id="cursos" className="band">
@@ -333,7 +331,11 @@ export default async function Home() {
                 espaço para ver os detalhes.
               </p>
             </div>
-            <StructureCarousel items={estrutura} />
+            {spaces.length > 0 ? (
+              <StructureCarousel items={spaces} />
+            ) : (
+              <p className="muted">Nenhum espaço publicado.</p>
+            )}
           </div>
         </section>
 
@@ -361,13 +363,16 @@ export default async function Home() {
             <span className="small-label">COMO CHEGAR</span>
             <h2>Venha nos visitar</h2>
             <p>
-              {escola.endereco.linha1}
+              {contact.address}
               <br />
-              {escola.endereco.linha2}
+              {contact.locality}
               <br />
-              CEP {escola.endereco.cep}
+              CEP {contact.postalCode}
             </p>
-            <p className="location-hint">{escola.endereco.referencia}.</p>
+            {contact.reference && (
+              <p className="location-hint">{contact.reference}</p>
+            )}
+            {contact.hours && <p>Atendimento {contact.hours}</p>}
             <a
               className="ete-button"
               href={routeUrl}
@@ -408,7 +413,7 @@ export default async function Home() {
           </section>
         )}
       </main>
-      <SiteFooter schoolName={content?.schoolName} />
+      <SiteFooter schoolName={content?.schoolName} contact={contact} />
     </div>
   );
 }

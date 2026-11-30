@@ -221,23 +221,22 @@ export async function siteContentOperation(
 // EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)
 // no momento da publicação. Depois, se uma sair, o site simplesmente a omite.
 async function checkCoursePhotos(tx: Tx, content: SiteContent) {
-  const ids = [...new Set(content.courses?.flatMap((c) => c.photos) ?? [])];
+  const edits = Object.entries(content.cursos ?? {});
+  const ids = [...new Set(edits.flatMap(([, c]) => c.fotos))];
   if (!ids.length) return;
-  const rows = await tx.$queryRaw<Array<{ id: string }>>`
+  const rows = await tx.$queryRaw<
+    Array<{ id: string; public: boolean; removed: boolean }>
+  >`
     SELECT DISTINCT ON (v.media_id) v.media_id::text AS id, v.public, v.removed
     FROM media_versions v WHERE v.media_id = ANY(${ids}::uuid[])
     ORDER BY v.media_id, v.number DESC`;
   const ready = new Set(
-    (rows as Array<{ id: string; public: boolean; removed: boolean }>)
-      .filter((r) => r.public && !r.removed)
-      .map((r) => r.id),
+    rows.filter((r) => r.public && !r.removed).map((r) => r.id),
   );
-  const course = content.courses!.find((c) =>
-    c.photos.some((id) => !ready.has(id)),
-  );
-  if (course)
+  const blocked = edits.find(([, c]) => c.fotos.some((id) => !ready.has(id)));
+  if (blocked)
     throw new RequestError(
-      `Uma foto de ${course.name} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
+      `Uma foto de ${blocked[1].nome} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
       422,
     );
 }

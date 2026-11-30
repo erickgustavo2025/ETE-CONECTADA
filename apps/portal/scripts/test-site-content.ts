@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import { openTestEnvironment, reportTestFailure } from './test-environment';
 import { hashPassword } from '../src/lib/password';
+import { initialSiteContent } from '../../../shared/site-content/site-content';
 import {
-  initialCourses,
-  initialSiteContent,
-} from '../../../shared/site-content/site-content';
+  cursos,
+  initialCourse,
+} from '../../../shared/site-content/site-courses';
 
 // EC-139: rascunho não aparece no site; publicar, restaurar, concorrência,
 // autorização e histórico imutável, pelo HTTP do portal em banco descartável.
@@ -251,16 +252,18 @@ async function main() {
       return item.id;
     };
     const [released, pending] = [await photo(true), await photo(false)];
-    const courses = structuredClone(initialCourses);
-    courses[1] = {
-      ...courses[1],
-      summary: 'Resumo fictício do curso de sistemas.',
-      photos: [released, pending],
+    const ds = cursos[1];
+    const cursosEditados = {
+      [ds.slug]: {
+        ...initialCourse(ds),
+        resumo: 'Resumo fictício do curso de sistemas.',
+        fotos: [released, pending],
+      },
     };
     state = await ok(anaCookie, {
       operation: 'save',
       revision: state.draft.revision,
-      content: { ...v1, courses },
+      content: { ...v1, cursos: cursosEditados },
     });
     const blockedPublish = await post(anaCookie, {
       operation: 'publish',
@@ -290,9 +293,9 @@ async function main() {
     });
     assert.equal(state.published.number, 4);
     site = await publicContent();
-    assert.deepEqual(site.content.courses[1].photos, [released, pending]);
+    assert.deepEqual(site.content.cursos[ds.slug].fotos, [released, pending]);
     assert.equal(
-      site.content.courses[1].summary,
+      site.content.cursos[ds.slug].resumo,
       'Resumo fictício do curso de sistemas.',
     );
 

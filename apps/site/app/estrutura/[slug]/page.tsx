@@ -1,16 +1,24 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { StructureIcon } from '../../../components/icons';
 import { SiteFooter, SiteHeader } from '../../../components/site-shell';
-import { estrutura } from '../../../content/escola';
-import { portalDestination } from '../../../lib/portal';
+import { visibleSpaces } from '../../../../../shared/site-content/site-spaces';
+import { portalDestination, publishedContent } from '../../../lib/portal';
 
 type Props = { params: Promise<{ slug: string }> };
 
+const readStructure = cache(async () => {
+  const portal = await portalDestination();
+  const content = await publishedContent(portal?.href);
+  return { portal, content, structure: visibleSpaces(content?.spaces) };
+});
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const item = estrutura.find((entry) => entry.slug === slug);
+  const { structure } = await readStructure();
+  const item = structure.find((entry) => entry.slug === slug);
   return item
     ? {
         title: `${item.nome} | ETE Conectada`,
@@ -21,11 +29,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function StructurePage({ params }: Props) {
   const { slug } = await params;
-  const index = estrutura.findIndex((entry) => entry.slug === slug);
+  const { portal, content, structure } = await readStructure();
+  const index = structure.findIndex((entry) => entry.slug === slug);
   if (index < 0) notFound();
-  const item = estrutura[index];
-  const next = estrutura[(index + 1) % estrutura.length];
-  const portal = await portalDestination();
+  const item = structure[index];
+  const next = structure[(index + 1) % structure.length];
 
   return (
     <div className="site-page">
@@ -55,25 +63,34 @@ export default async function StructurePage({ params }: Props) {
             <h2>Sobre o espaço</h2>
             <p>{item.descricao}</p>
           </div>
-          <div className="detail-highlights">
-            <h2>Destaques</h2>
-            <ul>
-              {item.destaques.map((destaque) => (
-                <li key={destaque}>{destaque}</li>
-              ))}
-            </ul>
-          </div>
+          {(item.capacidade || item.destaques.length > 0) && (
+            <div className="detail-highlights">
+              <h2>Destaques</h2>
+              {item.capacidade && (
+                <p>Capacidade para {item.capacidade} pessoas</p>
+              )}
+              {item.destaques.length > 0 && (
+                <ul>
+                  {item.destaques.map((destaque, position) => (
+                    <li key={position}>{destaque}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </section>
-        <nav className="container detail-next" aria-label="Próximo espaço">
-          <Link href={`/estrutura/${next.slug}`} className="detail-next-link">
-            <span className="muted">Próximo espaço</span>
-            <strong>
-              {next.nome} <span aria-hidden="true">→</span>
-            </strong>
-          </Link>
-        </nav>
+        {structure.length > 1 && (
+          <nav className="container detail-next" aria-label="Próximo espaço">
+            <Link href={`/estrutura/${next.slug}`} className="detail-next-link">
+              <span className="muted">Próximo espaço</span>
+              <strong>
+                {next.nome} <span aria-hidden="true">→</span>
+              </strong>
+            </Link>
+          </nav>
+        )}
       </main>
-      <SiteFooter />
+      <SiteFooter schoolName={content?.schoolName} contact={content?.contact} />
     </div>
   );
 }

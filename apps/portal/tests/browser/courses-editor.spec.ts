@@ -92,10 +92,9 @@ test('a secretaria edita e publica um curso com foto da biblioteca', async ({
     const published = await (
       await page.request.get(base + '/api/publico/conteudo')
     ).json();
-    expect(published.content.courses[0]).toMatchObject({
-      slug: 'integrado-administracao',
-      summary: 'Resumo fictício do curso de Administração.',
-      photos: [released.id],
+    expect(published.content.cursos['integrado-administracao']).toMatchObject({
+      resumo: 'Resumo fictício do curso de Administração.',
+      fotos: [released.id],
     });
     expect(new URL(page.url()).search).toBe('');
     const buttons = page.locator('main button:visible');

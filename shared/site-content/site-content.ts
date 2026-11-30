@@ -1,68 +1,78 @@
+import { estrutura, spaceLimits, type SiteSpaces } from './site-spaces';
+import { courseLimits, cursos, type SiteCourses } from './site-courses';
+import {
+  siteContactFields,
+  type ContactField,
+  type SiteContact,
+} from './site-contact';
+
 // Contrato do conteúdo editável do site (EC-139). O portal guarda e publica;
-// o site só lê a versão publicada. Nome, história e, desde a EC-148, cursos.
+// o site só lê a versão publicada. Começa pelo nome e pela história.
+export type PatronContent = { biography: string; alt: string; caption: string };
+export type TimelineEntry = {
+  date: string;
+  title: string;
+  description: string;
+};
+
+export const heroFields = {
+  headline: { label: 'Primeira linha do título', max: 36 },
+  headlineSecond: { label: 'Segunda linha do título', max: 36 },
+  highlight: { label: 'Destaque do título', max: 36 },
+  description: { label: 'Apresentação da escola', max: 300 },
+  coursesLabel: { label: 'Botão de cursos', max: 40 },
+  portalLabel: { label: 'Link do portal na abertura', max: 40 },
+  caption: { label: 'Texto abaixo do logo da escola', max: 100 },
+} as const;
+export type HeroField = keyof typeof heroFields;
+export type HeroContent = Record<HeroField, string>;
+
+export const initialHero: HeroContent = {
+  headline: 'Nossa escola.',
+  headlineSecond: 'Sua história.',
+  highlight: 'Mais conectadas.',
+  description:
+    'Ensino Médio Integrado e cursos técnicos gratuitos em Administração, Desenvolvimento de Sistemas e Enfermagem, no Jardim Jordão.',
+  coursesLabel: 'Conhecer os cursos',
+  portalLabel: 'Acessar meu portal',
+  caption: 'Da nossa ETE. Para a nossa comunidade.',
+};
+
 export type SiteContent = {
   schemaVersion: 1;
   schoolName: string;
   history: string[];
-  // Ausente nas versões anteriores à EC-148: o site usa os cursos próprios.
-  courses?: SiteCourse[];
+  patron?: PatronContent;
+  timeline?: TimelineEntry[];
+  contact?: SiteContact;
+  hero?: HeroContent;
+  spaces?: SiteSpaces;
+  // EC-148: só os cursos editados, por slug. Ausente: o site usa os próprios.
+  cursos?: SiteCourses;
 };
-
-// Os cinco cursos da escola. A identidade (slug, sigla e modalidade) é fixa;
-// a secretaria edita o texto e escolhe fotos da biblioteca (EC-142).
-export const courseCatalogue = [
-  { slug: 'integrado-administracao', code: 'ADM', mode: 'INTEGRADO' },
-  {
-    slug: 'integrado-desenvolvimento-de-sistemas',
-    code: 'DS',
-    mode: 'INTEGRADO',
-  },
-  { slug: 'subsequente-administracao', code: 'ADM', mode: 'SUBSEQUENTE' },
-  {
-    slug: 'subsequente-desenvolvimento-de-sistemas',
-    code: 'DS',
-    mode: 'SUBSEQUENTE',
-  },
-  { slug: 'subsequente-enfermagem', code: 'ENF', mode: 'SUBSEQUENTE' },
-] as const;
-
-export type SiteCourse = {
-  slug: (typeof courseCatalogue)[number]['slug'];
-  name: string;
-  summary: string;
-  shift: string;
-  schedule: string;
-  duration: string;
-  seats: string | null;
-  learn: string[];
-  careers: string;
-  // Ids da biblioteca de imagens e vídeos, na ordem em que aparecem.
-  photos: string[];
-};
-
-export const courseLimits = {
-  name: { min: 3, max: 80 },
-  summary: { min: 10, max: 300 },
-  shift: { min: 3, max: 40 },
-  schedule: { min: 3, max: 120 },
-  duration: { min: 3, max: 120 },
-  seats: { min: 3, max: 120 },
-  learnItem: { min: 3, max: 160 },
-  learn: { min: 1, max: 8 },
-  careers: { min: 10, max: 400 },
-  photos: { max: 6 },
-} as const;
 
 export const siteContentLimits = {
   schoolName: { min: 3, max: 120 },
   paragraph: { min: 1, max: 1200 },
   paragraphs: { min: 1, max: 8 },
+  timelineEntries: 12,
+  patron: { biography: 1200, alt: 200, caption: 300 },
+  timeline: { date: 40, title: 120, description: 600 },
 } as const;
 
 export class SiteContentError extends Error {
   constructor(
     message: string,
-    readonly field: 'schoolName' | 'history' | 'courses' | 'content',
+    readonly field:
+      | 'schoolName'
+      | 'history'
+      | 'patron'
+      | 'timeline'
+      | 'contact'
+      | 'hero'
+      | 'spaces'
+      | 'cursos'
+      | 'content',
   ) {
     super(message);
   }
@@ -82,7 +92,18 @@ export function parseSiteContent(value: unknown): SiteContent {
   const keys = Object.keys(input);
   if (
     keys.some(
-      (k) => !['schemaVersion', 'schoolName', 'history', 'courses'].includes(k),
+      (k) =>
+        ![
+          'schemaVersion',
+          'schoolName',
+          'history',
+          'patron',
+          'timeline',
+          'contact',
+          'hero',
+          'spaces',
+          'cursos',
+        ].includes(k),
     ) ||
     input.schemaVersion !== 1
   )
@@ -116,98 +137,265 @@ export function parseSiteContent(value: unknown): SiteContent {
     schoolName,
     history: history as string[],
   };
-  if (input.courses !== undefined) result.courses = parseCourses(input.courses);
+  if (input.patron !== undefined) {
+    const { biography, alt, caption } = section(
+      input.patron,
+      siteContentLimits.patron,
+      'patron',
+      'os dados do patrono',
+      ['caption'],
+    );
+    result.patron = { biography, alt, caption };
+  }
+  if (input.timeline !== undefined) {
+    if (
+      !Array.isArray(input.timeline) ||
+      input.timeline.length > siteContentLimits.timelineEntries
+    )
+      throw new SiteContentError('Confira a quantidade de marcos.', 'timeline');
+    result.timeline = input.timeline.map((entry, index) => {
+      const { date, title, description } = section(
+        entry,
+        siteContentLimits.timeline,
+        'timeline',
+        `o marco ${index + 1}`,
+      );
+      return { date, title, description };
+    });
+  }
+  if (input.contact !== undefined) result.contact = parseContact(input.contact);
+  if (input.hero !== undefined) {
+    const limits = Object.fromEntries(
+      Object.entries(heroFields).map(([key, { max }]) => [key, max]),
+    ) as Record<HeroField, number>;
+    result.hero = section(input.hero, limits, 'hero', 'os textos da abertura');
+  }
+  if (input.spaces !== undefined) result.spaces = parseSpaces(input.spaces);
+  if (input.cursos !== undefined) result.cursos = parseCourses(input.cursos);
   return result;
+}
+
+function parseSpaces(value: unknown): SiteSpaces {
+  const error = new SiteContentError(
+    'Confira os dados dos espaços da escola.',
+    'spaces',
+  );
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw error;
+  const spaces: SiteSpaces = {};
+  for (const [slug, entry] of Object.entries(value)) {
+    const space = estrutura.find((item) => item.slug === slug);
+    if (
+      !space ||
+      typeof entry !== 'object' ||
+      entry === null ||
+      Array.isArray(entry)
+    )
+      throw error;
+    const label = `os dados de ${space.nome}`;
+    const { destaques, visivel, ...fields } = entry as Record<string, unknown>;
+    const { nome, resumo, descricao, capacidade } = section(
+      fields,
+      {
+        nome: spaceLimits.nome,
+        resumo: spaceLimits.resumo,
+        descricao: spaceLimits.descricao,
+        capacidade: 5,
+      },
+      'spaces',
+      label,
+      ['capacidade'],
+    );
+    const inventory = Array.isArray(destaques) ? destaques.map(text) : null;
+    if (
+      typeof visivel !== 'boolean' ||
+      !inventory ||
+      inventory.length > spaceLimits.destaques ||
+      inventory.some((item) => !item || item.length > spaceLimits.destaque) ||
+      (capacidade &&
+        (!/^\d+$/.test(capacidade) ||
+          Number(capacidade) < 1 ||
+          Number(capacidade) > spaceLimits.capacidade))
+    )
+      throw new SiteContentError(`Confira ${label}.`, 'spaces');
+    spaces[slug] = {
+      nome,
+      resumo,
+      descricao,
+      capacidade: capacidade && String(Number(capacidade)),
+      destaques: inventory as string[],
+      visivel,
+    };
+  }
+  return spaces;
 }
 
 const mediaId =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const courseKeys = [
-  'slug',
-  'name',
-  'summary',
-  'shift',
-  'schedule',
-  'duration',
-  'seats',
-  'learn',
-  'careers',
-  'photos',
-];
-const courseLabels = {
-  name: 'o nome',
-  summary: 'o resumo',
-  shift: 'o turno',
-  schedule: 'o horário',
-  duration: 'a duração',
-  seats: 'as vagas',
-  careers: 'onde atuar',
-} as const;
 
-// Os cinco cursos, na ordem do catálogo, sem campos a mais.
-function parseCourses(value: unknown): SiteCourse[] {
-  const fail = (message: string) => new SiteContentError(message, 'courses');
-  if (!Array.isArray(value) || value.length !== courseCatalogue.length)
-    throw fail('Envie os cinco cursos da escola.');
-  return value.map((raw, index) => {
-    const base = courseCatalogue[index];
+// EC-148: cada curso editado traz todos os campos; vagas podem ficar vazias.
+// Fotos: até seis ids diferentes da biblioteca, na ordem de exibição.
+function parseCourses(value: unknown): SiteCourses {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new SiteContentError('Confira os dados dos cursos.', 'cursos');
+  const courses: SiteCourses = {};
+  for (const [slug, entry] of Object.entries(value)) {
+    const curso = cursos.find((item) => item.slug === slug);
     if (
-      typeof raw !== 'object' ||
-      raw === null ||
-      Array.isArray(raw) ||
-      Object.keys(raw).some((k) => !courseKeys.includes(k)) ||
-      (raw as { slug?: unknown }).slug !== base.slug
+      !curso ||
+      typeof entry !== 'object' ||
+      entry === null ||
+      Array.isArray(entry)
     )
-      throw fail('Confira os cursos enviados.');
-    const c = raw as Record<string, unknown>;
-    const label = `${base.code} ${base.mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}`;
-    const field = (key: keyof typeof courseLabels, optional = false) => {
-      if (optional && (c[key] === null || c[key] === '')) return null;
-      const clean = text(c[key]);
-      const { min, max } = courseLimits[key];
-      if (!clean || clean.length < min || clean.length > max)
-        throw fail(
-          `Confira ${courseLabels[key]} de ${label} (${min} a ${max} caracteres).`,
-        );
-      return clean;
-    };
-    const { learn: ls, learnItem: li, photos: ps } = courseLimits;
+      throw new SiteContentError('Confira os dados dos cursos.', 'cursos');
+    const modalidade =
+      curso.modalidade === 'INTEGRADO' ? 'Integrado' : 'Subsequente';
+    const label = `os dados de ${curso.nome} (${modalidade})`;
+    const error = new SiteContentError(`Confira ${label}.`, 'cursos');
+    const { aprende, fotos, ...fields } = entry as Record<string, unknown>;
+    const { nome, resumo, turno, horario, duracao, vagas, atuacao } = section(
+      fields,
+      {
+        nome: courseLimits.nome,
+        resumo: courseLimits.resumo,
+        turno: courseLimits.turno,
+        horario: courseLimits.horario,
+        duracao: courseLimits.duracao,
+        vagas: courseLimits.vagas,
+        atuacao: courseLimits.atuacao,
+      },
+      'cursos',
+      label,
+      ['vagas'],
+    );
+    const learn = Array.isArray(aprende) ? aprende.map(text) : null;
     if (
-      !Array.isArray(c.learn) ||
-      c.learn.length < ls.min ||
-      c.learn.length > ls.max
+      !learn ||
+      !learn.length ||
+      learn.length > courseLimits.aprende ||
+      learn.some((item) => !item || item.length > courseLimits.aprendeItem)
     )
-      throw fail(
-        `${label}: o que se aprende precisa ter de ${ls.min} a ${ls.max} itens.`,
+      throw error;
+    if (
+      !Array.isArray(fotos) ||
+      fotos.length > courseLimits.fotos ||
+      fotos.some((id) => typeof id !== 'string' || !mediaId.test(id)) ||
+      new Set(fotos.map((id: string) => id.toLowerCase())).size !== fotos.length
+    )
+      throw new SiteContentError(
+        `Escolha até ${courseLimits.fotos} fotos diferentes para ${curso.nome} (${modalidade}).`,
+        'cursos',
       );
-    const learn = c.learn.map((item, i) => {
-      const clean = text(item);
-      if (!clean || clean.length < li.min || clean.length > li.max)
-        throw fail(
-          `${label}: confira o item ${i + 1} do que se aprende (${li.min} a ${li.max} caracteres).`,
-        );
-      return clean;
-    });
-    if (
-      !Array.isArray(c.photos) ||
-      c.photos.length > ps.max ||
-      c.photos.some((id) => typeof id !== 'string' || !mediaId.test(id)) ||
-      new Set(c.photos).size !== c.photos.length
-    )
-      throw fail(`${label}: escolha até ${ps.max} fotos diferentes.`);
-    return {
-      slug: base.slug,
-      name: field('name')!,
-      summary: field('summary')!,
-      shift: field('shift')!,
-      schedule: field('schedule')!,
-      duration: field('duration')!,
-      seats: field('seats', true),
-      learn,
-      careers: field('careers')!,
-      photos: (c.photos as string[]).map((id) => id.toLowerCase()),
+    courses[slug] = {
+      nome,
+      resumo,
+      turno,
+      horario,
+      duracao,
+      vagas,
+      aprende: learn as string[],
+      atuacao,
+      fotos: (fotos as string[]).map((id) => id.toLowerCase()),
     };
-  });
+  }
+  return courses;
+}
+
+function httpsUrl(value: string) {
+  if (!value) return true;
+  if (!/^https:\/\//i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.hostname && !url.username && !url.password);
+  } catch {
+    return false;
+  }
+}
+
+function parseContact(value: unknown): SiteContact {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new SiteContentError(
+      'Confira os dados de contato e localização.',
+      'contact',
+    );
+  const input = value as Record<string, unknown>;
+  const fields = Object.keys(siteContactFields) as ContactField[];
+  if (Object.keys(input).length !== fields.length)
+    throw new SiteContentError(
+      'Confira os campos de contato e localização.',
+      'contact',
+    );
+  const contact = {} as SiteContact;
+  for (const field of fields) {
+    const { label, max, required } = siteContactFields[field];
+    const item = text(input[field]);
+    if (item === null || item.length > max || (required && !item))
+      throw new SiteContentError(`Confira o campo ${label}.`, 'contact');
+    contact[field] = item;
+  }
+
+  const coordinate = (value: string, limit: number) =>
+    /^-?\d+(?:\.\d+)?$/.test(value) && Math.abs(Number(value)) <= limit;
+  if (!coordinate(contact.latitude, 85) || !coordinate(contact.longitude, 180))
+    throw new SiteContentError(
+      'Informe coordenadas válidas usando ponto decimal.',
+      'contact',
+    );
+  if (!/^\d{5}-?\d{3}$/.test(contact.postalCode))
+    throw new SiteContentError('Informe um CEP de oito dígitos.', 'contact');
+  contact.postalCode = contact.postalCode.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  const phone = (value: string) =>
+    /^\+?(?:[ .()-]*\d){10,15}$/.test(value) &&
+    (value.startsWith('+') || value.replace(/\D/g, '').length <= 11);
+  if (
+    (contact.phone && !phone(contact.phone)) ||
+    (contact.whatsapp && !phone(contact.whatsapp))
+  )
+    throw new SiteContentError(
+      'Confira o telefone e o WhatsApp. Use + para informar o código do país.',
+      'contact',
+    );
+  if (contact.email && !/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(contact.email))
+    throw new SiteContentError('Informe um e-mail válido.', 'contact');
+  if (contact.instagram && !/^@?[a-z0-9_.]{1,30}$/i.test(contact.instagram))
+    throw new SiteContentError('Informe o usuário do Instagram.', 'contact');
+  if (
+    !httpsUrl(contact.routeUrl) ||
+    !httpsUrl(contact.socialUrl) ||
+    Boolean(contact.socialUrl) !== Boolean(contact.socialName)
+  )
+    throw new SiteContentError(
+      'Use links HTTPS e preencha o nome e o link da outra rede juntos.',
+      'contact',
+    );
+  return contact;
+}
+
+function section<K extends string>(
+  value: unknown,
+  limits: Record<K, number>,
+  field: 'patron' | 'timeline' | 'hero' | 'spaces' | 'cursos',
+  label: string,
+  optional: NoInfer<K>[] = [],
+): Record<K, string> {
+  const error = new SiteContentError(`Confira ${label}.`, field);
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw error;
+  const input = value as Record<string, unknown>;
+  const keys = Object.keys(limits) as K[];
+  if (Object.keys(input).length !== keys.length) throw error;
+  const normalized = {} as Record<K, string>;
+  for (const key of keys) {
+    const item = text(input[key]);
+    if (
+      item === null ||
+      (!item && !optional.includes(key)) ||
+      item.length > limits[key]
+    )
+      throw error;
+    normalized[key] = item;
+  }
+  return normalized;
 }
 
 // Versão inicial: o texto que o site já publica em apps/site/content/escola.ts.
@@ -222,107 +410,36 @@ export const initialSiteContent: SiteContent = {
   ],
 };
 
-// Cursos iniciais: o texto que o site já publica em apps/site/content/escola.ts.
-// O teste test-site-content-input garante que as duas cópias continuam iguais.
-export const initialCourses: SiteCourse[] = [
+export const initialTimeline: TimelineEntry[] = [
   {
-    slug: 'integrado-administracao',
-    name: 'Administração',
-    summary:
-      'Ensino Médio completo e formação técnica para atuar na gestão de empresas, órgãos públicos e organizações sociais.',
-    shift: 'Integral',
-    schedule: 'Jornada integral, de segunda a sexta',
-    duration: '3 anos, junto com o Ensino Médio',
-    seats: null,
-    learn: [
-      'Rotinas administrativas, documentos e atendimento',
-      'Noções de contabilidade, finanças e custos',
-      'Gestão de pessoas, marketing e vendas',
-      'Logística, estoques e compras',
-      'Empreendedorismo e planejamento de negócios',
-    ],
-    careers:
-      'Empresas de todos os portes, escritórios, comércio, serviços, setor público e negócio próprio.',
-    photos: [],
+    date: '1959',
+    title: 'O patrono',
+    description:
+      'O advogado José David Gil Rodrigues funda no Recife o escritório que leva seu nome.',
   },
   {
-    slug: 'integrado-desenvolvimento-de-sistemas',
-    name: 'Desenvolvimento de Sistemas',
-    summary:
-      'Ensino Médio completo e formação técnica para criar sites, aplicativos e sistemas, com aulas práticas no Espaço 4.0.',
-    shift: 'Integral',
-    schedule: 'Jornada integral, de segunda a sexta',
-    duration: '3 anos, junto com o Ensino Médio',
-    seats: null,
-    learn: [
-      'Lógica e linguagens de programação',
-      'Desenvolvimento web: HTML, CSS e JavaScript',
-      'Banco de dados e modelagem',
-      'Análise de requisitos, testes e metodologias ágeis',
-      'Projeto integrador com soluções reais',
-    ],
-    careers:
-      'Empresas de tecnologia, fábricas de software, setores de TI, startups e trabalho como desenvolvedor autônomo.',
-    photos: [],
+    date: '2016',
+    title: 'Inauguração',
+    description:
+      'Em 29 de fevereiro, a escola abre as portas com cerca de 180 estudantes do 1º ano do Integrado, em Administração e Informática.',
   },
   {
-    slug: 'subsequente-administracao',
-    name: 'Administração',
-    summary:
-      'Para quem já concluiu o Ensino Médio e quer uma profissão técnica na área de gestão, estudando à noite.',
-    shift: 'Noite',
-    schedule: 'Segunda a sexta, das 18h20 às 21h00',
-    duration: '3 módulos semestrais (1 ano e meio)',
-    seats: '90 vagas na seleção 2027.1',
-    learn: [
-      'Rotinas administrativas, documentos e atendimento',
-      'Noções de contabilidade, finanças e custos',
-      'Gestão de pessoas, marketing e vendas',
-      'Logística, estoques e compras',
-      'Empreendedorismo e planejamento de negócios',
-    ],
-    careers:
-      'Empresas de todos os portes, escritórios, comércio, serviços, setor público e negócio próprio.',
-    photos: [],
+    date: '2024',
+    title: 'Escola para a comunidade',
+    description:
+      'No projeto "Declare certo", estudantes de ADM e DS ajudam mais de 70 pessoas a declarar o Imposto de Renda.',
   },
   {
-    slug: 'subsequente-desenvolvimento-de-sistemas',
-    name: 'Desenvolvimento de Sistemas',
-    summary:
-      'Para quem já concluiu o Ensino Médio e quer entrar na área de tecnologia, do design de interfaces à programação web.',
-    shift: 'Noite',
-    schedule: 'Segunda a sexta, das 18h20 às 21h00',
-    duration: '3 módulos semestrais (1 ano e meio)',
-    seats: '45 vagas na seleção 2027.1',
-    learn: [
-      'Lógica e linguagens de programação',
-      'Programação web com HTML5 e CSS3',
-      'Ilustração vetorial e edição de imagens para web',
-      'Banco de dados e metodologias ágeis',
-      'Projetos integradores em grupo',
-    ],
-    careers:
-      'Empresas de tecnologia, fábricas de software, setores de TI, startups e trabalho como desenvolvedor autônomo.',
-    photos: [],
-  },
-  {
-    slug: 'subsequente-enfermagem',
-    name: 'Enfermagem',
-    summary:
-      'Formação de técnicos em enfermagem, com aulas práticas no laboratório da escola e estágio supervisionado.',
-    shift: 'Noite',
-    schedule: 'Segunda a sexta, das 18h20 às 21h00',
-    duration: '4 módulos semestrais (2 anos)',
-    seats: '45 vagas na seleção 2027.1',
-    learn: [
-      'Fundamentos e técnicas de enfermagem',
-      'Primeiros socorros e urgência',
-      'Saúde coletiva e da família',
-      'Cuidado à criança, à mulher e ao idoso',
-      'Biossegurança e administração de medicamentos',
-    ],
-    careers:
-      'Hospitais, unidades de saúde, clínicas, laboratórios, home care e programas de saúde pública.',
-    photos: [],
+    date: 'Hoje',
+    title: 'Cinco cursos, dois turnos',
+    description:
+      'Integrado em ADM e DS e, à noite, Subsequente em ADM, DS e Enfermagem, com 12 salas e até 540 alunos por turno.',
   },
 ];
+
+export const initialPatron: PatronContent = {
+  biography:
+    'A escola leva o nome do advogado pernambucano José David Gil Rodrigues, nascido em 14 de fevereiro de 1928. Em 1959, fundou no Recife o escritório de advocacia que leva seu nome e segue em atividade até hoje. Faleceu em 1997, em Fernando de Noronha.',
+  alt: 'Foto do Advogado José David Gil Rodrigues',
+  caption: '',
+};

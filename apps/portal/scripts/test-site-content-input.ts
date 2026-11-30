@@ -1,13 +1,28 @@
+import {
+  estrutura,
+  initialSpace,
+  visibleSpaces,
+} from '../../../shared/site-content/site-spaces';
+import {
+  contactLinks,
+  contactMap,
+  initialSiteContact,
+} from '../../../shared/site-content/site-contact';
 import assert from 'node:assert/strict';
 import {
-  courseCatalogue,
-  initialCourses,
+  courseLimits,
+  cursos,
+  initialCourse,
+  publishedCourses,
+} from '../../../shared/site-content/site-courses';
+import {
+  initialHero,
   initialSiteContent,
   parseSiteContent,
   siteContentLimits,
   SiteContentError,
 } from '../../../shared/site-content/site-content';
-import { cursos, escola, historia } from '../../site/content/escola';
+import { escola, historia } from '../../site/content/escola';
 
 // A versão inicial do painel é o texto que o site já publica.
 assert.equal(initialSiteContent.schoolName, escola.nome);
@@ -63,76 +78,179 @@ for (const [input, field] of rejected)
     (error) => error instanceof SiteContentError && error.field === field,
     JSON.stringify(input)?.slice(0, 80),
   );
-// Cursos (EC-148): o valor inicial é o que o site já mostra.
-assert.deepEqual(
-  initialCourses,
-  cursos.map((c) => ({
-    slug: c.slug,
-    name: c.nome,
-    summary: c.resumo,
-    shift: c.turno,
-    schedule: c.horario,
-    duration: c.duracao,
-    seats: c.vagas ?? null,
-    learn: c.aprende,
-    careers: c.atuacao,
-    photos: [],
-  })),
-);
-assert.deepEqual(
-  courseCatalogue.map((c) => c.slug),
-  cursos.map((c) => c.slug),
-);
-const withCourses = { ...valid, courses: initialCourses };
-assert.deepEqual(parseSiteContent(withCourses).courses, initialCourses);
-// Versão publicada antes da EC-148 continua válida, sem cursos.
-assert.equal(parseSiteContent(valid).courses, undefined);
-const photo = '6f1c2d3e-4b5a-4c6d-8e7f-0123456789ab';
-const edited: Array<Record<string, unknown>> = structuredClone(initialCourses);
-edited[0] = {
-  ...edited[0],
-  name: '  Gestão   e negócios ',
-  seats: '',
-  photos: [photo.toUpperCase()],
+const patron = {
+  biography: 'Biografia fictícia.',
+  alt: 'Retrato fictício',
+  caption: '',
 };
-const parsedCourse = parseSiteContent({ ...valid, courses: edited })
-  .courses![0];
-assert.equal(parsedCourse.name, 'Gestão e negócios');
-assert.equal(parsedCourse.seats, null);
-assert.deepEqual(parsedCourse.photos, [photo]);
-const course = (change: Record<string, unknown>, index = 0) => {
-  const list: unknown[] = structuredClone(initialCourses);
-  list[index] = { ...(list[index] as object), ...change };
-  return { ...valid, courses: list };
-};
-const badCourses: unknown[] = [
-  { ...valid, courses: initialCourses.slice(0, 4) },
-  { ...valid, courses: [...initialCourses].reverse() },
-  { ...valid, courses: 'todos' },
-  course({ slug: 'outro-curso' }),
-  course({ extra: true }),
-  course({ name: 'AB' }),
-  course({ summary: 'curto' }),
-  course({ careers: null }),
-  course({ shift: 'x'.repeat(41) }),
-  course({ learn: [] }),
-  course({ learn: Array(9).fill('Item válido') }),
-  course({ learn: ['ok', 'linha\nquebrada'] }),
-  course({ photos: [photo, photo] }),
-  course({
-    photos: Array(7)
-      .fill(0)
-      .map((_, i) => photo.slice(0, -1) + i),
-  }),
-  course({ photos: ['../imagem.jpg'] }),
-  course({ seats: 7 }, 4),
+const timeline = [
+  { date: 'Hoje', title: 'Segundo marco', description: 'Descrição fictícia.' },
+  {
+    date: '29/11/2026',
+    title: 'Primeiro marco',
+    description: 'Descrição fictícia.',
+  },
 ];
-for (const input of badCourses)
+assert.deepEqual(parseSiteContent({ ...valid, patron, timeline }), {
+  ...valid,
+  patron,
+  timeline,
+});
+assert.deepEqual(parseSiteContent({ ...valid, timeline: [] }).timeline, []);
+assert.throws(
+  () => parseSiteContent({ ...valid, patron: { ...patron, alt: '' } }),
+  SiteContentError,
+);
+assert.throws(
+  () =>
+    parseSiteContent({ ...valid, timeline: [{ ...timeline[0], date: '' }] }),
+  SiteContentError,
+);
+console.log(
+  'OK: contrato do conteúdo do site valida história, patrono e ordem dos marcos.',
+);
+
+const contact = {
+  ...initialSiteContact,
+  postalCode: '54320230',
+  email: 'secretaria+teste@example.invalid',
+};
+const parsedContact = parseSiteContent({ ...valid, contact }).contact!;
+assert.equal(parsedContact.postalCode, '54320-230');
+assert.equal(
+  new URL(contactMap(parsedContact).mapSrc).searchParams.get('marker'),
+  '-8.1399278,-34.9460059',
+);
+assert.ok(
+  contactLinks(parsedContact).some(
+    ({ href }) => href === 'https://wa.me/5581984945485',
+  ),
+);
+assert.ok(
+  contactLinks(parsedContact).some(
+    ({ href }) => href === 'mailto:secretaria+teste@example.invalid',
+  ),
+);
+for (const fields of [
+  { latitude: '86' },
+  { longitude: '181' },
+  { latitude: '0x10' },
+  { postalCode: '54320' },
+  { whatsapp: '5581984945485' },
+  { routeUrl: 'javascript:alert(1)' },
+  { routeUrl: 'https://user:password@example.invalid' },
+  { socialUrl: 'https://example.invalid' },
+  { email: 'teste@example.invalid?cc=other' },
+]) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, contact: { ...contact, ...fields } }),
+    (error) => error instanceof SiteContentError && error.field === 'contact',
+  );
+}
+console.log('OK: endereço, coordenadas, contato e links do site.');
+
+assert.deepEqual(
+  parseSiteContent({ ...valid, hero: initialHero }).hero,
+  initialHero,
+);
+for (const headline of [' ', 'x'.repeat(37), 'linha\nquebrada']) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, hero: { ...initialHero, headline } }),
+    (error) => error instanceof SiteContentError && error.field === 'hero',
+  );
+}
+console.log(
+  'OK: textos da abertura são validados e versões antigas continuam legíveis.',
+);
+
+const currentSpace = estrutura.find((space) => space.slug === 'espaco-cria')!;
+const edit = {
+  ...initialSpace(currentSpace),
+  nome: 'Laboratório de teste',
+  capacidade: '0024',
+};
+const spaceContent = parseSiteContent({
+  ...valid,
+  spaces: { 'espaco-cria': edit },
+});
+assert.equal(spaceContent.spaces?.['espaco-cria'].capacidade, '24');
+assert.equal(
+  visibleSpaces(spaceContent.spaces).find(
+    (space) => space.slug === 'espaco-cria',
+  )?.nome,
+  edit.nome,
+);
+assert.ok(
+  !visibleSpaces({ 'espaco-cria': { ...edit, visivel: false } }).some(
+    (space) => space.slug === 'espaco-cria',
+  ),
+);
+for (const spaces of [
+  { inexistente: edit },
+  { 'espaco-cria': { ...edit, capacidade: '-4' } },
+  { 'espaco-cria': { ...edit, visivel: 'false' } },
+  { 'espaco-cria': { ...edit, destaques: ['x'.repeat(121)] } },
+]) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, spaces }),
+    (error) => error instanceof SiteContentError && error.field === 'spaces',
+  );
+}
+console.log(
+  'OK: edição e visibilidade dos espaços são validadas sem alterar a referência original.',
+);
+
+// EC-148: cursos editados por slug, com fotos da biblioteca.
+const photo = '6f1c2d3e-4b5a-4c6d-8e7f-0123456789ab';
+const adm = cursos[0];
+const editedCourse = {
+  ...initialCourse(adm),
+  nome: '  Gestão   e negócios ',
+  vagas: '',
+  fotos: [photo.toUpperCase()],
+};
+const parsedCourses = parseSiteContent({
+  ...valid,
+  cursos: { [adm.slug]: editedCourse },
+}).cursos!;
+assert.deepEqual(Object.keys(parsedCourses), [adm.slug]);
+assert.equal(parsedCourses[adm.slug].nome, 'Gestão e negócios');
+assert.equal(parsedCourses[adm.slug].vagas, '');
+assert.deepEqual(parsedCourses[adm.slug].fotos, [photo]);
+// Sem edição: o site mostra o curso como está; vagas vazias somem.
+const merged = publishedCourses(parsedCourses);
+assert.equal(merged.length, cursos.length);
+assert.equal(merged[0].nome, 'Gestão e negócios');
+assert.equal(merged[0].vagas, undefined);
+assert.deepEqual(merged[1], { ...cursos[1], fotos: [] });
+assert.equal(parseSiteContent(valid).cursos, undefined);
+const withCourse = (change: Record<string, unknown>, slug = adm.slug) => ({
+  ...valid,
+  cursos: { [slug]: { ...initialCourse(adm), ...change } },
+});
+for (const input of [
+  { ...valid, cursos: [] },
+  withCourse({}, 'curso-inventado'),
+  withCourse({ extra: true }),
+  withCourse({ nome: '' }),
+  withCourse({ resumo: 'x'.repeat(courseLimits.resumo + 1) }),
+  withCourse({ atuacao: null }),
+  withCourse({ aprende: [] }),
+  withCourse({ aprende: Array(courseLimits.aprende + 1).fill('Item') }),
+  withCourse({ aprende: ['ok', 'linha\nquebrada'] }),
+  withCourse({ fotos: [photo, photo.toUpperCase()] }),
+  withCourse({
+    fotos: Array.from({ length: courseLimits.fotos + 1 }, (_, i) =>
+      photo.replace(/b$/, String(i)),
+    ),
+  }),
+  withCourse({ fotos: ['../imagem.jpg'] }),
+])
   assert.throws(
     () => parseSiteContent(input),
-    (error) => error instanceof SiteContentError && error.field === 'courses',
-    JSON.stringify(input)?.slice(0, 120),
+    (error) => error instanceof SiteContentError && error.field === 'cursos',
+    JSON.stringify(input).slice(0, 120),
   );
 console.log(
-  'OK: contrato do conteúdo do site valida nome, história e os cinco cursos.',
+  'OK: cursos editados por slug, fotos e mescla com o texto do site.',
 );

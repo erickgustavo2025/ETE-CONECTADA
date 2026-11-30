@@ -50,7 +50,8 @@
 }
 
 .editor input,
-.editor textarea {
+.editor textarea,
+.editor select {
   width: 100%;
   min-height: 44px;
   font: inherit;
@@ -114,4 +115,28 @@
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.form fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  border: 1px solid #cbd8ec;
+  border-radius: 8px;
+}
+
+.preview ol {
+  margin-block: 0;
+  padding-inline-start: 1.5rem;
+}
+
+.editor input[type='checkbox'] {
+  inline-size: 1.2rem;
+  min-height: auto;
+  margin-inline-end: 0.5rem;
+}
+
+.spaceVisibility {
+  display: flex;
+  align-items: center;
+  min-block-size: 44px;
 }
