@@ -938,6 +938,39 @@ main {
 }
 
 /* Página de um espaço */
+.detail-media {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1.5rem 3rem;
+}
+.detail-media h2,
+.space-gallery p,
+.space-gallery figure,
+figure.space-gallery {
+  margin: 0;
+}
+.space-gallery img,
+.space-gallery video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--pale);
+}
+.space-gallery figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+.space-gallery-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
 .structure-card,
 .detail-hero,
 .detail-body,
