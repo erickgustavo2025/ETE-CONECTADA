@@ -119,6 +119,9 @@ test('secretaria consulta o histórico de ações e o aluno não tem acesso', as
     await expect(actions.getByText('Operação ' + operation)).toBeVisible();
 
     await page.getByLabel('Nome ou matrícula do aluno').fill('IRIS FICTICIA');
+    await page
+      .getByLabel('Responsável', { exact: true })
+      .fill('secretaria ficticia');
     await page.getByLabel('Categoria').selectOption('ACESSO');
     await page.getByLabel('Data inicial').fill('2026-11-17');
     await page.getByLabel('Data final').fill('2026-11-17');

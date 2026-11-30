@@ -111,15 +111,17 @@ async function main() {
         headers: { Cookie: staff.cookie },
       })
     ).text();
-    for (const name of [
-      'records',
-      'query',
-      'mode',
-      'status',
-      'className',
-      'from',
-      'to',
-    ]) {
+    // As abas Documentos e Solicitações também aguardam a hidratação.
+    for (const label of ['Documentos', 'Solicitações']) {
+      const tab = html.match(
+        new RegExp('<button[^>]*>' + label + '</button>'),
+      )?.[0];
+      assert.ok(
+        tab?.includes('disabled=""') && tab.includes('aria-pressed='),
+        'Aba aguarda hidratação antes de aceitar clique: ' + label,
+      );
+    }
+    for (const name of ['query', 'mode', 'status', 'className', 'from', 'to']) {
       const control = html.match(
         new RegExp('<(?:select|input)[^>]*name="' + name + '"[^>]*>'),
       )?.[0];

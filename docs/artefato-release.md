@@ -6,6 +6,21 @@ O envio é solicitado por execução manual do workflow de imagens, depois do te
 
 Antes de solicitar o pacote de uma branch, execute manualmente CI e análise de segurança nessa mesma branch e confira que ambos aprovaram o mesmo commit. Não envie outro commit entre essas execuções e a solicitação das imagens. Na main, os checks automáticos do push também servem. A execução manual fica disponível depois que a configuração estiver integrada na branch padrão.
 
+Para ensaiar a partir do terminal, use o nome da branch nos dois disparos.
+
+```bash
+release_branch=nome-da-branch
+gh workflow run ci.yml --ref "$release_branch"
+gh workflow run security.yml --ref "$release_branch"
+gh run list --branch "$release_branch" --event workflow_dispatch
+```
+
+Quando CI e segurança concluírem com sucesso no mesmo SHA, solicite o pacote.
+
+```bash
+gh workflow run images.yml --ref "$release_branch"
+```
+
 Antes de guardar os arquivos, o workflow exige CI e análise de segurança aprovados no mesmo commit, branch e repositório, originados de push ou execução manual. Confere a execução mais recente elegível e todos os jobs obrigatórios: PR, agendamento, sucesso antigo, execução cancelada ou job ignorado não substituem a verificação atual.
 
 ## Conteúdo e identidade
