@@ -113,6 +113,9 @@ model Account {
   siteContentDrafts SiteContentDraft[]
   classImageVersions ClassImageVersion[]
   classNicknameVersions ClassNicknameVersion[]
+  mediaVideoFiles MediaVideoFile[]
+  mediaItems MediaItem[]
+  mediaVersions MediaVersion[]
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   studentId    String?  @unique @map("student_id") @db.Uuid
   staffName    String?  @map("staff_name") @db.VarChar(180)
@@ -536,4 +539,73 @@ model ClassNicknameVersion {
   @@index([scopeId, createdAt(sort: Desc)], map: "class_nickname_versions_scope_idx")
   @@index([createdById], map: "class_nickname_versions_created_by_idx")
   @@map("class_nickname_versions")
+}
+
+// EC-142: biblioteca de imagens e vídeos. Tudo é acrescentado; remover e
+// restaurar criam versões. O estado atual é a versão de maior número.
+model MediaFile {
+  sha256 String @id @db.Char(64)
+  mime String @db.VarChar(16)
+  bytes Bytes @db.ByteA
+  width Int
+  height Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  imageVersions MediaVersion[] @relation("MediaVersionImage")
+  posterVersions MediaVersion[] @relation("MediaVersionPoster")
+  @@map("media_files")
+}
+
+// Vídeo guardado em MEDIA_STORAGE_DIR/videos/<sha256>.
+model MediaVideoFile {
+  sha256 String @id @db.Char(64)
+  mime String @db.VarChar(16)
+  sizeBytes BigInt @map("size_bytes")
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  versions MediaVersion[]
+  @@index([createdById], map: "media_video_files_created_by_idx")
+  @@map("media_video_files")
+}
+
+model MediaItem {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  kind String @db.VarChar(8)
+  requestKey String @unique @map("request_key") @db.Uuid
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  versions MediaVersion[]
+  @@index([createdById], map: "media_items_created_by_idx")
+  @@map("media_items")
+}
+
+model MediaVersion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  mediaId String @map("media_id") @db.Uuid
+  number Int
+  action String @db.VarChar(8)
+  restoredFrom Int? @map("restored_from")
+  fileSha256 String? @map("file_sha256") @db.Char(64)
+  videoSha256 String? @map("video_sha256") @db.Char(64)
+  posterSha256 String? @map("poster_sha256") @db.Char(64)
+  title String @db.VarChar(100)
+  altText String @map("alt_text") @db.VarChar(250)
+  caption String? @db.VarChar(300)
+  credit String? @db.VarChar(120)
+  public Boolean
+  removed Boolean
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  media MediaItem @relation(fields: [mediaId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  file MediaFile? @relation("MediaVersionImage", fields: [fileSha256], references: [sha256], onDelete: Restrict, onUpdate: NoAction)
+  video MediaVideoFile? @relation(fields: [videoSha256], references: [sha256], onDelete: Restrict, onUpdate: NoAction)
+  poster MediaFile? @relation("MediaVersionPoster", fields: [posterSha256], references: [sha256], onDelete: Restrict, onUpdate: NoAction)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@unique([mediaId, number])
+  @@index([fileSha256], map: "media_versions_file_idx")
+  @@index([videoSha256], map: "media_versions_video_idx")
+  @@index([posterSha256], map: "media_versions_poster_idx")
+  @@index([createdById], map: "media_versions_created_by_idx")
+  @@map("media_versions")
 }

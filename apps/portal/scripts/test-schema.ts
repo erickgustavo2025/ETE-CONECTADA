@@ -37,6 +37,11 @@ const columns: Record<string, string> = {
     'id scope_id mode course_label class_name period_label mime bytes sha256 created_by_id created_at',
   class_nickname_versions:
     'id scope_id mode course_label class_name period_label nickname created_by_id created_at',
+  media_files: 'sha256 mime bytes width height created_at',
+  media_video_files: 'sha256 mime size_bytes created_by_id created_at',
+  media_items: 'id kind request_key created_by_id created_at',
+  media_versions:
+    'id media_id number action restored_from file_sha256 video_sha256 poster_sha256 title alt_text caption credit public removed created_by_id created_at',
   account_email_changes:
     'account_id new_email token_hash credential_hash created_at expires_at',
   password_reset_tokens:
@@ -325,6 +330,10 @@ async function main() {
       ['site_maintenance_events', 'site_maintenance_events_immutable'],
       ['class_image_versions', 'class_image_versions_immutable'],
       ['class_nickname_versions', 'class_nickname_versions_immutable'],
+      ['media_files', 'media_files_immutable'],
+      ['media_video_files', 'media_video_files_immutable'],
+      ['media_items', 'media_items_immutable'],
+      ['media_versions', 'media_versions_immutable'],
       ['staff_access_events', 'staff_access_events_immutable'],
       ['student_access_changes', 'student_access_changes_immutable'],
       ['enrollment_import_history', 'enrollment_import_history_immutable'],
