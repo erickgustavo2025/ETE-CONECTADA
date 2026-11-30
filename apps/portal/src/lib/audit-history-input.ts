@@ -10,6 +10,7 @@ export type AuditCategory = (typeof auditCategories)[number];
 export type AuditFilters = {
   category: AuditCategory | null;
   student: string;
+  actor: string;
   from: string | null;
   until: string | null;
   page: number;
@@ -43,7 +44,19 @@ function validDate(value: string) {
   );
 }
 
-const allowedFilters = ['categoria', 'aluno', 'inicio', 'fim', 'pagina'];
+const allowedFilters = [
+  'categoria',
+  'aluno',
+  'responsavel',
+  'inicio',
+  'fim',
+  'pagina',
+];
+
+const validText = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.trim().length <= 100 &&
+  !Array.from(value).some((char) => char < ' ' || char === '\u007f');
 
 export function parseAuditFilters(
   search: Record<string, unknown>,
@@ -53,6 +66,7 @@ export function parseAuditFilters(
   const {
     categoria = '',
     aluno = '',
+    responsavel = '',
     inicio = '',
     fim = '',
     pagina = '1',
@@ -62,12 +76,7 @@ export function parseAuditFilters(
     (categoria && !categoryIsValid(categoria))
   )
     return null;
-  if (
-    typeof aluno !== 'string' ||
-    aluno.trim().length > 100 ||
-    Array.from(aluno).some((char) => char < ' ' || char === '\u007f')
-  )
-    return null;
+  if (!validText(aluno) || !validText(responsavel)) return null;
   if (typeof inicio !== 'string' || (inicio && !validDate(inicio))) return null;
   if (
     typeof fim !== 'string' ||
@@ -80,6 +89,7 @@ export function parseAuditFilters(
   return {
     category: categoria ? (categoria as AuditCategory) : null,
     student: aluno.trim(),
+    actor: responsavel.trim(),
     from: inicio || null,
     until: fim || null,
     page: Number(pagina),

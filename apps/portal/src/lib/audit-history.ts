@@ -23,6 +23,10 @@ export async function listAuditHistory(
     filters.student
       ? Prisma.sql`(strpos(lower(translate(normalize(s.full_name), ${accents}, ${ascii})), ${searchName(filters.student)}) > 0 OR starts_with(s.school_registration, ${filters.student}))`
       : Prisma.empty,
+    // Mesmo nome mostrado em "Responsável" na tela, sem acentos e sem caixa.
+    filters.actor
+      ? Prisma.sql`strpos(lower(translate(normalize(COALESCE(e.actor_label, staff_account.staff_name, staff.full_name)), ${accents}, ${ascii})), ${searchName(filters.actor)}) > 0`
+      : Prisma.empty,
     filters.from
       ? Prisma.sql`e.at >= (${filters.from}::date::timestamp AT TIME ZONE 'America/Recife')`
       : Prisma.empty,

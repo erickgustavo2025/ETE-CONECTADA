@@ -14,8 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Escopo das imagens
+    permissions:
+      contents: read
+    uses: ./.github/workflows/change-scope.yml
+
   fap:
     name: Testar laboratório FAP com as imagens publicadas
+    needs: scope
+    if: needs.scope.outputs.docs_only == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -25,7 +33,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Conferir cadastro e convite pelo SMTP local
         run: |
           if git rev-parse --verify HEAD^ >/dev/null 2>&1 &&
@@ -37,6 +45,8 @@ jobs:
           node .github/scripts/test-fap.mjs
   images:
     name: Construir e testar site e portal
+    needs: scope
+    if: needs.scope.outputs.docs_only == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
