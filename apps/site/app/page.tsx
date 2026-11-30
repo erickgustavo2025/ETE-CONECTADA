@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { resolveIdentityMedia } from '../../../shared/site-content/site-identity';
 import { mediaPoster, mediaSource } from '../../../shared/media/public-media';
 import { publishedMedia } from '../lib/media';
 import { visibleSpaces } from '../../../shared/site-content/site-spaces';
@@ -17,7 +18,7 @@ import EnrollmentNumbers from '../components/enrollment-numbers';
 import HeroVideo from '../components/hero-video';
 import ModalityTabs from '../components/modality-tabs';
 import StructureCarousel from '../components/structure-carousel';
-import { SiteFooter, SiteHeader } from '../components/site-shell';
+import { BrandImage, SiteFooter, SiteHeader } from '../components/site-shell';
 import {
   escola,
   historia,
@@ -243,6 +244,7 @@ export default async function Home() {
   const history = content?.history ?? historia;
   // Uma ida ao catálogo da biblioteca, só quando o conteúdo usa alguma imagem.
   const media =
+    content?.identityMedia ||
     content?.portraitMediaId ||
     Object.values(content?.cursos ?? {}).some((c) => c.fotos.length) ||
     content?.projetos?.some((p) => p.fotos.length || p.video)
@@ -251,6 +253,13 @@ export default async function Home() {
   const courses = courseCards(content?.cursos, media);
   const projects = projectCards(content?.projetos, media);
   const patron = content?.patron ?? initialPatron;
+  const identity = resolveIdentityMedia(content?.identityMedia, media);
+  const cover = identity.cover && mediaSource(identity.cover);
+  const poster = identity.poster
+    ? mediaSource(identity.poster)
+    : identity.video?.poster
+      ? mediaPoster(identity.video)
+      : cover;
   const portrait = content?.portraitMediaId
     ? media.find(
         (item) => item.id === content.portraitMediaId && item.kind === 'IMAGE',
@@ -268,10 +277,21 @@ export default async function Home() {
 
   return (
     <div className="site-page">
-      <SiteHeader portal={portal} />
+      <SiteHeader portal={portal} identity={identity} />
       <main id="conteudo" tabIndex={-1}>
         <div className="hero-background">
-          <HeroVideo />
+          <HeroVideo
+            cover={cover}
+            poster={poster}
+            source={
+              identity.video
+                ? {
+                    src: mediaSource(identity.video),
+                    mime: identity.video.mime,
+                  }
+                : undefined
+            }
+          />
           <div className="hero-shade" aria-hidden="true" />
           <section className="hero container" aria-labelledby="intro-title">
             <div className="hero-copy">
@@ -304,7 +324,8 @@ export default async function Home() {
               </div>
             </div>
             <div className="stage-school">
-              <Image
+              <BrandImage
+                item={identity.schoolLogo}
                 src="/images/ete-jose-david-gil-rodrigues-logo.png"
                 alt="Logo da escola"
                 width={657}
@@ -505,7 +526,11 @@ export default async function Home() {
           </section>
         )}
       </main>
-      <SiteFooter schoolName={content?.schoolName} contact={contact} />
+      <SiteFooter
+        schoolName={content?.schoolName}
+        contact={contact}
+        identity={identity}
+      />
     </div>
   );
 }

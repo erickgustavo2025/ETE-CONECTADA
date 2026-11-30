@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
+import { resolveIdentityMedia } from '../../../../../shared/site-content/site-identity';
+import { publishedMedia } from '../../../lib/media';
 import { notFound } from 'next/navigation';
 import { StructureIcon } from '../../../components/icons';
 import { SiteFooter, SiteHeader } from '../../../components/site-shell';
@@ -32,12 +34,16 @@ export default async function StructurePage({ params }: Props) {
   const { portal, content, structure } = await readStructure();
   const index = structure.findIndex((entry) => entry.slug === slug);
   if (index < 0) notFound();
+  const identity = resolveIdentityMedia(
+    content?.identityMedia,
+    content?.identityMedia ? await publishedMedia() : [],
+  );
   const item = structure[index];
   const next = structure[(index + 1) % structure.length];
 
   return (
     <div className="site-page">
-      <SiteHeader portal={portal} />
+      <SiteHeader portal={portal} identity={identity} />
       <main id="conteudo" tabIndex={-1}>
         <div className="detail-hero">
           <div className="container detail-hero-inner">
@@ -90,7 +96,11 @@ export default async function StructurePage({ params }: Props) {
           </nav>
         )}
       </main>
-      <SiteFooter schoolName={content?.schoolName} contact={content?.contact} />
+      <SiteFooter
+        schoolName={content?.schoolName}
+        contact={content?.contact}
+        identity={identity}
+      />
     </div>
   );
 }

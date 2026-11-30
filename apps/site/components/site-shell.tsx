@@ -1,5 +1,10 @@
 import Image from 'next/image';
 import {
+  mediaSource,
+  type PublicMediaItem,
+} from '../../../shared/media/public-media';
+import type { PublishedIdentityMedia } from '../../../shared/site-content/site-identity';
+import {
   contactLinks,
   initialSiteContact,
   type SiteContact,
@@ -17,11 +22,37 @@ const links = [
   { href: '/#localizacao', label: 'Como chegar' },
 ];
 
-function StateMarks() {
+export function BrandImage({
+  item,
+  ...fallback
+}: {
+  item?: PublicMediaItem;
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+  className?: string;
+  priority?: boolean;
+}) {
+  return item ? (
+    <img
+      className={fallback.className}
+      src={mediaSource(item)}
+      alt={item.altText}
+      width={item.width ?? fallback.width}
+      height={item.height ?? fallback.height}
+    />
+  ) : (
+    <Image {...fallback} />
+  );
+}
+
+function StateMarks({ identity }: { identity?: PublishedIdentityMedia }) {
   return (
     <div className="state-marks">
       <span className="government-mark">
-        <Image
+        <BrandImage
+          item={identity?.governmentLogo}
           src="/images/governo.png"
           alt="Governo de Pernambuco"
           width={500}
@@ -29,7 +60,8 @@ function StateMarks() {
         />
       </span>
       <span className="state-divider" />
-      <Image
+      <BrandImage
+        item={identity?.stateFlag}
         className="state-flag"
         src="/images/bandeira.png"
         alt="Bandeira de Pernambuco"
@@ -40,7 +72,13 @@ function StateMarks() {
   );
 }
 
-export function SiteHeader({ portal }: { portal: Portal }) {
+export function SiteHeader({
+  portal,
+  identity,
+}: {
+  portal: Portal;
+  identity?: PublishedIdentityMedia;
+}) {
   return (
     <>
       <a className="skip-link" href="#conteudo">
@@ -50,7 +88,8 @@ export function SiteHeader({ portal }: { portal: Portal }) {
       <div className="identity-bar">
         <div className="container">
           <span>Educação em Pernambuco</span>
-          <Image
+          <BrandImage
+            item={identity?.stateFlag}
             className="state-flag"
             src="/images/bandeira.png"
             alt="Bandeira de Pernambuco"
@@ -66,7 +105,8 @@ export function SiteHeader({ portal }: { portal: Portal }) {
             href="/"
             aria-label="ETE Conectada, página inicial"
           >
-            <Image
+            <BrandImage
+              item={identity?.siteLogo}
               src="/images/ete-conectada-light.svg"
               width={330}
               height={152}
@@ -117,9 +157,11 @@ export function SiteHeader({ portal }: { portal: Portal }) {
 export function SiteFooter({
   schoolName = escola.nome,
   contact = initialSiteContact,
+  identity,
 }: {
   schoolName?: string;
   contact?: SiteContact;
+  identity?: PublishedIdentityMedia;
 }) {
   const links = contactLinks(contact);
   return (
@@ -146,7 +188,7 @@ export function SiteFooter({
             ))}
           </div>
         )}
-        <StateMarks />
+        <StateMarks identity={identity} />
       </div>
       {contact.footer && (
         <div className="container footer-bottom">

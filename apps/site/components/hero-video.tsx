@@ -6,9 +6,18 @@ type Connection = { saveData?: boolean };
 
 // Vídeo de drone no fundo do topo. Sem áudio e em loop; quem prefere menos
 // movimento ou economiza dados fica só com a imagem de capa e pode dar play.
-export default function HeroVideo() {
+export default function HeroVideo({
+  cover,
+  poster = '/video/drone-poster.jpg',
+  source,
+}: {
+  cover?: string;
+  poster?: string;
+  source?: { src: string; mime: string };
+}) {
   const video = useRef<HTMLVideoElement>(null);
-  const [playing, setPlaying] = useState(true);
+  const [playing, setPlaying] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     const element = video.current;
@@ -21,7 +30,10 @@ export default function HeroVideo() {
       setPlaying(false);
       return;
     }
-    element.play().catch(() => setPlaying(false));
+    element
+      .play()
+      .then(() => setPlaying(true))
+      .catch(() => setPlaying(false));
   }, []);
 
   const toggle = () => {
@@ -38,6 +50,9 @@ export default function HeroVideo() {
     }
   };
 
+  if (failed)
+    return <img className="hero-video" src={cover ?? poster} alt="" />;
+
   return (
     <>
       <video
@@ -46,16 +61,31 @@ export default function HeroVideo() {
         muted
         loop
         playsInline
-        preload="metadata"
-        poster="/video/drone-poster.jpg"
+        preload="none"
+        poster={poster}
+        onError={() => setFailed(true)}
         aria-hidden="true"
       >
-        <source
-          src="/video/drone-480.mp4"
-          type="video/mp4"
-          media="(max-width: 700px)"
-        />
-        <source src="/video/drone-720.mp4" type="video/mp4" />
+        {source ? (
+          <source
+            src={source.src}
+            type={source.mime}
+            onError={() => setFailed(true)}
+          />
+        ) : (
+          <>
+            <source
+              src="/video/drone-480.mp4"
+              type="video/mp4"
+              media="(max-width: 700px)"
+            />
+            <source
+              src="/video/drone-720.mp4"
+              type="video/mp4"
+              onError={() => setFailed(true)}
+            />
+          </>
+        )}
       </video>
       <button
         type="button"

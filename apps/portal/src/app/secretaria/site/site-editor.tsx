@@ -29,6 +29,7 @@ import {
 import styles from './site-editor.module.css';
 import SiteMaintenancePanel from './site-maintenance-panel';
 import PortraitPicker from './portrait-picker';
+import IdentityMediaFields from './identity-media-fields';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -285,6 +286,13 @@ export default function SiteEditor() {
                   );
                 })}
               </fieldset>
+              <IdentityMediaFields
+                value={content.identityMedia ?? {}}
+                disabled={editingDisabled}
+                onChange={(identityMedia) =>
+                  setContent({ ...content, identityMedia })
+                }
+              />
               <h3>História da escola</h3>
               {content.history.map((paragraph, index) => (
                 <div key={index} className={styles.paragraph}>

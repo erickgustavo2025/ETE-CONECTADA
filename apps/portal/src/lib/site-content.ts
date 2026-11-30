@@ -5,6 +5,11 @@ import {
   SiteContentError,
   type SiteContent,
 } from '../../../../shared/site-content/site-content';
+import {
+  identityMediaFields,
+  identityMediaKeys,
+  type SiteIdentityMedia,
+} from '../../../../shared/site-content/site-identity';
 import { getDb } from './db';
 import {
   publicLibraryImageAvailable,
@@ -179,6 +184,11 @@ export async function siteContentOperation(
           'Escolha uma imagem autorizada da biblioteca.',
           422,
         );
+      await checkIdentityMedia(
+        tx,
+        content?.identityMedia,
+        draft ? storedContent(draft.content).identityMedia : undefined,
+      );
       await writeDraft(
         tx,
         actorId,
@@ -204,6 +214,11 @@ export async function siteContentOperation(
           409,
         );
       await checkCoursePhotos(tx, draftContent);
+      await checkIdentityMedia(
+        tx,
+        draftContent.identityMedia,
+        latest ? storedContent(latest.content).identityMedia : undefined,
+      );
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
         data: {
@@ -270,6 +285,27 @@ async function checkCoursePhotos(tx: Tx, content: SiteContent) {
         `O vídeo de ${project.titulo} não está liberado para o site na biblioteca. Libere o vídeo ou tire-o antes de publicar.`,
         422,
       );
+}
+
+async function checkIdentityMedia(
+  tx: Tx,
+  selected?: SiteIdentityMedia,
+  previous?: SiteIdentityMedia,
+) {
+  for (const key of identityMediaKeys) {
+    const id = selected?.[key];
+    if (!id || id === previous?.[key]) continue;
+    const { kind, label } = identityMediaFields[key];
+    const available =
+      kind === 'VIDEO'
+        ? publicLibraryVideoAvailable
+        : publicLibraryImageAvailable;
+    if (!(await available(tx, id)))
+      throw new RequestError(
+        `${label}: selecione uma mídia liberada para o site na biblioteca.`,
+        422,
+      );
+  }
 }
 
 function parseEditorContent(value: unknown) {
