@@ -7,8 +7,11 @@ import type { MediaItemState } from '@/lib/media-library';
 import { parseSiteContent } from '../../../../../../../shared/site-content/site-content';
 import {
   courseLimits,
+  courseStageCount,
+  courseStageLabel,
   cursos,
   initialCourse,
+  type Curso,
   type CourseEdit,
   type SiteCourses,
 } from '../../../../../../../shared/site-content/site-courses';
@@ -199,7 +202,7 @@ export default function CoursesEditor() {
                 · {curso.sigla})
               </summary>
               <CourseFields
-                slug={curso.slug}
+                definition={curso}
                 course={courses[curso.slug]}
                 photos={photos}
                 disabled={busy || stale}
@@ -247,19 +250,25 @@ export default function CoursesEditor() {
 }
 
 function CourseFields({
-  slug,
+  definition,
   course,
   photos,
   disabled,
   onChange,
 }: {
-  slug: string;
+  definition: Curso;
   course: CourseEdit;
   photos: MediaItemState[];
   disabled: boolean;
   onChange: (change: Partial<CourseEdit>) => void;
 }) {
-  const id = (field: string) => `${slug}-${field}`;
+  const id = (field: string) => `${definition.slug}-${field}`;
+  const logos = photos.filter((photo) => photo.public && !photo.removed);
+  const logo = logos.find((photo) => photo.id === course.simboloMediaId);
+  const stages = Array.from(
+    { length: courseStageCount(definition) },
+    (_, index) => course.ementas?.[index] ?? '',
+  );
   const input = (
     field: 'nome' | 'turno' | 'horario' | 'duracao' | 'vagas',
     title: string,
@@ -333,6 +342,64 @@ function CourseFields({
         disabled={disabled}
         onChange={(fotos) => onChange({ fotos })}
       />
+      <label htmlFor={id('simbolo')}>Símbolo do curso (opcional)</label>
+      <select
+        id={id('simbolo')}
+        value={course.simboloMediaId ?? ''}
+        disabled={disabled}
+        onChange={(event) =>
+          onChange({ simboloMediaId: event.target.value || undefined })
+        }
+      >
+        <option value="">Usar símbolo original</option>
+        {course.simboloMediaId && !logo && (
+          <option value={course.simboloMediaId} disabled>
+            Símbolo selecionado indisponível
+          </option>
+        )}
+        {logos.map((photo) => (
+          <option key={photo.id} value={photo.id}>
+            {photo.title}
+          </option>
+        ))}
+      </select>
+      {logo && (
+        <img
+          src={`/api/secretaria/midia/${logo.versionId}`}
+          alt={logo.altText}
+          width={80}
+          height={80}
+        />
+      )}
+      <fieldset className={styles.form} disabled={disabled}>
+        <legend>Ementas (opcional)</legend>
+        {stages.map((stage, index) => (
+          <label key={index}>
+            {courseStageLabel(definition.modalidade, index + 1)}
+            <textarea
+              rows={3}
+              value={stage}
+              maxLength={courseLimits.ementa}
+              onChange={(event) => {
+                const ementas = [...stages];
+                ementas[index] = event.target.value;
+                onChange({ ementas });
+              }}
+            />
+          </label>
+        ))}
+        <label>
+          Link HTTPS do documento oficial (opcional)
+          <input
+            type="url"
+            value={course.documentoUrl ?? ''}
+            maxLength={courseLimits.documentoUrl}
+            onChange={(event) =>
+              onChange({ documentoUrl: event.target.value || undefined })
+            }
+          />
+        </label>
+      </fieldset>
     </div>
   );
 }

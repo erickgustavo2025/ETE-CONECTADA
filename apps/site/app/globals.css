@@ -698,6 +698,15 @@ main {
   margin: 14px 0;
   padding-left: 20px;
 }
+.course-syllabus dt {
+  margin-top: 0.75rem;
+  font-weight: 700;
+}
+.course-syllabus dd {
+  margin: 0.25rem 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
 .course-more p {
   margin: 0;
   font-size: 15px;

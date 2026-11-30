@@ -11,6 +11,7 @@ import {
   type SiteIdentityMedia,
 } from '../../../../shared/site-content/site-identity';
 import type { SiteSpaces } from '../../../../shared/site-content/site-spaces';
+import type { SiteCourses } from '../../../../shared/site-content/site-courses';
 import { getDb } from './db';
 import {
   publicLibraryImageAvailable,
@@ -197,6 +198,7 @@ export async function siteContentOperation(
         previous?.contact?.photoMediaId,
       );
       await checkSpaceMedia(tx, content?.spaces, previous?.spaces);
+      await checkCourseLogos(tx, content?.cursos, previous?.cursos);
       await writeDraft(
         tx,
         actorId,
@@ -233,6 +235,7 @@ export async function siteContentOperation(
         previous?.identityMedia,
       );
       await checkSpaceMedia(tx, draftContent.spaces, previous?.spaces);
+      await checkCourseLogos(tx, draftContent.cursos, previous?.cursos);
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
         data: {
@@ -313,6 +316,23 @@ async function checkSpaceMedia(
         422,
       );
   }
+}
+
+async function checkCourseLogos(
+  tx: Tx,
+  courses?: SiteCourses,
+  previous?: SiteCourses,
+) {
+  for (const [slug, { nome, simboloMediaId }] of Object.entries(courses ?? {}))
+    if (
+      simboloMediaId &&
+      simboloMediaId !== previous?.[slug]?.simboloMediaId &&
+      !(await publicLibraryImageAvailable(tx, simboloMediaId))
+    )
+      throw new RequestError(
+        `Escolha um símbolo liberado para ${nome} na biblioteca.`,
+        422,
+      );
 }
 
 // EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)

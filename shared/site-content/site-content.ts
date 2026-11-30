@@ -4,7 +4,13 @@ import {
   type SiteSpaces,
   type SpaceMedia,
 } from './site-spaces';
-import { courseLimits, cursos, type SiteCourses } from './site-courses';
+import {
+  courseLimits,
+  courseStageCount,
+  cursos,
+  type CourseEdit,
+  type SiteCourses,
+} from './site-courses';
 import { projectLimits, type ProjectEdit } from './site-projects';
 import {
   siteContactFields,
@@ -339,7 +345,8 @@ function parseCourses(value: unknown): SiteCourses {
       curso.modalidade === 'INTEGRADO' ? 'Integrado' : 'Subsequente';
     const label = `os dados de ${curso.nome} (${modalidade})`;
     const error = new SiteContentError(`Confira ${label}.`, 'cursos');
-    const { aprende, fotos, ...fields } = entry as Record<string, unknown>;
+    const { aprende, fotos, simboloMediaId, ementas, documentoUrl, ...fields } =
+      entry as Record<string, unknown>;
     const { nome, resumo, turno, horario, duracao, vagas, atuacao } = section(
       fields,
       {
@@ -373,7 +380,7 @@ function parseCourses(value: unknown): SiteCourses {
         `Escolha até ${courseLimits.fotos} fotos diferentes para ${curso.nome} (${modalidade}).`,
         'cursos',
       );
-    courses[slug] = {
+    const course: CourseEdit = {
       nome,
       resumo,
       turno,
@@ -384,6 +391,38 @@ function parseCourses(value: unknown): SiteCourses {
       atuacao,
       fotos: (fotos as string[]).map((id) => id.toLowerCase()),
     };
+    if (simboloMediaId !== undefined) {
+      if (typeof simboloMediaId !== 'string' || !mediaId.test(simboloMediaId))
+        throw error;
+      course.simboloMediaId = simboloMediaId.toLowerCase();
+    }
+    if (ementas !== undefined) {
+      if (!Array.isArray(ementas) || ementas.length > courseStageCount(curso))
+        throw error;
+      const syllabus = ementas.map((entry: unknown) => {
+        if (typeof entry !== 'string' || entry.length > courseLimits.ementa)
+          throw error;
+        const lines = entry.split(/\r?\n/).map(text);
+        if (lines.includes(null)) throw error;
+        return lines.join('\n').trim();
+      });
+      const lastFilled = syllabus.findLastIndex(Boolean);
+      if (lastFilled >= 0) course.ementas = syllabus.slice(0, lastFilled + 1);
+    }
+    if (documentoUrl !== undefined) {
+      const url = text(documentoUrl);
+      if (
+        url === null ||
+        url.length > courseLimits.documentoUrl ||
+        !httpsUrl(url)
+      )
+        throw new SiteContentError(
+          'Use um link HTTPS para o documento oficial.',
+          'cursos',
+        );
+      if (url) course.documentoUrl = url;
+    }
+    courses[slug] = course;
   }
   return courses;
 }

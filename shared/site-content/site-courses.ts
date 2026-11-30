@@ -131,6 +131,9 @@ export type CourseEdit = {
   aprende: string[];
   atuacao: string;
   fotos: string[];
+  simboloMediaId?: string;
+  ementas?: string[];
+  documentoUrl?: string;
 };
 
 export type SiteCourses = Record<string, CourseEdit>;
@@ -146,7 +149,17 @@ export const courseLimits = {
   aprendeItem: 160,
   aprende: 8,
   fotos: 6,
+  ementa: 1200,
+  documentoUrl: 500,
 } as const;
+
+export function courseStageCount(curso: Pick<Curso, 'sigla' | 'modalidade'>) {
+  return curso.modalidade === 'SUBSEQUENTE' && curso.sigla === 'ENF' ? 4 : 3;
+}
+
+export function courseStageLabel(mode: Modalidade, stage: number) {
+  return mode === 'INTEGRADO' ? `${stage}ª série` : `Módulo ${stage}`;
+}
 
 export function initialCourse(curso: Curso): CourseEdit {
   return {
@@ -163,10 +176,12 @@ export function initialCourse(curso: Curso): CourseEdit {
 }
 
 // Curso a curso, o texto publicado por cima do próprio. Vagas vazias somem.
-export function publishedCourses(edits?: SiteCourses) {
+export function publishedCourses(
+  edits?: SiteCourses,
+): Array<Curso & Omit<CourseEdit, 'vagas'>> {
   return cursos.map((curso) => {
     const edit = edits?.[curso.slug];
-    if (!edit) return { ...curso, fotos: [] as string[] };
+    if (!edit) return { ...curso, fotos: [] };
     const { vagas, ...rest } = edit;
     return { ...curso, ...rest, vagas: vagas || undefined };
   });
