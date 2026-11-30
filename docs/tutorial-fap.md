@@ -61,10 +61,30 @@ Senha de **todos**: `Demo@12345`
 
 | Perfil | E-mail |
 | --- | --- |
-| Alunos do Integrado (10) | `aluno.9900301@eteconectada.invalid` até `aluno.9900310@eteconectada.invalid` |
-| Alunos do Subsequente (10) | `aluno.9900401@eteconectada.invalid` até `aluno.9900410@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900301@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900302@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900303@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900304@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900305@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900306@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900307@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900308@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900309@eteconectada.invalid` |
+| Aluno Integrado | `aluno.9900310@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900401@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900402@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900403@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900404@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900405@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900406@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900407@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900408@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900409@eteconectada.invalid` |
+| Aluno Subsequente | `aluno.9900410@eteconectada.invalid` |
 | Secretaria | `secretaria.demo@eteconectada.invalid` |
-| Professores (conta de equipe) | `professor.demo@`, `professor2.demo@`, `professor3.demo@eteconectada.invalid` |
+| Professor (equipe) | `professor.demo@eteconectada.invalid` |
+| Professor (equipe) | `professor2.demo@eteconectada.invalid` |
+| Professor (equipe) | `professor3.demo@eteconectada.invalid` |
 
 O portal tem dois perfis: **aluno** e **secretaria**. Os "professores" são contas de equipe, com o mesmo acesso da secretaria.
 
