@@ -60,8 +60,8 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Não pula HTML/API por cabeçalho de prefetch. APIs usam cabeçalhos estáticos, sem buffer de corpo; recursos públicos ficam fora.
+  // Não pula HTML/API por cabeçalho de prefetch. APIs usam cabeçalhos estáticos, sem buffer de corpo; recursos públicos (inclusive /midia, EC-142) ficam fora.
   matcher: [
-    '/((?!api(?:/|$)|_next/static/|_next/image$|images/|favicon\\.ico$).*)',
+    '/((?!api(?:/|$)|_next/static/|_next/image$|images/|midia/|favicon\\.ico$).*)',
   ],
 };
