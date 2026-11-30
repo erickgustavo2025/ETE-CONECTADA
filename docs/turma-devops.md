@@ -25,3 +25,20 @@ O comando de carga roda pelo código-fonte. As imagens GHCR trazem as aplicaçõ
 | Noé Rocha Melo    | 9900310   | 11/10/2008 | Bruno Rocha Melo               | 99999031005  |
 
 Para rodar o site e o portal pelas imagens publicadas, siga o [guia do laboratório FAP no Docker](ambiente-fap-ghcr.md).
+
+## Dados do Subsequente no FAP
+
+A próxima revisão do laboratório FAP inclui uma turma do módulo 1 de Desenvolvimento de Sistemas. Para todas as linhas, informe `Responsável Fictício Fap` no campo de filiação. Use um endereço diferente do usado no Integrado, como `sub-01@example.invalid`.
+
+| Aluno                | Matrícula | Nascimento | CPF fictício |
+| -------------------- | --------- | ---------- | ------------ |
+| Ana Fictício Fap     | 9900401   | 01/02/2005 | 99999040179  |
+| Bruno Fictício Fap   | 9900402   | 02/02/2005 | 99999040250  |
+| Célia Fictício Fap   | 9900403   | 03/02/2005 | 99999040330  |
+| Davi Fictício Fap    | 9900404   | 04/02/2005 | 99999040411  |
+| Eva Fictício Fap     | 9900405   | 05/02/2005 | 99999040500  |
+| Fábio Fictício Fap   | 9900406   | 06/02/2005 | 99999040683  |
+| Giovana Fictício Fap | 9900407   | 07/02/2005 | 99999040764  |
+| Hugo Fictício Fap    | 9900408   | 08/02/2005 | 99999040845  |
+| Íris Fictício Fap    | 9900409   | 09/02/2005 | 99999040926  |
+| João Fictício Fap    | 9900410   | 10/02/2005 | 99999041060  |

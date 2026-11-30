@@ -8,6 +8,9 @@ async function main() {
   assert.equal(parseAuditFilters({ inicio: '2026-02-30' }), null);
   assert.equal(parseAuditFilters({ categoria: ['ACESSO', 'MATRICULA'] }), null);
   assert.equal(parseAuditFilters({ pagina: '0' }), null);
+  assert.equal(parseAuditFilters({ responsavel: ['Ana'] }), null);
+  assert.equal(parseAuditFilters({ responsavel: 'x'.repeat(101) }), null);
+  assert.equal(parseAuditFilters({ responsavel: 'Ana\nSilva' }), null);
   const env = await openTestEnvironment();
   const { db } = env;
   try {
@@ -117,6 +120,22 @@ async function main() {
       [access.id],
     );
 
+    // Filtra pelo nome mostrado em "Responsável", sem acento e sem caixa.
+    // Evento automático sem autor não entra na busca por responsável.
+    const byActor = await listAuditHistory(
+      secretary.id,
+      parseAuditFilters({ responsavel: '  OPERADORA ficticia ' })!,
+    );
+    assert.deepEqual(
+      byActor?.events.map((item) => item.id),
+      [access.id],
+    );
+    const otherActor = await listAuditHistory(
+      secretary.id,
+      parseAuditFilters({ responsavel: 'Outra pessoa', aluno: '0000112' })!,
+    );
+    assert.deepEqual(otherActor?.events, []);
+
     await db.studentAccessChange.createMany({
       data: Array.from({ length: 20 }, (_, index) => ({
         studentId: student.id,
@@ -153,7 +172,7 @@ async function main() {
     });
     assert.equal(await listAuditHistory(secretary.id, both), null);
     console.log(
-      'OK: autorização reconferida, paginação, data local, categoria, aluno, autoria e minimização de dados no histórico.',
+      'OK: autorização reconferida, paginação, data local, categoria, aluno, responsável, autoria e minimização de dados no histórico.',
     );
   } finally {
     await env.close();

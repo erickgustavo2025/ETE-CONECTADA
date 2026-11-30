@@ -35,7 +35,7 @@ async function handlePOST(request: Request) {
     const filters = parseAuditFilters(input.body);
     if (!filters)
       return failure(
-        'Confira a categoria, as datas e o nome ou a matrícula.',
+        'Confira a categoria, as datas, o aluno e o responsável.',
         422,
       );
     const limit = accessLimitResponse(

@@ -1,6 +1,12 @@
 # Revisão e proteção da main
 
-Antes do merge, o outro dev revisa o PR e os dois checks do CI precisam passar no commit atual. Se houver mudanças depois da aprovação, peça nova revisão. Push direto, force push e exclusão de `main` ficam fora do fluxo de trabalho da equipe.
+Antes do merge, o outro dev revisa o PR e os checks aplicáveis precisam passar no commit atual. Se houver mudanças depois da aprovação, peça nova revisão. Push direto, force push e exclusão de `main` ficam fora do fluxo de trabalho da equipe.
+
+## Checks por tipo de mudança
+
+- **Só documentação.** Se todo o diff do PR modificar apenas arquivos Markdown regulares em `docs/` ou o `README.md` da raiz, o GitHub confere formatação, espaços no diff, workflows e análise de segurança. Na revisão, confira os links e as instruções alteradas.
+- **Código ou PR misto.** Mudanças fora desse conjunto, inclusive scripts, dados ou arquivos de configuração em `docs/`, disparam a bateria completa. Mover um arquivo para `docs/` também conta como alteração no caminho original.
+- **Main e execução manual.** A bateria completa permanece nesses eventos. A publicação de imagens exige CI e segurança aprovados para o mesmo commit na `main`.
 
 ## Situação conferida em 12/10/2026
 
@@ -15,7 +21,7 @@ No GitHub, abra Settings → Branches e configure uma regra para `main`, caso a 
 - Exigir pull request e pelo menos uma aprovação do outro dev.
 - Invalidar aprovações antigas quando novos commits forem enviados.
 - Exigir resolução das conversas de revisão.
-- Exigir os dois checks abaixo e a branch atualizada com `main`.
+- Exigir os checks abaixo e a branch atualizada com `main`.
 - Aplicar a regra também aos administradores, sem bypass rotineiro.
 - Manter force push e exclusão da branch desabilitados.
 
@@ -23,6 +29,8 @@ Checks do workflow CI, com origem GitHub Actions:
 
 | Check                                              | Cobertura                                                           |
 | -------------------------------------------------- | ------------------------------------------------------------------- |
+| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                           |
+| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                 |
 | `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build        |
 | `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza |
 
@@ -32,7 +40,7 @@ A [documentação do GitHub](https://docs.github.com/en/repositories/configuring
 
 ## Enquanto a proteção não estiver disponível
 
-O autor publica a branch e abre o PR. O colega confere o diff, resultados e limitações, e registra uma aprovação no GitHub. Quem fizer o merge confere novamente os dois checks no commit atual e aguarda qualquer execução pendente. Check falho ou pedido de alteração mantém o PR aberto. Isso é uma regra de trabalho, sem bloqueio técnico equivalente à proteção do GitHub.
+O autor publica a branch e abre o PR. O colega confere o diff, resultados e limitações, e registra uma aprovação no GitHub. Quem fizer o merge confere novamente os checks aplicáveis no commit atual e aguarda qualquer execução pendente. Check falho ou pedido de alteração mantém o PR aberto. Isso é uma regra de trabalho, sem bloqueio técnico equivalente à proteção do GitHub.
 
 Após o merge, confira o CI da `main` e registre o PR no card. Se o CI falhar, priorize corrigir ou reverter a alteração antes de integrar outras mudanças.
 
