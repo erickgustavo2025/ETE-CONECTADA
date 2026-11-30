@@ -1,4 +1,5 @@
 import { apiSecurityHeaders } from '../../../../shared/security-headers';
+import { portalAccessEnabled } from './portal-access';
 import { portalMaintenanceState } from './portal-maintenance';
 import { currentSession } from './session';
 
@@ -13,6 +14,9 @@ const openPages = /^\/(login|validar\/[^/]+|secretaria(\/.*)?)$/;
 
 // Estado para a página. Se o banco não responder, o portal segue como antes.
 export async function portalMaintenanceView(path: string) {
+  // Com o portal fechado (produção ainda não liberada), nada consulta o banco:
+  // os serviços de aluno já não funcionam e o test:production confere isso.
+  if (!portalAccessEnabled()) return null;
   try {
     const state = await portalMaintenanceState();
     if (!state.enabled) return null;
