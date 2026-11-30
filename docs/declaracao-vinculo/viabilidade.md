@@ -2,6 +2,8 @@
 
 Pesquisa realizada em 03/10/2026. A pesquisa inicial entregou modelos e a proposta de funcionamento. O portal agora gera minutas individuais ou em lote para impressão; emissão oficial ainda depende da validação institucional.
 
+A implementação atual do QR, seus estados e os testes estão no [guia de verificação pública](../verificacao-publica.md). A pesquisa também consultou exemplos de validação na [UNESPAR](https://apucarana.unespar.edu.br/menu-de-apoio/declaracao-de-matricula-digital-qrcode-baixo-arquivo-na-hora) e no [SUAP/IFRN](https://ajuda.suap.ifrn.edu.br/comum/comum/) e registrou a Portaria SAD 1.450/2026 na página 9 do [Diário Oficial de Pernambuco de 05/05/2026](https://cepebr-prod.s3.amazonaws.com/1/cadernos/2026/20260505/1-PoderExecutivo/PoderExecutivo%2820260505%29.pdf).
+
 ## Arquivos
 
 - `output/pdf/declaracao-vinculo-alinhada.png`: reprodução alinhada da fotografia, gerada com a ferramenta de edição de imagem. Preserva o conteúdo, a data e a linha de assinatura do material enviado; não é um escaneamento oficial. O brasão reconstruído serve como referência visual.
@@ -23,11 +25,11 @@ Na consulta também apareceu a IN SEE 4/2026 com referência ao número 21/2025,
 
 ## Certificado e liberação
 
-| Caminho | Funcionamento | Providência |
-| --- | --- | --- |
-| Assinatura avançada GOV.BR | Responsáveis assinam o PDF com contas prata/ouro; serviço gratuito | Confirmar o aceite institucional e preservar as duas assinaturas válidas |
-| Assinatura qualificada ICP-Brasil | Responsáveis assinam usando certificados emitidos pela cadeia ICP-Brasil | Obter certificados adequados e definir custódia, autorização e renovação |
-| Integração GOV.BR dentro do portal | A assinatura é acionada pelo sistema, com participação do signatário | Solicitação formal de integração por agente público/gestor, homologação e aprovação |
+| Caminho                            | Funcionamento                                                            | Providência                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Assinatura avançada GOV.BR         | Responsáveis assinam o PDF com contas prata/ouro; serviço gratuito       | Confirmar o aceite institucional e preservar as duas assinaturas válidas            |
+| Assinatura qualificada ICP-Brasil  | Responsáveis assinam usando certificados emitidos pela cadeia ICP-Brasil | Obter certificados adequados e definir custódia, autorização e renovação            |
+| Integração GOV.BR dentro do portal | A assinatura é acionada pelo sistema, com participação do signatário     | Solicitação formal de integração por agente público/gestor, homologação e aprovação |
 
 O assinador público pode ser utilizado manualmente, sem uma integração da ETE com a API. [Assinatura eletrônica GOV.BR](https://www.gov.br/governodigital/pt-br/identidade/assinatura-eletronica/assinatura-eletronica/). A integração programática exige análise do órgão; a orientação oficial exige integrar primeiro o Login Único antes da assinatura avançada. Isso não obriga, por si só, trocar o login atual de todos os alunos. [Serviço de integração](https://www.gov.br/governodigital/pt-br/estrategias-e-governanca-digital/transformacao-digital/servico-de-integracao-aos-produtos-de-identidade-digital-gov.br/).
 

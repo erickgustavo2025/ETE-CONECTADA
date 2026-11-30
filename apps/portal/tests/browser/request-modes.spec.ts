@@ -89,9 +89,25 @@ test('painel consulta pedidos anteriores por modalidade e turma, pagina e recupe
       name: 'Buscar declarações',
       exact: true,
     });
-    await page
-      .getByLabel('Consultar', { exact: true })
-      .selectOption('requests');
+    const tabs = page.getByRole('group', { name: 'Consultar', exact: true });
+    const documentsTab = tabs.getByRole('button', {
+      name: 'Documentos',
+      exact: true,
+    });
+    const requestsTab = tabs.getByRole('button', {
+      name: 'Solicitações',
+      exact: true,
+    });
+    await expect(documentsTab).toHaveAttribute('aria-pressed', 'true');
+    const tabList = page.waitForResponse(
+      (r) =>
+        new URL(r.url()).pathname === '/api/secretaria/documentos/busca' &&
+        r.request().postDataJSON().records === 'requests',
+    );
+    await requestsTab.click();
+    expect((await tabList).status()).toBe(200);
+    await expect(requestsTab).toHaveAttribute('aria-pressed', 'true');
+    await expect(documentsTab).toHaveAttribute('aria-pressed', 'false');
     await page
       .getByLabel('Modalidade', { exact: true })
       .selectOption('INTEGRADO');

@@ -7,9 +7,9 @@ export ETE_FAP_STATE="$PWD/tasks/fap-ghcr"
 action="${1:-subir}"
 
 case "$action" in
-  subir|parar) ;;
+  subir|parar|banco) ;;
   *)
-    echo 'Use bash scripts/fap-local.sh subir ou parar.' >&2
+    echo 'Use bash scripts/fap-local.sh subir, parar ou banco.' >&2
     exit 2
     ;;
 esac
@@ -69,6 +69,10 @@ if [[ ! -d "$ETE_FAP_STATE" ]]; then
     echo 'O laboratório ainda não foi iniciado nesta pasta.'
     exit 0
   fi
+  if [[ "$action" == banco ]]; then
+    echo 'Inicie o laboratório nesta pasta antes de abrir o banco.' >&2
+    exit 1
+  fi
   prepare_state
 fi
 
@@ -85,13 +89,50 @@ if [[ "$action" == parar ]]; then
   exit 0
 fi
 
+if [[ "$action" == banco ]]; then
+  tty_args=()
+  if [[ ! -t 0 || ! -t 1 ]]; then tty_args=(-T); fi
+  exec "${compose[@]}" exec "${tty_args[@]}" db psql -X -U ete_maint -d ete_test_fap
+fi
+
+prepare_database() (
+  "${compose[@]}" pull site portal
+  site_image="$("${compose[@]}" config --images site |
+    grep -E '/ete-conectada-site@sha256:[0-9a-f]{64}$')"
+  portal_image="$("${compose[@]}" config --images portal |
+    grep -E '/ete-conectada-portal@sha256:[0-9a-f]{64}$')"
+  label='{{ index .Config.Labels "org.opencontainers.image.revision" }}'
+  revision="$(docker image inspect --format "$label" "$portal_image")"
+  site_revision="$(docker image inspect --format "$label" "$site_image")"
+  if [[ ! "$revision" =~ ^[0-9a-f]{40}$ || "$site_revision" != "$revision" ]]; then
+    echo 'As imagens do site e portal precisam vir do mesmo commit.' >&2
+    exit 1
+  fi
+  if ! git cat-file -e "$revision^{commit}" 2>/dev/null; then
+    echo "O clone Git precisa conter a revisão $revision das imagens do FAP." >&2
+    exit 1
+  fi
+
+  export ETE_FAP_SOURCE
+  ETE_FAP_SOURCE="$(mktemp -d "$PWD/tasks/fap-source.XXXXXXXX")"
+  trap 'find "$ETE_FAP_SOURCE" -depth -delete' EXIT
+  git archive --format=tar "$revision" -- \
+    package.json package-lock.json apps/site/package.json \
+    apps/portal/package.json apps/portal/prisma.config.ts apps/portal/tsconfig.json \
+    apps/portal/prisma apps/portal/src apps/portal/scripts shared |
+    tar -xf - -C "$ETE_FAP_SOURCE"
+  printf 'Preparando o PostgreSQL do FAP com a revisão %s.\n' "$revision"
+  "${compose[@]}" up -d --wait --wait-timeout 120 db mail
+  "${compose[@]}" --profile preparacao run --rm prepare
+)
+
 openssl verify -CAfile "$ETE_FAP_STATE/ca.pem" -verify_hostname mail "$ETE_FAP_STATE/server.pem" >/dev/null
-"${compose[@]}" up -d --wait --wait-timeout 120 db mail
-"${compose[@]}" --profile preparacao run --rm prepare
+prepare_database
 "${compose[@]}" up -d --wait --wait-timeout 180 site portal proxy
 
 printf '%s\n' \
   'Site: https://site.ete.localhost:3443' \
   'Portal: https://portal.ete.localhost:3444' \
   'Caixa de e-mails: http://127.0.0.1:8025' \
+  'PostgreSQL: bash scripts/fap-local.sh banco' \
   "Certificado local: $ETE_FAP_STATE/ca.pem"
