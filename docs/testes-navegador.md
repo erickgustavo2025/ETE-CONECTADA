@@ -27,3 +27,17 @@ Esses testes verificam o comportamento do protótipo em desenvolvimento. Não ho
 O carregador `tsx` já usado nos demais testes preserva os imports ESM do harness durante a execução do Playwright. Após o login, o teste espera a navegação e o botão do menu habilitado antes de acioná-lo. Os botões de abertura ficam desabilitados até o portal estar pronto para receber a ação. As asserções conferem a interface, sem depender de ausência total de tráfego na rede. O reporter imprime apenas nomes fixos dos casos, status e localização de falha; não publica o contexto completo nem anexos.
 
 A suíte também verifica teclado, rótulos, contraste, modais, estados vazio/erro/carregando e reflow em telas pequenas. O editor e a confirmação de retirada participam do atendimento em 320 pixels. Veja o roteiro de revisão em [Acessibilidade e telas pequenas](acessibilidade.md).
+
+## Teste integrado do portal com o site (EC-153)
+
+`tests/browser/site-integrado.spec.ts` sobe também o site (`next dev` em `apps/site`, por `scripts/test-site-server.ts`) apontando para o portal de teste. Ele confere:
+
+- prévia no editor que não aparece no site antes de publicar;
+- foto da biblioteca num curso e em projetos das duas modalidades, servida pelo site em `/midia` com cache público;
+- projeto em destaque primeiro e troca de aba pelo teclado, em 320 px;
+- sala editada, atalhos do site para o portal e restauração de uma versão anterior;
+- os painéis de manutenção do site e do portal e as quatro combinações (nenhuma, site, portal, ambas) para visitante, aluno e secretaria.
+
+As combinações rodam no Chromium e no WebKit. Sem o WebKit instalado, o teste registra um aviso e confere só no Chromium; o CI instala os dois (`playwright install --with-deps chromium webkit`). O teste leva alguns minutos, e por isso o limite da suíte no CI é de 15 minutos. O aceite da escola ainda inclui um Safari físico.
+
+No `next dev`, a primeira chamada a uma rota a compila. O teste aquece as rotas públicas do portal antes de abrir o site, porque o site espera o portal por só 2 segundos, e repete as conferências de página até passarem.

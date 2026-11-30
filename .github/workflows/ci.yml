@@ -125,7 +125,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: read
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       TEST_DB_CONTAINER: ete-test-${{ github.run_id }}-${{ github.run_attempt }}
     steps:
@@ -176,11 +176,11 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: '1'
 
-      - name: Instalar Chromium para os testes de navegador
-        run: npm exec --workspace @ete-conectada/portal -- playwright install --with-deps chromium
+      - name: Instalar Chromium e WebKit para os testes de navegador
+        run: npm exec --workspace @ete-conectada/portal -- playwright install --with-deps chromium webkit
 
       - name: Testar jornadas em navegador com dados sintéticos
-        run: npm run test:browser --workspace @ete-conectada/portal -- --global-timeout=600000
+        run: npm run test:browser --workspace @ete-conectada/portal -- --global-timeout=900000
         env:
           NEXT_TELEMETRY_DISABLED: '1'
 
