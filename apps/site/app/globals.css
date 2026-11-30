@@ -894,6 +894,12 @@ main {
 }
 
 /* Página de um espaço */
+.structure-card,
+.detail-hero,
+.detail-body,
+.detail-next {
+  overflow-wrap: anywhere;
+}
 .detail-hero {
   background: var(--navy);
   color: var(--white);

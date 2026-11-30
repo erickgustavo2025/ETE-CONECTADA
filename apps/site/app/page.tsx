@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { visibleSpaces } from '../../../shared/site-content/site-spaces';
 import {
   contactMap,
   initialSiteContact,
@@ -18,7 +19,6 @@ import { SiteFooter, SiteHeader } from '../components/site-shell';
 import {
   cursos,
   escola,
-  estrutura,
   historia,
   patrono,
   projetos,
@@ -126,6 +126,7 @@ export default async function Home() {
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
+  const spaces = visibleSpaces(content?.spaces);
   const contact = content?.contact ?? initialSiteContact;
   const { mapSrc, routeUrl } = contactMap(contact);
 
@@ -272,7 +273,11 @@ export default async function Home() {
                 espaço para ver os detalhes.
               </p>
             </div>
-            <StructureCarousel items={estrutura} />
+            {spaces.length > 0 ? (
+              <StructureCarousel items={spaces} />
+            ) : (
+              <p className="muted">Nenhum espaço publicado.</p>
+            )}
           </div>
         </section>
 

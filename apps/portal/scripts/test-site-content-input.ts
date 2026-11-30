@@ -1,4 +1,9 @@
 import {
+  estrutura,
+  initialSpace,
+  visibleSpaces,
+} from '../../../shared/site-content/site-spaces';
+import {
   contactLinks,
   contactMap,
   initialSiteContact,
@@ -150,4 +155,41 @@ for (const headline of [' ', 'x'.repeat(37), 'linha\nquebrada']) {
 }
 console.log(
   'OK: textos da abertura são validados e versões antigas continuam legíveis.',
+);
+
+const currentSpace = estrutura.find((space) => space.slug === 'espaco-cria')!;
+const edit = {
+  ...initialSpace(currentSpace),
+  nome: 'Laboratório de teste',
+  capacidade: '0024',
+};
+const spaceContent = parseSiteContent({
+  ...valid,
+  spaces: { 'espaco-cria': edit },
+});
+assert.equal(spaceContent.spaces?.['espaco-cria'].capacidade, '24');
+assert.equal(
+  visibleSpaces(spaceContent.spaces).find(
+    (space) => space.slug === 'espaco-cria',
+  )?.nome,
+  edit.nome,
+);
+assert.ok(
+  !visibleSpaces({ 'espaco-cria': { ...edit, visivel: false } }).some(
+    (space) => space.slug === 'espaco-cria',
+  ),
+);
+for (const spaces of [
+  { inexistente: edit },
+  { 'espaco-cria': { ...edit, capacidade: '-4' } },
+  { 'espaco-cria': { ...edit, visivel: 'false' } },
+  { 'espaco-cria': { ...edit, destaques: ['x'.repeat(121)] } },
+]) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, spaces }),
+    (error) => error instanceof SiteContentError && error.field === 'spaces',
+  );
+}
+console.log(
+  'OK: edição e visibilidade dos espaços são validadas sem alterar a referência original.',
 );

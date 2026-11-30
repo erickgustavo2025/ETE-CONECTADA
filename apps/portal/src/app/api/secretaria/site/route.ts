@@ -39,7 +39,7 @@ async function handlePOST(request: Request) {
         { error: 'Somente a secretaria pode editar o site.' },
         { status: 403, headers: privateHeaders },
       );
-    const input = await readPrivateBody(request, 96 * 1024);
+    const input = await readPrivateBody(request, 192 * 1024);
     if ('response' in input) return input.response;
     const limit = accessLimitResponse(
       await consumeAccessAttempt(

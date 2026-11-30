@@ -19,6 +19,12 @@ import {
   siteContactFields,
   type ContactField,
 } from '../../../../../../shared/site-content/site-contact';
+import {
+  estrutura,
+  initialSpace,
+  spaceLimits,
+  type SpaceEdit,
+} from '../../../../../../shared/site-content/site-spaces';
 import styles from './site-editor.module.css';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
@@ -69,6 +75,7 @@ export default function SiteEditor() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
+  const [spaceIndex, setSpaceIndex] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -98,6 +105,21 @@ export default function SiteEditor() {
   const timeline = content?.timeline ?? initialTimeline;
   const contact = content?.contact ?? initialSiteContact;
   const editingDisabled = busy || conflict;
+  const space = estrutura[spaceIndex];
+  const spaceEdit = content?.spaces?.[space.slug] ?? initialSpace(space);
+
+  function updateSpace(fields: Partial<SpaceEdit>) {
+    setContent(
+      (current) =>
+        current && {
+          ...current,
+          spaces: {
+            ...current.spaces,
+            [space.slug]: { ...spaceEdit, ...fields },
+          },
+        },
+    );
+  }
 
   function moveEntry(index: number, offset: number) {
     if (!content) return;
@@ -131,7 +153,18 @@ export default function SiteEditor() {
     event.preventDefault();
     if (!state || !content) return;
     try {
-      const normalized = parseSiteContent(content);
+      const spaces =
+        content.spaces &&
+        Object.fromEntries(
+          Object.entries(content.spaces).map(([slug, edit]) => [
+            slug,
+            {
+              ...edit,
+              destaques: edit.destaques.filter((item) => item.trim()),
+            },
+          ]),
+        );
+      const normalized = parseSiteContent({ ...content, spaces });
       void run(
         {
           operation: 'save',
@@ -474,6 +507,99 @@ export default function SiteEditor() {
                   },
                 )}
               </fieldset>
+              <fieldset className={styles.paragraph}>
+                <legend>Espaços da escola</legend>
+                <label htmlFor="space-selection">Espaço a editar</label>
+                <select
+                  id="space-selection"
+                  value={spaceIndex}
+                  onChange={(event) =>
+                    setSpaceIndex(Number(event.target.value))
+                  }
+                >
+                  {estrutura.map((item, index) => (
+                    <option key={item.slug} value={index}>
+                      {item.nome}
+                    </option>
+                  ))}
+                </select>
+                <label className={styles.spaceVisibility}>
+                  <input
+                    type="checkbox"
+                    checked={spaceEdit.visivel}
+                    disabled={editingDisabled}
+                    onChange={(event) =>
+                      updateSpace({ visivel: event.target.checked })
+                    }
+                  />
+                  Mostrar o espaço no site
+                </label>
+                {(
+                  [
+                    ['nome', 'Título do espaço'],
+                    ['resumo', 'Resumo do espaço'],
+                    ['descricao', 'Descrição do espaço'],
+                  ] as const
+                ).map(([field, label]) => {
+                  const props = {
+                    value: spaceEdit[field],
+                    required: true,
+                    maxLength: spaceLimits[field],
+                    disabled: editingDisabled,
+                    onChange: (
+                      event: React.ChangeEvent<
+                        HTMLInputElement | HTMLTextAreaElement
+                      >,
+                    ) => updateSpace({ [field]: event.target.value }),
+                  };
+                  return (
+                    <label key={field}>
+                      {label}
+                      {field === 'nome' ? (
+                        <input {...props} />
+                      ) : (
+                        <textarea
+                          rows={field === 'resumo' ? 2 : 4}
+                          {...props}
+                        />
+                      )}
+                    </label>
+                  );
+                })}
+                <label>
+                  Capacidade em pessoas (opcional)
+                  <input
+                    type="number"
+                    min={1}
+                    max={spaceLimits.capacidade}
+                    step={1}
+                    value={spaceEdit.capacidade}
+                    disabled={editingDisabled}
+                    onChange={(event) =>
+                      updateSpace({ capacidade: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  Equipamentos e destaques
+                  <textarea
+                    rows={5}
+                    value={spaceEdit.destaques.join('\n')}
+                    disabled={editingDisabled}
+                    maxLength={
+                      (spaceLimits.destaque + 1) * spaceLimits.destaques
+                    }
+                    aria-describedby="space-inventory-help"
+                    onChange={(event) =>
+                      updateSpace({ destaques: event.target.value.split('\n') })
+                    }
+                  />
+                </label>
+                <p id="space-inventory-help">
+                  Um item por linha. Até {spaceLimits.destaques} itens, com{' '}
+                  {spaceLimits.destaque} caracteres por item.
+                </p>
+              </fieldset>
               <div className={styles.actions}>
                 <button
                   className="ete-button ete-button--primary"
@@ -549,6 +675,24 @@ export default function SiteEditor() {
                   <p key={label}>{label}</p>
                 ))}
                 {contact.footer && <p>{contact.footer}</p>}
+              </section>
+              <section aria-label="Prévia do espaço">
+                <h3>{spaceEdit.nome}</h3>
+                {!spaceEdit.visivel && <p>Oculto no site</p>}
+                <p>{spaceEdit.resumo}</p>
+                <p>{spaceEdit.descricao}</p>
+                {spaceEdit.capacidade && (
+                  <p>Capacidade para {spaceEdit.capacidade} pessoas</p>
+                )}
+                {spaceEdit.destaques.some((item) => item.trim()) && (
+                  <ul>
+                    {spaceEdit.destaques
+                      .filter((item) => item.trim())
+                      .map((item, index) => (
+                        <li key={index}>{item}</li>
+                      ))}
+                  </ul>
+                )}
               </section>
               <p className={styles.version}>
                 {state.published
