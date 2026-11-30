@@ -8,7 +8,7 @@ CREATE TABLE public.class_image_versions (
   course_label varchar(10) NOT NULL,
   class_name varchar(100) NOT NULL,
   period_label varchar(10) NOT NULL,
-  mime varchar(16) CHECK (mime IN ('image/jpeg','image/png','image/webp')),
+  mime varchar(16) CHECK (mime::text IN ('image/jpeg'::text,'image/png'::text,'image/webp'::text)),
   bytes bytea,
   sha256 char(64),
   created_by_id uuid NOT NULL REFERENCES public.accounts(id) ON DELETE RESTRICT ON UPDATE NO ACTION,
