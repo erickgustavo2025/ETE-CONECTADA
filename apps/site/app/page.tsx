@@ -32,7 +32,10 @@ import {
   schoolNumbers,
 } from '../lib/portal';
 import type { PublicMediaItem } from '../../../shared/media/public-media';
-import { publishedCourses } from '../../../shared/site-content/site-courses';
+import {
+  courseStageLabel,
+  publishedCourses,
+} from '../../../shared/site-content/site-courses';
 import {
   publishedProjects,
   type ProjectEdit,
@@ -41,6 +44,7 @@ import type { SiteCourses } from '../../../shared/site-content/site-courses';
 
 type CourseCard = ReturnType<typeof publishedCourses>[number] & {
   imagens: PublicMediaItem[];
+  simbolo?: PublicMediaItem;
 };
 
 // EC-148: texto publicado por cima do próprio, curso a curso. Só entram fotos
@@ -55,6 +59,9 @@ function courseCards(
   return publishedCourses(edits).map((curso) => ({
     ...curso,
     imagens: curso.fotos.flatMap((id) => images.get(id) ?? []),
+    simbolo: curso.simboloMediaId
+      ? images.get(curso.simboloMediaId)
+      : undefined,
   }));
 }
 
@@ -73,7 +80,12 @@ function CourseList({
           <article key={curso.slug} className="course-card">
             <div className="course-head">
               <span className="course-badge">
-                {simbolos[curso.sigla] ? (
+                {curso.simbolo ? (
+                  <img
+                    src={mediaSource(curso.simbolo)}
+                    alt={curso.simbolo.altText}
+                  />
+                ) : simbolos[curso.sigla] ? (
                   <img src={simbolos[curso.sigla]} alt="" />
                 ) : (
                   curso.sigla
@@ -134,6 +146,26 @@ function CourseList({
                 <strong>Onde atuar:</strong> {curso.atuacao}
               </p>
             </details>
+            {(curso.ementas?.some(Boolean) || curso.documentoUrl) && (
+              <details className="course-more">
+                <summary>Ementas e documento oficial</summary>
+                <dl className="course-syllabus">
+                  {curso.ementas?.map((syllabus, index) =>
+                    syllabus ? (
+                      <div key={index}>
+                        <dt>{courseStageLabel(mode, index + 1)}</dt>
+                        <dd>{syllabus}</dd>
+                      </div>
+                    ) : null,
+                  )}
+                </dl>
+                {curso.documentoUrl && (
+                  <a href={curso.documentoUrl} rel="noreferrer">
+                    Abrir documento oficial
+                  </a>
+                )}
+              </details>
+            )}
           </article>
         ))}
     </div>
@@ -250,7 +282,9 @@ export default async function Home() {
     Object.values(content?.spaces ?? {}).some(
       (space) => space.visivel && space.midia?.capa,
     ) ||
-    Object.values(content?.cursos ?? {}).some((c) => c.fotos.length) ||
+    Object.values(content?.cursos ?? {}).some(
+      (c) => c.fotos.length || c.simboloMediaId,
+    ) ||
     content?.projetos?.some((p) => p.fotos.length || p.video)
       ? await publishedMedia()
       : [];

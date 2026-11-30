@@ -15,7 +15,7 @@ async function login(page: Page, base: string, email: string) {
   await expect(page).toHaveURL(base + '/');
 }
 
-test('a secretaria edita e publica um curso com foto da biblioteca', async ({
+test('a secretaria publica cursos das duas modalidades com fotos, símbolo e ementas', async ({
   page,
 }) => {
   const { db, base, close } = await openTestEnvironment({ http: true });
@@ -60,7 +60,7 @@ test('a secretaria edita e publica um curso com foto da biblioteca', async ({
         },
       });
     const released = await item('Aula de gestão', true);
-    await item('Foto sem autorização', false);
+    const privatePhoto = await item('Foto sem autorização', false);
 
     await login(page, base, email);
     await page.goto(base + '/secretaria/site', {
@@ -86,6 +86,32 @@ test('a secretaria edita e publica um curso com foto da biblioteca', async ({
     await expect(
       first.getByRole('checkbox', { name: 'Foto 1: Aula de gestão' }),
     ).toBeChecked();
+    const symbol = first.getByLabel('Símbolo do curso (opcional)');
+    await expect(
+      symbol.getByRole('option', { name: 'Foto sem autorização' }),
+    ).toHaveCount(0);
+    await symbol.selectOption(released.id);
+    await first
+      .getByLabel('1ª série')
+      .fill('Gestão e atendimento\ncontabilidade');
+    await first.getByLabel('3ª série').fill('Projeto integrador');
+    await first
+      .getByLabel('Link HTTPS do documento oficial (opcional)')
+      .fill('https://example.invalid/curso.pdf');
+    await page.getByText('Enfermagem', { exact: true }).click();
+    const nursing = page
+      .locator('details')
+      .filter({ hasText: 'Enfermagem' })
+      .last();
+    await nursing
+      .getByLabel('Módulo 1', { exact: true })
+      .fill('Anatomia fictícia');
+    await nursing
+      .getByLabel('Módulo 4', { exact: true })
+      .fill('Prática fictícia');
+    await nursing
+      .getByLabel('Símbolo do curso (opcional)')
+      .selectOption(released.id);
     const publish = page.getByRole('button', { name: 'Publicar no site' });
     await expect(publish).toBeDisabled();
     await page.getByRole('button', { name: 'Salvar rascunho' }).click();
@@ -99,7 +125,46 @@ test('a secretaria edita e publica um curso com foto da biblioteca', async ({
     expect(published.content.cursos['integrado-administracao']).toMatchObject({
       resumo: 'Resumo fictício do curso de Administração.',
       fotos: [released.id],
+      simboloMediaId: released.id,
+      ementas: [
+        'Gestão e atendimento\ncontabilidade',
+        '',
+        'Projeto integrador',
+      ],
+      documentoUrl: 'https://example.invalid/curso.pdf',
     });
+    const slug = 'subsequente-enfermagem';
+    expect(published.content.cursos[slug]).toMatchObject({
+      simboloMediaId: released.id,
+      ementas: ['Anatomia fictícia', '', '', 'Prática fictícia'],
+    });
+    const api = base + '/api/secretaria/site';
+    const read = await page.request.post(api, {
+      headers: { Origin: base },
+      data: { operation: 'read' },
+    });
+    const { draft } = await read.json();
+    for (const change of [
+      { simboloMediaId: privatePhoto.id },
+      { documentoUrl: 'http://example.invalid/curso.pdf' },
+      { ementas: ['1', '2', '3', '4', '5'] },
+    ]) {
+      const response = await page.request.post(api, {
+        headers: { Origin: base },
+        data: {
+          operation: 'save',
+          revision: draft.revision,
+          content: {
+            ...draft.content,
+            cursos: {
+              ...draft.content.cursos,
+              [slug]: { ...draft.content.cursos[slug], ...change },
+            },
+          },
+        },
+      });
+      expect(response.status()).toBe(422);
+    }
     expect(new URL(page.url()).search).toBe('');
     const buttons = page.locator('main button:visible');
     for (let i = 0; i < (await buttons.count()); i++) {
