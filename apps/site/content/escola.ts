@@ -19,22 +19,6 @@ export const escola = {
   salas: 12,
   alunosPorTurno: 540,
   comunidades: 19,
-  endereco: {
-    linha1: 'Rodovia BR-101 Sul, km 78, s/n',
-    linha2: 'Jardim Jordão, Jaboatão dos Guararapes/PE',
-    cep: '54320-230',
-    referencia:
-      'Em frente ao Posto Padre Cícero, esquina com a Tv. Boanerges Pereira',
-    lat: -8.1399278,
-    lon: -34.9460059,
-  },
-  contato: {
-    telefone: '(81) 3181-2971',
-    whatsapp: '(81) 98494-5485',
-    whatsappLink: 'https://wa.me/5581984945485',
-    instagram: '@ete.iburajordao',
-    instagramLink: 'https://www.instagram.com/ete.iburajordao/',
-  },
 };
 
 export const historia = [

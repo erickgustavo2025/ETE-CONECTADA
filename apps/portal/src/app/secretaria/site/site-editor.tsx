@@ -10,6 +10,12 @@ import {
   type SiteContent,
   type TimelineEntry,
 } from '../../../../../../shared/site-content/site-content';
+import {
+  contactLinks,
+  initialSiteContact,
+  siteContactFields,
+  type ContactField,
+} from '../../../../../../shared/site-content/site-contact';
 import styles from './site-editor.module.css';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
@@ -86,6 +92,7 @@ export default function SiteEditor() {
     JSON.stringify(content) !== JSON.stringify(state.draft.content);
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
+  const contact = content?.contact ?? initialSiteContact;
   const editingDisabled = busy || conflict;
 
   function moveEntry(index: number, offset: number) {
@@ -149,10 +156,7 @@ export default function SiteEditor() {
     >
       <header>
         <h1 id="site-editor-title">Personalização do site</h1>
-        <p>
-          Edite a história, o patrono e a linha do tempo. Use a prévia antes de
-          publicar.
-        </p>
+        <p>Edite o conteúdo do site e confira a prévia antes de publicar.</p>
       </header>
       {error && (
         <p className={styles.error} role="alert">
@@ -401,6 +405,40 @@ export default function SiteEditor() {
                 >
                   Adicionar marco
                 </button>
+              </div>
+              <fieldset className={styles.paragraph}>
+                <legend>Localização, contatos e rodapé</legend>
+                <p>
+                  Use ponto decimal nas coordenadas. Se o link da rota ficar
+                  vazio, ele será montado a partir do mapa.
+                </p>
+                {(Object.keys(siteContactFields) as ContactField[]).map(
+                  (field) => {
+                    const { label, max, required } = siteContactFields[field];
+                    return (
+                      <label key={field}>
+                        {label}
+                        <input
+                          value={contact[field]}
+                          required={required}
+                          maxLength={max}
+                          disabled={editingDisabled}
+                          onChange={(event) =>
+                            setContent({
+                              ...content,
+                              contact: {
+                                ...contact,
+                                [field]: event.target.value,
+                              },
+                            })
+                          }
+                        />
+                      </label>
+                    );
+                  },
+                )}
+              </fieldset>
+              <div className={styles.actions}>
                 <button
                   className="ete-button ete-button--primary"
                   disabled={
@@ -442,6 +480,26 @@ export default function SiteEditor() {
                   </ol>
                 </>
               )}
+              <section aria-label="Prévia de localização e contatos">
+                <h3>Localização e contatos</h3>
+                <p>
+                  {contact.address}
+                  <br />
+                  {contact.locality}
+                  <br />
+                  CEP {contact.postalCode}
+                </p>
+                {contact.reference && <p>{contact.reference}</p>}
+                <p>
+                  Mapa em {contact.latitude}, {contact.longitude}
+                </p>
+                {contact.routeUrl && <p>Rota {contact.routeUrl}</p>}
+                {contact.hours && <p>{contact.hours}</p>}
+                {contactLinks(contact).map(({ label }) => (
+                  <p key={label}>{label}</p>
+                ))}
+                {contact.footer && <p>{contact.footer}</p>}
+              </section>
               <p className={styles.version}>
                 {state.published
                   ? `Versão ${state.published.number} no site`

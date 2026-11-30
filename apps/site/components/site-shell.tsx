@@ -1,4 +1,9 @@
 import Image from 'next/image';
+import {
+  contactLinks,
+  initialSiteContact,
+  type SiteContact,
+} from '../../../shared/site-content/site-contact';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
 import { escola } from '../content/escola';
 
@@ -111,39 +116,43 @@ export function SiteHeader({ portal }: { portal: Portal }) {
 
 export function SiteFooter({
   schoolName = escola.nome,
+  contact = initialSiteContact,
 }: {
   schoolName?: string;
+  contact?: SiteContact;
 }) {
+  const links = contactLinks(contact);
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
         <div>
           <p className="footer-title">{schoolName.toUpperCase()}</p>
           <p className="footer-text">
-            {escola.endereco.linha1}
+            {contact.address}
             <br />
-            {escola.endereco.linha2}, CEP {escola.endereco.cep}
+            {contact.locality}, CEP {contact.postalCode}
           </p>
         </div>
-        <div>
-          <p className="footer-title">CONTATO</p>
-          <p className="footer-text">
-            Telefone {escola.contato.telefone}
-            <br />
-            <a href={escola.contato.whatsappLink} rel="noreferrer">
-              WhatsApp {escola.contato.whatsapp}
-            </a>
-            <br />
-            <a href={escola.contato.instagramLink} rel="noreferrer">
-              Instagram {escola.contato.instagram}
-            </a>
-          </p>
-        </div>
+        {(links.length > 0 || contact.hours) && (
+          <div>
+            <p className="footer-title">CONTATO</p>
+            {contact.hours && <p className="footer-text">{contact.hours}</p>}
+            {links.map(({ href, label }) => (
+              <p className="footer-text" key={label}>
+                <a href={href} rel="noreferrer">
+                  {label}
+                </a>
+              </p>
+            ))}
+          </div>
+        )}
         <StateMarks />
       </div>
-      <div className="container footer-bottom">
-        <small>ETE Conectada · Feito por estudantes da escola</small>
-      </div>
+      {contact.footer && (
+        <div className="container footer-bottom">
+          <small>{contact.footer}</small>
+        </div>
+      )}
       <div className="pe-stripe" aria-hidden="true" />
     </footer>
   );
