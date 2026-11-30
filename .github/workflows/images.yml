@@ -14,8 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  scope:
+    name: Escopo das imagens
+    permissions:
+      contents: read
+    uses: ./.github/workflows/change-scope.yml
+
   fap:
     name: Testar laboratório FAP com as imagens publicadas
+    needs: scope
+    if: needs.scope.outputs.docs_only == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -37,6 +45,8 @@ jobs:
           node .github/scripts/test-fap.mjs
   images:
     name: Construir e testar site e portal
+    needs: scope
+    if: needs.scope.outputs.docs_only == 'false'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
