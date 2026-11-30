@@ -1,3 +1,4 @@
+import { estrutura, spaceLimits, type SiteSpaces } from './site-spaces';
 import {
   siteContactFields,
   type ContactField,
@@ -44,6 +45,7 @@ export type SiteContent = {
   timeline?: TimelineEntry[];
   contact?: SiteContact;
   hero?: HeroContent;
+  spaces?: SiteSpaces;
 };
 
 export const siteContentLimits = {
@@ -65,6 +67,7 @@ export class SiteContentError extends Error {
       | 'timeline'
       | 'contact'
       | 'hero'
+      | 'spaces'
       | 'content',
   ) {
     super(message);
@@ -94,6 +97,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'timeline',
           'contact',
           'hero',
+          'spaces',
         ].includes(k),
     ) ||
     input.schemaVersion !== 1
@@ -161,7 +165,63 @@ export function parseSiteContent(value: unknown): SiteContent {
     ) as Record<HeroField, number>;
     result.hero = section(input.hero, limits, 'hero', 'os textos da abertura');
   }
+  if (input.spaces !== undefined) result.spaces = parseSpaces(input.spaces);
   return result;
+}
+
+function parseSpaces(value: unknown): SiteSpaces {
+  const error = new SiteContentError(
+    'Confira os dados dos espaços da escola.',
+    'spaces',
+  );
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw error;
+  const spaces: SiteSpaces = {};
+  for (const [slug, entry] of Object.entries(value)) {
+    const space = estrutura.find((item) => item.slug === slug);
+    if (
+      !space ||
+      typeof entry !== 'object' ||
+      entry === null ||
+      Array.isArray(entry)
+    )
+      throw error;
+    const label = `os dados de ${space.nome}`;
+    const { destaques, visivel, ...fields } = entry as Record<string, unknown>;
+    const { nome, resumo, descricao, capacidade } = section(
+      fields,
+      {
+        nome: spaceLimits.nome,
+        resumo: spaceLimits.resumo,
+        descricao: spaceLimits.descricao,
+        capacidade: 5,
+      },
+      'spaces',
+      label,
+      ['capacidade'],
+    );
+    const inventory = Array.isArray(destaques) ? destaques.map(text) : null;
+    if (
+      typeof visivel !== 'boolean' ||
+      !inventory ||
+      inventory.length > spaceLimits.destaques ||
+      inventory.some((item) => !item || item.length > spaceLimits.destaque) ||
+      (capacidade &&
+        (!/^\d+$/.test(capacidade) ||
+          Number(capacidade) < 1 ||
+          Number(capacidade) > spaceLimits.capacidade))
+    )
+      throw new SiteContentError(`Confira ${label}.`, 'spaces');
+    spaces[slug] = {
+      nome,
+      resumo,
+      descricao,
+      capacidade: capacidade && String(Number(capacidade)),
+      destaques: inventory as string[],
+      visivel,
+    };
+  }
+  return spaces;
 }
 
 function httpsUrl(value: string) {
@@ -237,7 +297,7 @@ function parseContact(value: unknown): SiteContact {
 function section<K extends string>(
   value: unknown,
   limits: Record<K, number>,
-  field: 'patron' | 'timeline' | 'hero',
+  field: 'patron' | 'timeline' | 'hero' | 'spaces',
   label: string,
   optional: NoInfer<K>[] = [],
 ): Record<K, string> {

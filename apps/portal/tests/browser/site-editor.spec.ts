@@ -138,6 +138,21 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       .fill('contato@example.invalid');
     await location.getByLabel('Texto do rodapé').fill('Rodapé fictício');
     await expect(preview.getByText('contato@example.invalid')).toBeVisible();
+    const spaces = page.getByRole('group', { name: 'Espaços da escola' });
+    await spaces
+      .getByLabel('Espaço a editar')
+      .selectOption({ label: 'Espaço Cria' });
+    await spaces.getByLabel('Título do espaço').fill('Laboratório fictício');
+    await spaces.getByLabel('Capacidade em pessoas (opcional)').fill('24');
+    await spaces
+      .getByLabel('Equipamentos e destaques')
+      .fill('12 computadores\n\nProjetor');
+    const spacePreview = preview.getByRole('region', {
+      name: 'Prévia do espaço',
+    });
+    await expect(
+      spacePreview.getByText('Capacidade para 24 pessoas'),
+    ).toBeVisible();
     await save.click();
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     expect((await publicContent()).status()).toBe(204);
@@ -150,6 +165,8 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     );
 
     await name.fill('Escola fictícia versão dois');
+    await spaces.getByLabel('Mostrar o espaço no site').uncheck();
+    await expect(spacePreview.getByText('Oculto no site')).toBeVisible();
     await opening.getByLabel('Primeira linha do título').fill('Outra abertura');
     await location.getByLabel('Texto do rodapé').fill('Segundo rodapé');
     await page.getByRole('button', { name: 'Remover marco 4' }).click();
@@ -157,6 +174,10 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(publish).toBeEnabled();
     await confirmWithKeyboard(page, publish);
     await expect(preview.getByText('Versão 2 no site')).toBeVisible();
+    expect(
+      (await (await publicContent()).json()).content.spaces['espaco-cria']
+        .visivel,
+    ).toBe(false);
     await confirmWithKeyboard(
       page,
       page.getByRole('button', { name: 'Restaurar versão 1', exact: true }),
@@ -168,6 +189,14 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       version: 3,
       content: {
         schoolName: 'Escola fictícia versão um',
+        spaces: {
+          'espaco-cria': {
+            nome: 'Laboratório fictício',
+            capacidade: '24',
+            visivel: true,
+            destaques: ['12 computadores', 'Projetor'],
+          },
+        },
         hero: {
           headline: 'Abertura fictícia',
           coursesLabel: 'Ver cursos técnicos',
