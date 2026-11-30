@@ -10,6 +10,12 @@ import {
 } from '../../../shared/site-content/site-contact';
 import assert from 'node:assert/strict';
 import {
+  initialProjects,
+  projectLimits,
+  projetos,
+  publishedProjects,
+} from '../../../shared/site-content/site-projects';
+import {
   courseLimits,
   cursos,
   initialCourse,
@@ -253,4 +259,88 @@ for (const input of [
   );
 console.log(
   'OK: cursos editados por slug, fotos e mescla com o texto do site.',
+);
+
+// EC-150: lista de projetos editada pela secretaria.
+const projectList = initialProjects();
+assert.equal(projectList.length, projetos.length);
+assert.deepEqual(
+  publishedProjects(undefined).map((p) => p.id),
+  projetos.map((p) => p.id),
+);
+const newId = '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+const projectsInput = [
+  { ...projectList[0], visivel: false },
+  {
+    id: newId.toUpperCase(),
+    titulo: '  Feira   de ciências ',
+    modalidade: 'SUBSEQUENTE',
+    cursos: 'Enfermagem',
+    ano: '2026',
+    resumo: 'Projeto fictício.',
+    descricao: '',
+    destaque: true,
+    link: '',
+    fotos: [photo],
+    video: '',
+    visivel: true,
+  },
+  {
+    ...projectList[1],
+    id: '7a1b2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4e',
+    titulo: 'Projeto comum',
+    descricao: 'Texto longo do projeto comum.',
+    video: newId.replace(/d$/, 'f'),
+  },
+];
+const parsedProjects = parseSiteContent({
+  ...valid,
+  projetos: projectsInput,
+}).projetos!;
+assert.equal(parsedProjects[1].id, newId);
+assert.equal(parsedProjects[1].titulo, 'Feira de ciências');
+const shown = publishedProjects(parsedProjects);
+// Oculto some; destaque vem primeiro, mesmo cadastrado depois.
+assert.deepEqual(
+  shown.map((p) => p.titulo),
+  ['Feira de ciências', 'Projeto comum'],
+);
+assert.equal(shown[0].link, undefined);
+assert.equal(shown[0].descricao, undefined);
+assert.equal(shown[1].descricao, 'Texto longo do projeto comum.');
+assert.equal(shown[1].video, newId.replace(/d$/, 'f'));
+assert.deepEqual(parseSiteContent({ ...valid, projetos: [] }).projetos, []);
+const withProject = (change: Record<string, unknown>) => ({
+  ...valid,
+  projetos: [{ ...projectsInput[1], ...change }],
+});
+for (const input of [
+  { ...valid, projetos: {} },
+  {
+    ...valid,
+    projetos: Array(projectLimits.projetos + 1).fill(projectsInput[1]),
+  },
+  { ...valid, projetos: [projectsInput[1], projectsInput[1]] },
+  withProject({ id: 'abc' }),
+  withProject({ modalidade: 'TECNICO' }),
+  withProject({ visivel: 'sim' }),
+  withProject({ titulo: '' }),
+  withProject({ ano: '26' }),
+  withProject({ ano: '3026' }),
+  withProject({ link: 'http://exemplo.com' }),
+  withProject({ link: 'javascript:alert(1)' }),
+  withProject({ resumo: 'x'.repeat(projectLimits.resumo + 1) }),
+  withProject({ fotos: [photo, photo] }),
+  withProject({ extra: 1 }),
+  withProject({ destaque: 'sim' }),
+  withProject({ video: '../video.mp4' }),
+  withProject({ descricao: 'x'.repeat(projectLimits.descricao + 1) }),
+])
+  assert.throws(
+    () => parseSiteContent(input),
+    (error) => error instanceof SiteContentError && error.field === 'projetos',
+    JSON.stringify(input).slice(0, 120),
+  );
+console.log(
+  'OK: projetos com id, modalidade, ano, descrição, link https, destaque, fotos, vídeo e visibilidade.',
 );

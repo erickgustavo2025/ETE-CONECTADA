@@ -641,6 +641,19 @@ main {
   height: 100%;
   object-fit: contain;
 }
+.project-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  background-color: #0b2551;
+}
+
+.project-highlight {
+  color: inherit;
+}
+
 .course-photos {
   list-style: none;
   margin: 0;

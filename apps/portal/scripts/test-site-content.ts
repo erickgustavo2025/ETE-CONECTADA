@@ -299,6 +299,52 @@ async function main() {
       'Resumo fictício do curso de sistemas.',
     );
 
+    // EC-150: projeto com foto não liberada não publica; sem ela, publica.
+    const hidden = await photo(false);
+    const project = {
+      id: randomUUID(),
+      titulo: 'Projeto fictício de extensão',
+      modalidade: 'SUBSEQUENTE',
+      cursos: 'Enfermagem',
+      ano: '2026',
+      resumo: 'Resumo fictício do projeto.',
+      descricao: '',
+      destaque: false,
+      link: '',
+      fotos: [released, hidden],
+      video: '',
+      visivel: true,
+    };
+    state = await ok(anaCookie, {
+      operation: 'save',
+      revision: state.draft.revision,
+      content: { ...state.draft.content, projetos: [project] },
+    });
+    const projectBlocked = await post(anaCookie, {
+      operation: 'publish',
+      revision: state.draft.revision,
+    });
+    assert.equal(projectBlocked.status, 422);
+    assert.match((await projectBlocked.json()).error, /Projeto fictício/);
+    state = await ok(anaCookie, {
+      operation: 'save',
+      revision: state.draft.revision,
+      content: {
+        ...state.draft.content,
+        projetos: [{ ...project, fotos: [released] }],
+      },
+    });
+    state = await ok(anaCookie, {
+      operation: 'publish',
+      revision: state.draft.revision,
+    });
+    site = await publicContent();
+    assert.deepEqual(site.content.projetos[0].fotos, [released]);
+    assert.equal(
+      site.content.projetos[0].titulo,
+      'Projeto fictício de extensão',
+    );
+
     const maintenance = (cookie: string | null, body: object, origin = base) =>
       fetch(base + '/api/secretaria/site/manutencao', {
         method: 'POST',
@@ -392,9 +438,9 @@ async function main() {
     await assert.rejects(
       db.$executeRaw`DELETE FROM site_content_versions WHERE number=1`,
     );
-    assert.equal(await db.siteContentVersion.count(), 4);
+    assert.equal(await db.siteContentVersion.count(), 5);
     console.log(
-      'OK: conteúdo do site separa rascunho e publicação, restaura versões, publica cursos só com fotos liberadas e recusa edição concorrente e acesso indevido.',
+      'OK: conteúdo do site separa rascunho e publicação, restaura versões, publica cursos e projetos só com fotos liberadas e recusa edição concorrente e acesso indevido.',
     );
   } finally {
     await env.close();

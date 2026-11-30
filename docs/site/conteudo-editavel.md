@@ -1,6 +1,6 @@
 # Conteúdo editável do site (EC-139 e EC-148)
 
-O portal guarda o conteúdo do site e controla rascunho, publicação e histórico. O site só lê a versão publicada, pelo serviço público do portal. Cobre o **nome da escola**, a **história** e, desde a EC-148, os **cursos**. Espaços, projetos e contatos entram depois com a mesma estrutura.
+O portal guarda o conteúdo do site e controla rascunho, publicação e histórico. O site só lê a versão publicada, pelo serviço público do portal. Cobre o **nome da escola**, a **história**, os **cursos** (EC-148) e os **projetos** (EC-150), além das partes editadas pelo TH (abertura, patrono, linha do tempo, contatos e espaços).
 
 ## Contrato
 
@@ -60,6 +60,27 @@ O conteúdo guarda só os cursos editados, por `slug`:
 - Versões publicadas antes da EC-148 não têm `cursos` e continuam válidas.
 - **Publicar** confere se cada foto existe na biblioteca, está liberada para o site e não foi removida. Se não estiver, a resposta é 422 com o nome do curso. Restaurar não confere: o site já omite foto que saiu do catálogo.
 - O site mostra as fotos com `mediaSource()` (ver a biblioteca). O ícone da sigla continua vindo do site.
+
+## Projetos (EC-150)
+
+A tela fica em **Site → Projetos do site** (`/secretaria/site/projetos`). Os projetos ficam em [`shared/site-content/site-projects.ts`](../../shared/site-content/site-projects.ts), cada um com um `id` estável. Diferente dos cursos, a lista é livre: a secretaria cria, ordena, oculta e apaga projetos. Quando o conteúdo traz `projetos`, a lista publicada substitui a do site inteira.
+
+| Campo              | Regra                                                            |
+| ------------------ | ---------------------------------------------------------------- |
+| `projetos`         | Opcional, até 30 projetos, sem `id` repetido.                    |
+| `id`               | UUID. Projetos novos ganham um no navegador.                     |
+| `modalidade`       | `INTEGRADO` ou `SUBSEQUENTE`: define a aba em que aparece.       |
+| `titulo`, `cursos` | Obrigatórios, até 120 e 160 caracteres.                          |
+| `ano`              | Quatro dígitos, de 1900 a 2099.                                  |
+| `resumo`           | Obrigatório, até 600 caracteres.                                 |
+| `descricao`        | Pode ficar vazia, até 2.000 caracteres. Aparece em "Saiba mais". |
+| `link`             | Pode ficar vazio; se vier, começa com `https://`.                |
+| `destaque`         | Destaques aparecem primeiro na aba, com o selo "Destaque".       |
+| `fotos`            | Até 6 imagens da [biblioteca](biblioteca-midia.md).              |
+| `video`            | Um vídeo da biblioteca ou vazio.                                 |
+| `visivel`          | Projeto novo começa fora do site; só os visíveis aparecem.       |
+
+**Publicar** confere fotos e vídeo com o mesmo critério dos cursos e do retrato: item da biblioteca, do tipo certo, liberado para o site e não removido.
 
 ## Serviço da secretaria
 
