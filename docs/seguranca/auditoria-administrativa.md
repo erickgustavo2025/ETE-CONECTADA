@@ -24,7 +24,7 @@ Uma conta da secretaria não deve conseguir remover evidências pelo portal ou p
 
 ## Consulta e proteção no portal
 
-- A secretaria abre **Histórico de ações** pelo menu. Pode filtrar por matrícula, nome, categoria e data. A data usa o horário de Recife. Cada página traz até 20 eventos.
+- A secretaria abre **Histórico de ações** pelo menu. Pode filtrar por matrícula ou nome do aluno, nome do responsável, categoria e data. A data usa o horário de Recife. Cada página traz até 20 eventos.
 - A consulta inclui registros de acesso, matrícula, importação, versões do calendário e documentos. Mostra o responsável, o horário, a ação, a justificativa e as referências quando existem nos registros. Passagens automáticas mostram separadamente a confirmação original quando ela consta do evento.
 - O portal usa HTTPS no ambiente escolar, confere a origem e revalida o acesso da secretaria no banco. Os filtros vão no corpo da requisição e os resultados não são armazenados em cache. O histórico não envia CPF, filiação, credenciais ou arquivos.
 - A migração protege os históricos contra edição, exclusão, limpeza e perda de vínculo por cascata. Os pedidos de declaração conservam as atualizações operacionais necessárias para os fluxos existentes.

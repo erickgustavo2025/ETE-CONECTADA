@@ -93,7 +93,7 @@ resposta atrasada, cancelamento/substituição e recuperação de falhas.
 a150dpi com jsQR, independente do gerador. As dependências fixadas são
 qrcode-generator2.0.4 MIT (runtime, sem transitivas) e jsQR1.4.0 Apache2.0 (teste).
 A licença do gerador acompanha as imagens; nenhum serviço externo recebe PDFs.
-O pipeline prepara essa checagem sem reativar os workflows manualmente suspensos.
+A integração do CI roda essa checagem conforme os [critérios por tipo de alteração](protecao-main.md).
 
 `npm run test:declaration-configuration --workspace @ete-conectada/portal` confere
 origem, HTTPS, configuração explícita e falha fechada sem dependência no ambiente

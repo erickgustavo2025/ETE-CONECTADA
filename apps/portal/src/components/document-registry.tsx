@@ -254,6 +254,19 @@ export default function DocumentRegistry() {
     });
     setRevision((r) => r + 1);
   }
+  // Trocar de aba refaz a busca com os filtros já aplicados. A situação volta
+  // para todas, porque as opções mudam entre documentos e solicitações.
+  function showRecords(records: Filters['records']) {
+    if (records === filters.records) return;
+    setFilters({ ...filters, records, status: '' });
+    setStudent(null);
+    setDocumentId('');
+    setDetail(null);
+    setPage(1);
+    setMessage('');
+    setApplied({ ...(applied ?? initial), records, status: '' });
+    setRevision((r) => r + 1);
+  }
   function openAction(action: 'CANCELLED' | 'SUPERSEDED') {
     trigger.current = document.activeElement as HTMLElement;
     setPending(action);
@@ -344,6 +357,28 @@ export default function DocumentRegistry() {
         Cancelar uma declaração mantém o documento e o motivo no histórico. Uma
         nova emissão substitui a versão anterior automaticamente.
       </p>
+      <div className={styles.tabs} role="group" aria-label="Consultar">
+        {(
+          [
+            ['documents', 'Documentos'],
+            ['requests', 'Solicitações'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            disabled={!validation.ready}
+            aria-pressed={filters.records === value}
+            className={
+              'ete-button' +
+              (filters.records === value ? '' : ' ete-button--secondary')
+            }
+            onClick={() => showRecords(value)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <form
         onSubmit={submit}
         noValidate
@@ -365,25 +400,6 @@ export default function DocumentRegistry() {
               }
               {...validation.field('query')}
             />
-          </label>
-          <label className="declaration-field">
-            Consultar
-            <select
-              name="records"
-              disabled={!validation.ready}
-              aria-label="Consultar"
-              value={filters.records}
-              onChange={(e) =>
-                setFilters({
-                  ...filters,
-                  records: e.target.value as Filters['records'],
-                  status: '',
-                })
-              }
-            >
-              <option value="documents">Documentos</option>
-              <option value="requests">Solicitações</option>
-            </select>
           </label>
           <label className="declaration-field">
             Situação
