@@ -1,5 +1,9 @@
 import Image from 'next/image';
 import {
+  contactMap,
+  initialSiteContact,
+} from '../../../shared/site-content/site-contact';
+import {
   initialPatron,
   initialTimeline,
 } from '../../../shared/site-content/site-content';
@@ -120,9 +124,8 @@ export default async function Home() {
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
-  const { lat, lon } = escola.endereco;
-  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.006}%2C${lat - 0.004}%2C${lon + 0.006}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lon}`;
-  const routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
+  const contact = content?.contact ?? initialSiteContact;
+  const { mapSrc, routeUrl } = contactMap(contact);
 
   return (
     <div className="site-page">
@@ -301,13 +304,16 @@ export default async function Home() {
             <span className="small-label">COMO CHEGAR</span>
             <h2>Venha nos visitar</h2>
             <p>
-              {escola.endereco.linha1}
+              {contact.address}
               <br />
-              {escola.endereco.linha2}
+              {contact.locality}
               <br />
-              CEP {escola.endereco.cep}
+              CEP {contact.postalCode}
             </p>
-            <p className="location-hint">{escola.endereco.referencia}.</p>
+            {contact.reference && (
+              <p className="location-hint">{contact.reference}</p>
+            )}
+            {contact.hours && <p>Atendimento {contact.hours}</p>}
             <a
               className="ete-button"
               href={routeUrl}
@@ -348,7 +354,7 @@ export default async function Home() {
           </section>
         )}
       </main>
-      <SiteFooter schoolName={content?.schoolName} />
+      <SiteFooter schoolName={content?.schoolName} contact={contact} />
     </div>
   );
 }

@@ -1,3 +1,9 @@
+import {
+  siteContactFields,
+  type ContactField,
+  type SiteContact,
+} from './site-contact';
+
 // Contrato do conteúdo editável do site (EC-139). O portal guarda e publica;
 // o site só lê a versão publicada. Começa pelo nome e pela história.
 export type PatronContent = { biography: string; alt: string; caption: string };
@@ -13,6 +19,7 @@ export type SiteContent = {
   history: string[];
   patron?: PatronContent;
   timeline?: TimelineEntry[];
+  contact?: SiteContact;
 };
 
 export const siteContentLimits = {
@@ -28,7 +35,7 @@ export class SiteContentError extends Error {
   constructor(
     message: string,
     readonly field:
-      'schoolName' | 'history' | 'patron' | 'timeline' | 'content',
+      'schoolName' | 'history' | 'patron' | 'timeline' | 'contact' | 'content',
   ) {
     super(message);
   }
@@ -55,6 +62,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'history',
           'patron',
           'timeline',
+          'contact',
         ].includes(k),
     ) ||
     input.schemaVersion !== 1
@@ -113,7 +121,78 @@ export function parseSiteContent(value: unknown): SiteContent {
       return { date, title, description };
     });
   }
+  if (input.contact !== undefined) result.contact = parseContact(input.contact);
   return result;
+}
+
+function httpsUrl(value: string) {
+  if (!value) return true;
+  if (!/^https:\/\//i.test(value)) return false;
+  try {
+    const url = new URL(value);
+    return Boolean(url.hostname && !url.username && !url.password);
+  } catch {
+    return false;
+  }
+}
+
+function parseContact(value: unknown): SiteContact {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new SiteContentError(
+      'Confira os dados de contato e localização.',
+      'contact',
+    );
+  const input = value as Record<string, unknown>;
+  const fields = Object.keys(siteContactFields) as ContactField[];
+  if (Object.keys(input).length !== fields.length)
+    throw new SiteContentError(
+      'Confira os campos de contato e localização.',
+      'contact',
+    );
+  const contact = {} as SiteContact;
+  for (const field of fields) {
+    const { label, max, required } = siteContactFields[field];
+    const item = text(input[field]);
+    if (item === null || item.length > max || (required && !item))
+      throw new SiteContentError(`Confira o campo ${label}.`, 'contact');
+    contact[field] = item;
+  }
+
+  const coordinate = (value: string, limit: number) =>
+    /^-?\d+(?:\.\d+)?$/.test(value) && Math.abs(Number(value)) <= limit;
+  if (!coordinate(contact.latitude, 85) || !coordinate(contact.longitude, 180))
+    throw new SiteContentError(
+      'Informe coordenadas válidas usando ponto decimal.',
+      'contact',
+    );
+  if (!/^\d{5}-?\d{3}$/.test(contact.postalCode))
+    throw new SiteContentError('Informe um CEP de oito dígitos.', 'contact');
+  contact.postalCode = contact.postalCode.replace(/^(\d{5})(\d{3})$/, '$1-$2');
+  const phone = (value: string) =>
+    /^\+?(?:[ .()-]*\d){10,15}$/.test(value) &&
+    (value.startsWith('+') || value.replace(/\D/g, '').length <= 11);
+  if (
+    (contact.phone && !phone(contact.phone)) ||
+    (contact.whatsapp && !phone(contact.whatsapp))
+  )
+    throw new SiteContentError(
+      'Confira o telefone e o WhatsApp. Use + para informar o código do país.',
+      'contact',
+    );
+  if (contact.email && !/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/.test(contact.email))
+    throw new SiteContentError('Informe um e-mail válido.', 'contact');
+  if (contact.instagram && !/^@?[a-z0-9_.]{1,30}$/i.test(contact.instagram))
+    throw new SiteContentError('Informe o usuário do Instagram.', 'contact');
+  if (
+    !httpsUrl(contact.routeUrl) ||
+    !httpsUrl(contact.socialUrl) ||
+    Boolean(contact.socialUrl) !== Boolean(contact.socialName)
+  )
+    throw new SiteContentError(
+      'Use links HTTPS e preencha o nome e o link da outra rede juntos.',
+      'contact',
+    );
+  return contact;
 }
 
 function section<K extends string>(

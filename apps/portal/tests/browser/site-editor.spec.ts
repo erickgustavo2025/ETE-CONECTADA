@@ -109,6 +109,20 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       'Cinco cursos',
     );
     await expect(preview.getByText('Escola fictícia versão um')).toBeVisible();
+    const location = page.getByRole('group', {
+      name: 'Localização, contatos e rodapé',
+    });
+    await location
+      .getByLabel('Endereço', { exact: true })
+      .fill('Rua Fictícia, 10');
+    await location
+      .getByLabel('Horário de atendimento')
+      .fill('Segunda a sexta, das 8h às 17h');
+    await location
+      .getByLabel('E-mail', { exact: true })
+      .fill('contato@example.invalid');
+    await location.getByLabel('Texto do rodapé').fill('Rodapé fictício');
+    await expect(preview.getByText('contato@example.invalid')).toBeVisible();
     await save.click();
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     expect((await publicContent()).status()).toBe(204);
@@ -121,6 +135,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     );
 
     await name.fill('Escola fictícia versão dois');
+    await location.getByLabel('Texto do rodapé').fill('Segundo rodapé');
     await page.getByRole('button', { name: 'Remover marco 4' }).click();
     await save.click();
     await expect(publish).toBeEnabled();
@@ -135,7 +150,14 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     );
     expect(await (await publicContent()).json()).toMatchObject({
       version: 3,
-      content: { schoolName: 'Escola fictícia versão um' },
+      content: {
+        schoolName: 'Escola fictícia versão um',
+        contact: {
+          address: 'Rua Fictícia, 10',
+          email: 'contato@example.invalid',
+          footer: 'Rodapé fictício',
+        },
+      },
     });
 
     expect((await (await publicContent()).json()).content).toMatchObject({
