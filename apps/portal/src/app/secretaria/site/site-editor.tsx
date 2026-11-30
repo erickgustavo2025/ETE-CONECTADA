@@ -3,10 +3,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
+  heroFields,
+  initialHero,
   initialPatron,
   initialTimeline,
   parseSiteContent,
   siteContentLimits,
+  type HeroField,
   type SiteContent,
   type TimelineEntry,
 } from '../../../../../../shared/site-content/site-content';
@@ -90,6 +93,7 @@ export default function SiteEditor() {
     content &&
     state &&
     JSON.stringify(content) !== JSON.stringify(state.draft.content);
+  const hero = content?.hero ?? initialHero;
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
   const contact = content?.contact ?? initialSiteContact;
@@ -205,6 +209,38 @@ export default function SiteEditor() {
                   setContent({ ...content, schoolName: event.target.value })
                 }
               />
+              <fieldset className={styles.paragraph}>
+                <legend>Abertura do site</legend>
+                {(Object.keys(heroFields) as HeroField[]).map((field) => {
+                  const { label, max } = heroFields[field];
+                  const props = {
+                    value: hero[field],
+                    required: true,
+                    disabled: editingDisabled,
+                    maxLength: max,
+                    onChange: (
+                      event: React.ChangeEvent<
+                        HTMLInputElement | HTMLTextAreaElement
+                      >,
+                    ) =>
+                      setContent({
+                        ...content,
+                        hero: { ...hero, [field]: event.target.value },
+                      }),
+                  };
+                  return (
+                    <label key={field}>
+                      {label}
+                      {field === 'description' ? (
+                        <textarea rows={4} {...props} />
+                      ) : (
+                        <input {...props} />
+                      )}
+                    </label>
+                  );
+                })}
+              </fieldset>
+              <h3>História da escola</h3>
               {content.history.map((paragraph, index) => (
                 <div key={index} className={styles.paragraph}>
                   <label htmlFor={`history-${index}`}>
@@ -457,6 +493,20 @@ export default function SiteEditor() {
               <p className={styles.previewName}>
                 {content.schoolName || 'Nome da escola'}
               </p>
+              <section aria-label="Prévia da abertura">
+                <h3>
+                  {hero.headline}
+                  <br />
+                  {hero.headlineSecond}
+                  <br />
+                  {hero.highlight}
+                </h3>
+                <p>{hero.description}</p>
+                <p>
+                  {hero.coursesLabel} · {hero.portalLabel}
+                </p>
+                <p>{hero.caption}</p>
+              </section>
               {content.history
                 .filter((paragraph) => paragraph.trim())
                 .map((paragraph, index) => (

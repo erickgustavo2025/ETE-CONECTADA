@@ -63,11 +63,17 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     ).toBe(404);
 
     await login(page, base, secretaryEmail);
+    const editorLoaded = page.waitForResponse(
+      (response) =>
+        response.url() === base + '/api/secretaria/site' &&
+        response.request().method() === 'POST',
+    );
     await page
       .getByRole('navigation', { name: 'Áreas da secretaria' })
       .getByRole('link', { name: 'Site', exact: true })
       .click();
     await expect(page).toHaveURL(base + path);
+    expect((await editorLoaded).status()).toBe(200);
     await expect(
       page.getByRole('heading', { name: 'Nome e história' }),
     ).toBeVisible();
@@ -87,6 +93,15 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
 
     await expect(publish).toBeDisabled();
     await name.fill('Escola fictícia versão um');
+    const opening = page.getByRole('group', { name: 'Abertura do site' });
+    await opening
+      .getByLabel('Primeira linha do título')
+      .fill('Abertura fictícia');
+    await opening.getByLabel('Botão de cursos').fill('Ver cursos técnicos');
+    await expect(
+      preview.getByRole('region', { name: 'Prévia da abertura' }),
+    ).toContainText('Abertura fictícia');
+
     await page.getByRole('button', { name: 'Adicionar parágrafo' }).click();
     await expect(page.getByLabel('Parágrafo 4')).toBeVisible();
     await page.getByRole('button', { name: 'Remover parágrafo 4' }).click();
@@ -135,6 +150,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     );
 
     await name.fill('Escola fictícia versão dois');
+    await opening.getByLabel('Primeira linha do título').fill('Outra abertura');
     await location.getByLabel('Texto do rodapé').fill('Segundo rodapé');
     await page.getByRole('button', { name: 'Remover marco 4' }).click();
     await save.click();
@@ -152,6 +168,10 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       version: 3,
       content: {
         schoolName: 'Escola fictícia versão um',
+        hero: {
+          headline: 'Abertura fictícia',
+          coursesLabel: 'Ver cursos técnicos',
+        },
         contact: {
           address: 'Rua Fictícia, 10',
           email: 'contato@example.invalid',
