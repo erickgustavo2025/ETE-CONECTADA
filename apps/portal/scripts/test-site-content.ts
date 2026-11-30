@@ -340,7 +340,8 @@ async function main() {
       enabled: true,
       message: enable.message,
     });
-    assert.deepEqual((await publicContent()).content, v1);
+    // A manutenção não muda o conteúdo publicado (o último, com os cursos).
+    assert.deepEqual((await publicContent()).content, site.content);
     const disable = {
       operation: 'set',
       revision: 1,
@@ -362,7 +363,8 @@ async function main() {
       ],
     );
     assert.deepEqual(await status(), { enabled: false, message: '' });
-    assert.deepEqual((await publicContent()).content, v1);
+    // A manutenção não muda o conteúdo publicado (o último, com os cursos).
+    assert.deepEqual((await publicContent()).content, site.content);
     await assert.rejects(
       db.$executeRaw`UPDATE site_maintenance_events SET message='alterado' WHERE revision=1`,
     );
