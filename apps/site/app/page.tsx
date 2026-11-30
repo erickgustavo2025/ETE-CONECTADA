@@ -1,4 +1,6 @@
 import Image from 'next/image';
+import { mediaSource } from '../../../shared/media/public-media';
+import { publishedMedia } from '../lib/media';
 import { visibleSpaces } from '../../../shared/site-content/site-spaces';
 import {
   contactMap,
@@ -122,6 +124,13 @@ export default async function Home() {
   const hero = content?.hero ?? initialHero;
   const history = content?.history ?? historia;
   const patron = content?.patron ?? initialPatron;
+  const portrait = content?.portraitMediaId
+    ? (await publishedMedia()).find(
+        (item) => item.id === content.portraitMediaId && item.kind === 'IMAGE',
+      )
+    : undefined;
+  const portraitText =
+    content?.portraitMediaId && !portrait ? initialPatron : patron;
   const timeline = content?.timeline ?? initialTimeline;
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
@@ -205,11 +214,19 @@ export default async function Home() {
               </p>
             ))}
             <aside className="patron">
-              {patrono.foto ? (
+              {portrait ? (
+                <img
+                  className="patron-photo"
+                  src={mediaSource(portrait)}
+                  alt={portraitText.alt}
+                  width={200}
+                  height={200}
+                />
+              ) : patrono.foto ? (
                 <Image
                   className="patron-photo"
                   src={patrono.foto}
-                  alt={patron.alt}
+                  alt={portraitText.alt}
                   width={200}
                   height={200}
                 />
@@ -222,7 +239,9 @@ export default async function Home() {
                 <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
                 <h3>{patrono.nome}</h3>
                 <p>{patron.biography}</p>
-                {patron.caption && patrono.foto && <p>{patron.caption}</p>}
+                {portraitText.caption && (portrait || patrono.foto) && (
+                  <p>{portraitText.caption}</p>
+                )}
               </div>
             </aside>
           </div>

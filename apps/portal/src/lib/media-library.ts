@@ -133,6 +133,13 @@ async function currentVersion(tx: Tx, mediaId: string) {
   return row ?? null;
 }
 
+export async function publicLibraryImageAvailable(tx: Tx, mediaId: string) {
+  const version = await currentVersion(tx, mediaId);
+  return Boolean(
+    version && version.kind === 'IMAGE' && version.public && !version.removed,
+  );
+}
+
 async function storeImage(tx: Tx, image: ImageFile) {
   const sha256 = createHash('sha256').update(image.bytes).digest('hex');
   await tx.$executeRaw`

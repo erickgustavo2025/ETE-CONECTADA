@@ -6,6 +6,7 @@ import {
   type SiteContent,
 } from '../../../../shared/site-content/site-content';
 import { getDb } from './db';
+import { publicLibraryImageAvailable } from './media-library';
 import { RequestError } from './request-error';
 
 type Tx = Prisma.TransactionClient;
@@ -165,6 +166,16 @@ export async function siteContentOperation(
     checkRevision(draft, revision);
     const latest = await latestVersion(tx);
     if (operation === 'save') {
+      const portrait = content?.portraitMediaId;
+      if (
+        portrait &&
+        portrait !== (draft && storedContent(draft.content).portraitMediaId) &&
+        !(await publicLibraryImageAvailable(tx, portrait))
+      )
+        throw new RequestError(
+          'Escolha uma imagem autorizada da biblioteca.',
+          422,
+        );
       await writeDraft(
         tx,
         actorId,
@@ -178,6 +189,17 @@ export async function siteContentOperation(
       const draftContent = storedContent(draft.content);
       if (latest && sameContent(draftContent, storedContent(latest.content)))
         throw new RequestError('O site já mostra este conteúdo.', 409);
+      const portrait = draftContent.portraitMediaId;
+      if (
+        portrait &&
+        portrait !==
+          (latest && storedContent(latest.content).portraitMediaId) &&
+        !(await publicLibraryImageAvailable(tx, portrait))
+      )
+        throw new RequestError(
+          'O retrato selecionado não está disponível. Escolha outra imagem.',
+          409,
+        );
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
         data: {

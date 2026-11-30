@@ -140,3 +140,13 @@
   align-items: center;
   min-block-size: 44px;
 }
+
+.portrait {
+  margin: 0;
+}
+
+.portrait img {
+  display: block;
+  max-inline-size: 100%;
+  object-fit: cover;
+}
