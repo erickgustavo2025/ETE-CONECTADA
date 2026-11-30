@@ -113,7 +113,7 @@ rejects({ ...base, title: 'a'.repeat(101) }, 422);
 rejects({ ...base, videoFile: 'nao-e-hash' }, 422);
 rejects({ operation: 'restore', mediaId: id, expectedVersion: 2 }, 400);
 rejects({ operation: 'list', includeRemoved: 'sim' }, 400);
-rejects({ operation: 'create', kind: 'AUDIO', requestKey: id, ...base }, 400);
+rejects({ ...base, operation: 'create', kind: 'AUDIO', requestKey: id }, 400);
 rejects(
   {
     operation: 'create',

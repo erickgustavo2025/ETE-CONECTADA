@@ -21,7 +21,7 @@ export async function GET(
         { error: 'Arquivo não encontrado.' },
         { status: 404 },
       );
-    return mediaFileResponse(file, request, 'public, max-age=300');
+    return mediaFileResponse(file, request);
   } catch {
     return Response.json(
       { error: 'Indisponível no momento.' },

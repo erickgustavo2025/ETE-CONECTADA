@@ -39,8 +39,13 @@ const passHeaders = [
   'content-range',
   'accept-ranges',
   'etag',
-  'cache-control',
 ];
+// O portal responde sem cache (política das APIs). Aqui é público: cinco
+// minutos, e ?v=<versão> muda o endereço quando o item é editado.
+const publicCache = {
+  'Cache-Control': 'public, max-age=300',
+  'X-Content-Type-Options': 'nosniff',
+};
 const types = /^(image\/(jpeg|png|webp)|video\/(mp4|webm))$/;
 
 const notFound = () =>
@@ -69,19 +74,22 @@ export async function mediaFile(request: Request, id: string, poster: boolean) {
     if (upstream.status === 304 || upstream.status === 416)
       return new Response(null, {
         status: upstream.status,
-        headers: Object.fromEntries(
-          passHeaders.flatMap((name) => {
-            const value = upstream.headers.get(name);
-            return value && name !== 'content-type' ? [[name, value]] : [];
-          }),
-        ),
+        headers: {
+          ...Object.fromEntries(
+            passHeaders.flatMap((name) => {
+              const value = upstream.headers.get(name);
+              return value && name !== 'content-type' ? [[name, value]] : [];
+            }),
+          ),
+          ...publicCache,
+        },
       });
     const type = upstream.headers.get('content-type') ?? '';
     if (![200, 206].includes(upstream.status) || !types.test(type)) {
       await upstream.body?.cancel();
       return notFound();
     }
-    const out = new Headers({ 'X-Content-Type-Options': 'nosniff' });
+    const out = new Headers(publicCache);
     for (const name of passHeaders) {
       const value = upstream.headers.get(name);
       if (value) out.set(name, value);

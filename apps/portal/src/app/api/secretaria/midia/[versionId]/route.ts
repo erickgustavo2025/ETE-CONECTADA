@@ -6,8 +6,8 @@ import {
 } from '@/lib/media-route';
 export const runtime = 'nodejs';
 
-// Arquivo de uma versão da biblioteca, só para a secretaria. A versão não
-// muda, então o navegador pode guardar a resposta.
+// Arquivo de qualquer versão da biblioteca (prévia e histórico), só para a
+// secretaria.
 export async function GET(
   request: Request,
   { params }: { params: Promise<{ versionId: string }> },
@@ -20,7 +20,7 @@ export async function GET(
       (await params).versionId,
       false,
     );
-    return mediaFileResponse(file, request, 'private, max-age=3600');
+    return mediaFileResponse(file, request);
   } catch (error) {
     return mediaFailure(error);
   }

@@ -49,16 +49,10 @@ export function mediaFailure(error: unknown) {
 }
 
 // Entrega imagem (do banco) ou vídeo (do volume, com Range).
-export function mediaFileResponse(
-  file: MediaFileTarget,
-  request: Request,
-  cache: string,
-) {
-  const headers = {
-    ...privateHeaders,
-    'Cache-Control': cache,
-    ETag: `"${file.sha256}"`,
-  };
+// Sem cache aqui: o next.config aplica private, no-store a todo /api. O site
+// define o cache público ao repassar em /midia.
+export function mediaFileResponse(file: MediaFileTarget, request: Request) {
+  const headers = { ...privateHeaders, ETag: `"${file.sha256}"` };
   if (request.headers.get('if-none-match') === headers.ETag)
     return new Response(null, { status: 304, headers });
   if (file.kind === 'video')
