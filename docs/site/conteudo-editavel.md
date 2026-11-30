@@ -1,6 +1,6 @@
-# Conteúdo editável do site (EC-139)
+# Conteúdo editável do site (EC-139 e EC-148)
 
-O portal guarda o conteúdo do site e controla rascunho, publicação e histórico. O site só lê a versão publicada, pelo serviço público do portal. Esta primeira etapa cobre o **nome da escola** e a **história**. Cursos, espaços, projetos e contatos entram depois com a mesma estrutura.
+O portal guarda o conteúdo do site e controla rascunho, publicação e histórico. O site só lê a versão publicada, pelo serviço público do portal. Cobre o **nome da escola**, a **história** e, desde a EC-148, os **cursos**. Espaços, projetos e contatos entram depois com a mesma estrutura.
 
 ## Contrato
 
@@ -21,6 +21,41 @@ O tipo e a validação ficam em [`shared/site-content/site-content.ts`](../../sh
 | Outros campos | Recusados.                                                                                                  |
 
 A versão inicial do painel é o texto que o site já mostra (`apps/site/content/escola.ts`). Um teste unitário confere que as duas cópias continuam iguais.
+
+## Cursos (EC-148)
+
+A tela fica em **Site → Cursos do site** (`/secretaria/site/cursos`). Os cinco cursos têm identidade fixa, em `courseCatalogue`: `slug`, sigla e modalidade. A secretaria não cria nem apaga curso; edita o texto e escolhe as fotos.
+
+```json
+{
+  "slug": "integrado-administracao",
+  "name": "Administração",
+  "summary": "Ensino Médio completo e formação técnica…",
+  "shift": "Integral",
+  "schedule": "Jornada integral, de segunda a sexta",
+  "duration": "3 anos, junto com o Ensino Médio",
+  "seats": null,
+  "learn": ["Rotinas administrativas…", "…"],
+  "careers": "Empresas de todos os portes…",
+  "photos": ["6f1c…"]
+}
+```
+
+| Campo                           | Regra                                                                            |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `courses`                       | Opcional. Quando vem, traz os cinco cursos na ordem do catálogo.                 |
+| `name`                          | De 3 a 80 caracteres.                                                            |
+| `summary`                       | De 10 a 300 caracteres.                                                          |
+| `shift`, `schedule`, `duration` | Até 40, 120 e 120 caracteres.                                                    |
+| `seats`                         | Opcional (`null`), até 120 caracteres.                                           |
+| `learn`                         | De 1 a 8 itens, cada um com 3 a 160 caracteres.                                  |
+| `careers`                       | De 10 a 400 caracteres.                                                          |
+| `photos`                        | Até 6 ids diferentes da [biblioteca](biblioteca-midia.md), na ordem de exibição. |
+
+- O valor inicial (`initialCourses`) é o texto que o site já mostra em `apps/site/content/escola.ts`. O `test-site-content-input` confere que as duas cópias continuam iguais.
+- Versões publicadas antes da EC-148 não têm `courses` e continuam válidas: o site mostra os cursos próprios.
+- **Publicar** confere se cada foto existe na biblioteca, está liberada para o site e não foi removida. Se não estiver, a resposta é 422 com o nome do curso. Restaurar não confere: o site já omite foto que saiu do catálogo.
+- O site junta o texto publicado ao próprio curso a curso, pelo `slug`, e mostra as fotos com `mediaSource()` (ver a biblioteca). O ícone da sigla continua vindo do site.
 
 ## Serviço da secretaria
 
@@ -99,4 +134,5 @@ Para publicar a versão que inclui esta migração, aplique `20261129120000_site
 ## Testes
 
 - `node --import tsx scripts/test-site-content-input.ts` (no `test:unit`): contrato e cópia inicial.
-- `npm run test:site-content` (no `test:integration`): fluxo completo pelo HTTP do portal em banco descartável. Cobre rascunho fora do site, publicação, publicação repetida, edição concorrente, restauração, autorização, conta sem acesso e histórico imutável.
+- `npm run test:site-content` (no `test:integration`): fluxo completo pelo HTTP do portal em banco descartável. Cobre rascunho fora do site, publicação, publicação repetida, edição concorrente, restauração, autorização, conta sem acesso, histórico imutável e cursos com foto não liberada (422) e depois liberada.
+- Playwright: `site-editor.spec.ts` e `courses-editor.spec.ts` (curso com foto da biblioteca, em 320 px).
