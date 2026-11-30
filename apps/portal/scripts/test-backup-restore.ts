@@ -551,6 +551,10 @@ async function main() {
         "INSERT INTO site_maintenance_events(revision,enabled,message,created_by_id) VALUES(1,true,$1,$2),(2,false,'',$2)",
         ['Aviso fictício restaurado no ensaio.', account],
       );
+      await source.query(
+        'INSERT INTO portal_maintenance_events(revision,enabled,message,created_by_id) VALUES(1,true,$1,$2)',
+        ['Portal em manutenção fictícia no ensaio.', account],
+      );
       await source.query('COMMIT');
     } catch (error) {
       await source.query('ROLLBACK');

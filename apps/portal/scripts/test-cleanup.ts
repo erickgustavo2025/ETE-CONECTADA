@@ -37,6 +37,7 @@ async function main() {
         (SELECT count(*) FROM manual_school_records) +
         (SELECT count(*) FROM site_content_versions) +
         (SELECT count(*) FROM site_maintenance_events) +
+        (SELECT count(*) FROM portal_maintenance_events) +
         (SELECT count(*) FROM site_content_drafts) +
         (SELECT count(*) FROM class_image_versions) +
         (SELECT count(*) FROM class_nickname_versions) +

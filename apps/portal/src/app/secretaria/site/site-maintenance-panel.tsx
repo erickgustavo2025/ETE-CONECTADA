@@ -1,30 +1,68 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   defaultMaintenanceMessage,
   siteMaintenanceMessageLimit,
 } from '../../../../../../shared/site-content/site-maintenance';
+import { defaultPortalMaintenanceMessage } from '../../../../../../shared/site-content/portal-maintenance';
 import type { siteMaintenanceOperation } from '@/lib/site-maintenance';
 import styles from './site-editor.module.css';
 
 type Maintenance = Awaited<ReturnType<typeof siteMaintenanceOperation>>;
 
-export default function SiteMaintenancePanel() {
+// O mesmo painel controla a manutenção do site (EC-154) e a do portal para
+// os alunos (EC-151); muda só o serviço e os textos.
+const kinds = {
+  site: {
+    url: '/api/secretaria/site/manutencao',
+    title: 'Manutenção do site público',
+    defaultMessage: defaultMaintenanceMessage,
+    enabledNotice: 'Manutenção do site ativada.',
+    disabledNotice: 'Site público disponível.',
+    confirmOn: 'Mostrar o aviso de manutenção no site público?',
+    confirmOff: 'Encerrar a manutenção e voltar a mostrar o site?',
+    stateOn: 'O site está em manutenção.',
+    stateOff: 'O site está disponível.',
+    toggle: 'Mostrar aviso de manutenção no site',
+  },
+  portal: {
+    url: '/api/secretaria/manutencao',
+    title: 'Manutenção do portal do aluno',
+    defaultMessage: defaultPortalMaintenanceMessage,
+    enabledNotice:
+      'Manutenção do portal ativada. Alunos veem o aviso; a secretaria continua com acesso.',
+    disabledNotice: 'Portal disponível para os alunos.',
+    confirmOn:
+      'Colocar o portal em manutenção? Alunos não conseguirão pedir declarações nem mudar a conta.',
+    confirmOff: 'Encerrar a manutenção e liberar o portal para os alunos?',
+    stateOn: 'O portal está em manutenção para os alunos.',
+    stateOff: 'O portal está disponível para os alunos.',
+    toggle: 'Colocar o portal em manutenção para os alunos',
+  },
+} as const;
+
+export default function SiteMaintenancePanel({
+  kind = 'site',
+}: {
+  kind?: keyof typeof kinds;
+}) {
+  const text = kinds[kind];
   const [current, setCurrent] = useState<Maintenance | null>(null);
   const [enabled, setEnabled] = useState(false);
-  const [message, setMessage] = useState(defaultMaintenanceMessage);
+  const [message, setMessage] = useState<string>(text.defaultMessage);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [conflict, setConflict] = useState(false);
+  const panel = useRef<HTMLDetailsElement>(null);
 
   async function request(set: boolean) {
     setBusy(true);
     setError('');
     setNotice('');
     try {
-      const response = await fetch('/api/secretaria/site/manutencao', {
+      const response = await fetch(text.url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
@@ -51,12 +89,10 @@ export default function SiteMaintenancePanel() {
       setCurrent(result);
       setConflict(false);
       setEnabled(result.state.enabled);
-      setMessage(result.state.message || defaultMaintenanceMessage);
+      setMessage(result.state.message || text.defaultMessage);
       if (set)
         setNotice(
-          result.state.enabled
-            ? 'Manutenção do site ativada.'
-            : 'Site público disponível.',
+          result.state.enabled ? text.enabledNotice : text.disabledNotice,
         );
     } catch (cause) {
       setError(
@@ -69,27 +105,31 @@ export default function SiteMaintenancePanel() {
     }
   }
 
+  // Aberto antes de a página terminar de carregar (clique antes da hidratação):
+  // o onToggle não chegou a rodar, então consulta o estado agora.
+  useEffect(() => {
+    if (panel.current?.open) void request(false);
+    // Só na montagem.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (
-      window.confirm(
-        enabled
-          ? 'Mostrar o aviso de manutenção no site público?'
-          : 'Encerrar a manutenção e voltar a mostrar o site?',
-      )
-    )
+    if (window.confirm(enabled ? text.confirmOn : text.confirmOff))
       void request(true);
   }
 
   return (
     <details
+      ref={panel}
       className={styles.form}
+      suppressHydrationWarning
       onToggle={(event) => {
         if (event.currentTarget.open && !current && !busy && !error)
           void request(false);
       }}
     >
-      <summary>Manutenção do site público</summary>
+      <summary>{text.title}</summary>
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -112,11 +152,7 @@ export default function SiteMaintenancePanel() {
       )}
       {current ? (
         <form className={styles.paragraph} onSubmit={submit}>
-          <p>
-            {current.state.enabled
-              ? 'O site está em manutenção.'
-              : 'O site está disponível.'}
-          </p>
+          <p>{current.state.enabled ? text.stateOn : text.stateOff}</p>
           <label className={styles.spaceVisibility}>
             <input
               type="checkbox"
@@ -124,7 +160,7 @@ export default function SiteMaintenancePanel() {
               disabled={busy || conflict}
               onChange={(event) => setEnabled(event.target.checked)}
             />
-            Mostrar aviso de manutenção no site
+            {text.toggle}
           </label>
           {enabled && (
             <label>
