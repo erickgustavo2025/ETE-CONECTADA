@@ -16,6 +16,10 @@ A EC-084 prepara a prova de restauração com dados fictícios. **Não há rotin
 
 Esses valores continuam pendentes das EC-049/050. Não usar tempos medidos em uma fixture pequena como RPO/RTO contratado. Não guardar dump, planilha ou cópia de segredo em Git, Trello, logs de CI ou artefato público.
 
+## Vídeos da biblioteca do site
+
+Desde a EC-142, os vídeos da biblioteca ficam no volume `midia` da VPS (`/data/midia/videos`), fora do banco. O dump do Neon guarda só o registro de cada vídeo. A cópia precisa incluir também esse volume, sem a pasta `tmp/`. Na restauração, volte o banco e o volume da mesma data: um vídeo registrado sem arquivo responde 404. Detalhes em [biblioteca de imagens e vídeos](../site/biblioteca-midia.md).
+
 ## Prova automatizada existente
 
 Com dependências instaladas, banco **descartável, migrado e identificado** conforme [testes isolados](../testes-isolados.md) e clientes PostgreSQL 16 disponíveis:
