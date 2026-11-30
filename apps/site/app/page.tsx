@@ -31,11 +31,7 @@ import {
   publishedContent,
   schoolNumbers,
 } from '../lib/portal';
-import { publishedMedia } from '../lib/media';
-import {
-  mediaSource,
-  type PublicMediaItem,
-} from '../../../shared/media/public-media';
+import type { PublicMediaItem } from '../../../shared/media/public-media';
 import { publishedCourses } from '../../../shared/site-content/site-courses';
 import type { SiteCourses } from '../../../shared/site-content/site-courses';
 
@@ -173,15 +169,16 @@ export default async function Home() {
   ]);
   const hero = content?.hero ?? initialHero;
   const history = content?.history ?? historia;
-  const courses = courseCards(
-    content?.cursos,
+  // Uma ida ao catálogo da biblioteca, só quando o conteúdo usa alguma imagem.
+  const media =
+    content?.portraitMediaId ||
     Object.values(content?.cursos ?? {}).some((c) => c.fotos.length)
       ? await publishedMedia()
-      : [],
-  );
+      : [];
+  const courses = courseCards(content?.cursos, media);
   const patron = content?.patron ?? initialPatron;
   const portrait = content?.portraitMediaId
-    ? (await publishedMedia()).find(
+    ? media.find(
         (item) => item.id === content.portraitMediaId && item.kind === 'IMAGE',
       )
     : undefined;

@@ -69,6 +69,10 @@ test('a secretaria edita e publica um curso com foto da biblioteca', async ({
     await page.getByRole('link', { name: 'Cursos do site' }).click();
     await expect(page).toHaveURL(base + '/secretaria/site/cursos');
     await page.setViewportSize({ width: 320, height: 850 });
+    // A primeira chamada compila as rotas no next dev: espera o carregamento.
+    await expect(page.getByText('Carregando os cursos…')).toBeHidden({
+      timeout: 30_000,
+    });
     const first = page.locator('details').first();
     await expect(first.getByLabel('Resumo')).toHaveValue(/Ensino Médio/);
     await first
