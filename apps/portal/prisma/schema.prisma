@@ -109,6 +109,7 @@ model Enrollment {
 model Account {
   manualRecords ManualSchoolRecord[]
   siteContentVersions SiteContentVersion[]
+  siteMaintenanceEvents SiteMaintenanceEvent[]
   siteContentDrafts SiteContentDraft[]
   classImageVersions ClassImageVersion[]
   classNicknameVersions ClassNicknameVersion[]
@@ -475,6 +476,17 @@ model SiteContentVersion {
   drafts SiteContentDraft[]
   @@index([createdById], map: "site_content_versions_created_by_idx")
   @@map("site_content_versions")
+}
+
+model SiteMaintenanceEvent {
+  revision Int @id
+  enabled Boolean
+  message String @db.VarChar(400)
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([createdById], map: "site_maintenance_events_created_by_idx")
+  @@map("site_maintenance_events")
 }
 
 model SiteContentDraft {

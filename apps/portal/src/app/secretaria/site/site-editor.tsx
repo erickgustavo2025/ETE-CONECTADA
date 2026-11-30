@@ -26,6 +26,7 @@ import {
   type SpaceEdit,
 } from '../../../../../../shared/site-content/site-spaces';
 import styles from './site-editor.module.css';
+import SiteMaintenancePanel from './site-maintenance-panel';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -195,6 +196,7 @@ export default function SiteEditor() {
         <h1 id="site-editor-title">Personalização do site</h1>
         <p>Edite o conteúdo do site e confira a prévia antes de publicar.</p>
       </header>
+      <SiteMaintenancePanel />
       {error && (
         <p className={styles.error} role="alert">
           {error}

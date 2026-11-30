@@ -2,8 +2,9 @@ import { randomBytes } from 'node:crypto';
 import { configuredOrigin, trustedOrigin } from '../../shared/request-origin';
 import { NextResponse, type NextRequest } from 'next/server';
 import { requestSecurityHeaders } from '../../shared/security-headers';
+import { siteMaintenanceResponse } from './lib/site-maintenance';
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const nonce = randomBytes(18).toString('base64');
   const security = requestSecurityHeaders(nonce);
   const siteOrigin = configuredOrigin(process.env.SITE_PUBLIC_URL);
@@ -31,8 +32,15 @@ export function proxy(request: NextRequest) {
           process.env.SITE_PUBLIC_URL,
         )
       : null;
+  const checkMaintenance =
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    (path === '/' || /^\/estrutura\/[^/]+$/.test(path));
+  const maintenance = checkMaintenance
+    ? await siteMaintenanceResponse(request, nonce)
+    : null;
   const response =
-    path !== '/' && path.endsWith('/')
+    maintenance ??
+    (path !== '/' && path.endsWith('/')
       ? origin
         ? NextResponse.redirect(
             new URL(
@@ -45,7 +53,7 @@ export function proxy(request: NextRequest) {
             { error: 'Solicitação não autorizada.' },
             { status: 400 },
           )
-      : NextResponse.next({ request: { headers } });
+      : NextResponse.next({ request: { headers } }));
   for (const [name, value] of Object.entries(security))
     response.headers.set(name, value);
   return response;
