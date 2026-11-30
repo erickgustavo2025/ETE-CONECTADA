@@ -9,7 +9,6 @@ import { hashPassword } from '../src/lib/password';
 // EC-142: biblioteca de imagens e vídeos pelo HTTP do portal, em banco
 // descartável e com os vídeos numa pasta temporária.
 async function main() {
-  process.env.DECLARATION_REGISTRY_PREVIEW = 'true';
   const storage = await mkdtemp(join(tmpdir(), 'ete-midia-'));
   process.env.MEDIA_STORAGE_DIR = storage;
   const env = await openTestEnvironment({ http: true }),

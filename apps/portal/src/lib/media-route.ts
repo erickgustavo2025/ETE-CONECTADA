@@ -1,5 +1,5 @@
 import { currentSession } from './session';
-import { declarationPortalEnabled } from './declaration-documents';
+import { portalAccessEnabled } from './portal-access';
 import { requestFailure } from './declaration-requests';
 import { privateHeaders, sameOriginRequest } from './private-request';
 import { accessLimitResponse, consumeAccessAttempt } from './access-throttle';
@@ -16,7 +16,7 @@ export async function mediaSecretary(
   request: Request,
   write: 'media-change' | 'student-admin-search' | null,
 ): Promise<{ response: Response } | { accountId: string }> {
-  if (!declarationPortalEnabled())
+  if (!portalAccessEnabled())
     return { response: fail('Página não disponível.', 404) };
   if (write && !sameOriginRequest(request))
     return { response: fail('Origem não autorizada.', 403) };
