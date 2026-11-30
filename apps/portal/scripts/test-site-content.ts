@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { openTestEnvironment, reportTestFailure } from './test-environment';
 import { hashPassword } from '../src/lib/password';
-import { initialSiteContent } from '../../../shared/site-content/site-content';
+import {
+  initialCourses,
+  initialSiteContent,
+} from '../../../shared/site-content/site-content';
 
 // EC-139: rascunho não aparece no site; publicar, restaurar, concorrência,
 // autorização e histórico imutável, pelo HTTP do portal em banco descartável.
@@ -218,6 +221,81 @@ async function main() {
     assert.equal(site.version, 3);
     assert.deepEqual(site.content, v1);
 
+    // EC-148: cursos com fotos da biblioteca. Publicar exige foto liberada.
+    const bytes = Buffer.concat([
+      Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08]),
+      Buffer.from([0x00, 0x10, 0x00, 0x20, 0x03]),
+      Buffer.alloc(120, 9),
+    ]);
+    const sha256 = createHash('sha256').update(bytes).digest('hex');
+    await db.mediaFile.create({
+      data: { sha256, mime: 'image/jpeg', bytes, width: 32, height: 16 },
+    });
+    const photo = async (isPublic: boolean) => {
+      const item = await db.mediaItem.create({
+        data: { kind: 'IMAGE', requestKey: randomUUID(), createdById: ana.id },
+      });
+      await db.mediaVersion.create({
+        data: {
+          mediaId: item.id,
+          number: 1,
+          action: 'CREATE',
+          fileSha256: sha256,
+          title: 'Foto fictícia',
+          altText: 'Alunos em aula prática',
+          public: isPublic,
+          removed: false,
+          createdById: ana.id,
+        },
+      });
+      return item.id;
+    };
+    const [released, pending] = [await photo(true), await photo(false)];
+    const courses = structuredClone(initialCourses);
+    courses[1] = {
+      ...courses[1],
+      summary: 'Resumo fictício do curso de sistemas.',
+      photos: [released, pending],
+    };
+    state = await ok(anaCookie, {
+      operation: 'save',
+      revision: state.draft.revision,
+      content: { ...v1, courses },
+    });
+    const blockedPublish = await post(anaCookie, {
+      operation: 'publish',
+      revision: state.draft.revision,
+    });
+    assert.equal(blockedPublish.status, 422);
+    assert.match(
+      (await blockedPublish.json()).error,
+      /Desenvolvimento de Sistemas/,
+    );
+    await db.mediaVersion.create({
+      data: {
+        mediaId: pending,
+        number: 2,
+        action: 'EDIT',
+        fileSha256: sha256,
+        title: 'Foto fictícia',
+        altText: 'Alunos em aula prática',
+        public: true,
+        removed: false,
+        createdById: ana.id,
+      },
+    });
+    state = await ok(anaCookie, {
+      operation: 'publish',
+      revision: state.draft.revision,
+    });
+    assert.equal(state.published.number, 4);
+    site = await publicContent();
+    assert.deepEqual(site.content.courses[1].photos, [released, pending]);
+    assert.equal(
+      site.content.courses[1].summary,
+      'Resumo fictício do curso de sistemas.',
+    );
+
     // Conta da secretaria sem acesso ativo perde a sessão aberta.
     await db.account.update({
       where: { id: bia.id },
@@ -236,9 +314,9 @@ async function main() {
     await assert.rejects(
       db.$executeRaw`DELETE FROM site_content_versions WHERE number=1`,
     );
-    assert.equal(await db.siteContentVersion.count(), 3);
+    assert.equal(await db.siteContentVersion.count(), 4);
     console.log(
-      'OK: conteúdo do site separa rascunho e publicação, restaura versões e recusa edição concorrente e acesso indevido.',
+      'OK: conteúdo do site separa rascunho e publicação, restaura versões, publica cursos só com fotos liberadas e recusa edição concorrente e acesso indevido.',
     );
   } finally {
     await env.close();
