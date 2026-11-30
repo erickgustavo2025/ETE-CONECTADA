@@ -5,15 +5,18 @@
 # ou, dentro do repositório: bash scripts/instalar-demo.sh
 set -euo pipefail
 
+# Com `curl ... | bash` a entrada do bash é o próprio script. Os comandos abaixo
+# leem /dev/null para não consumirem o resto dele.
+
 repo='https://github.com/erickgustavo2025/ETE-CONECTADA.git'
 if [[ ! -f scripts/fap-local.sh ]]; then
   # A preparação do banco precisa do histórico Git do commit das imagens.
-  [[ -d ETE-CONECTADA ]] || git clone --branch demo-fap "$repo"
+  [[ -d ETE-CONECTADA ]] || git clone --branch demo-fap "$repo" </dev/null
   cd ETE-CONECTADA
-  git pull --ff-only
+  git pull --ff-only </dev/null
 fi
 
-bash scripts/fap-local.sh subir
+bash scripts/fap-local.sh subir </dev/null
 
 # Contas de demonstração, todas com a senha Demo@12345. Só neste banco local.
 # Contas prontas para 5 alunos de cada turma (os outros 5 ficam livres para
