@@ -22,28 +22,44 @@ async function main() {
     );
   await verifyTestDatabase(expected);
   const db = openMaintenanceDatabase(expected.url);
-  const email = 'secretaria.fap@example.invalid';
+  // Conservar o endereço já usado pelos laboratórios existentes.
+  const staff = [
+    ...Array.from({ length: 9 }, (_, index) => {
+      const number = String(index + 2).padStart(2, '0');
+      return {
+        email: `secretaria.fap${number}@example.invalid`,
+        name: `Secretaria Fictícia FAP ${number}`,
+      };
+    }),
+    {
+      email: 'secretaria.fap@example.invalid',
+      name: 'Secretaria Fictícia FAP',
+    },
+  ];
   try {
-    const account = await db.account.findUnique({ where: { email } });
-    if (account?.status === 'active') return;
-    await changeStaffAccess(
-      db,
-      {
-        action: 'invite',
-        email,
-        name: 'Secretaria Fictícia FAP',
-        reason: 'Preparação do laboratório da equipe',
-      },
-      {
-        origin: transport.origin,
-        send: (to, link) =>
-          transport.send(
-            to,
-            'Convite da secretaria do laboratório',
-            `<p><a href="${link}">Definir senha da secretaria</a></p>`,
-          ),
-      },
-    );
+    for (const { email, name } of staff) {
+      const account = await db.account.findUnique({ where: { email } });
+      if (account?.status === 'active' && account.role === 'secretary')
+        continue;
+      await changeStaffAccess(
+        db,
+        {
+          action: 'invite',
+          email,
+          name,
+          reason: 'Preparação do laboratório da equipe',
+        },
+        {
+          origin: transport.origin,
+          send: (to, link) =>
+            transport.send(
+              to,
+              'Convite da secretaria do laboratório',
+              `<p><a href="${link}">Definir senha da secretaria</a></p>`,
+            ),
+        },
+      );
+    }
   } finally {
     await db.$disconnect();
   }

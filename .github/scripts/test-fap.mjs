@@ -81,6 +81,12 @@ assert.ok(
 );
 await call(site + '/estrutura/espaco-cria', 200);
 await call(portal + '/cadastro', 200);
+const database = execFileSync('bash', ['scripts/fap-local.sh', 'banco'], {
+  input: 'SELECT current_database();\n',
+  encoding: 'utf8',
+  timeout: 12000,
+});
+assert.match(database, /\bete_test_fap\b/);
 
 const staff = 'secretaria.fap@example.invalid';
 const staffPassword = randomBytes(24).toString('base64url');

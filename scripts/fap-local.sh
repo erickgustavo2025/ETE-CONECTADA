@@ -7,9 +7,9 @@ export ETE_FAP_STATE="$PWD/tasks/fap-ghcr"
 action="${1:-subir}"
 
 case "$action" in
-  subir|parar) ;;
+  subir|parar|banco) ;;
   *)
-    echo 'Use bash scripts/fap-local.sh subir ou parar.' >&2
+    echo 'Use bash scripts/fap-local.sh subir, parar ou banco.' >&2
     exit 2
     ;;
 esac
@@ -69,6 +69,10 @@ if [[ ! -d "$ETE_FAP_STATE" ]]; then
     echo 'O laboratório ainda não foi iniciado nesta pasta.'
     exit 0
   fi
+  if [[ "$action" == banco ]]; then
+    echo 'Inicie o laboratório nesta pasta antes de abrir o banco.' >&2
+    exit 1
+  fi
   prepare_state
 fi
 
@@ -83,6 +87,12 @@ compose=(docker compose -f compose.fap.yaml -p "ete-fap-${ETE_FAP_ID:0:8}")
 if [[ "$action" == parar ]]; then
   "${compose[@]}" stop
   exit 0
+fi
+
+if [[ "$action" == banco ]]; then
+  tty_args=()
+  if [[ ! -t 0 || ! -t 1 ]]; then tty_args=(-T); fi
+  exec "${compose[@]}" exec "${tty_args[@]}" db psql -X -U ete_maint -d ete_test_fap
 fi
 
 prepare_database() (
@@ -124,4 +134,5 @@ printf '%s\n' \
   'Site: https://site.ete.localhost:3443' \
   'Portal: https://portal.ete.localhost:3444' \
   'Caixa de e-mails: http://127.0.0.1:8025' \
+  'PostgreSQL: bash scripts/fap-local.sh banco' \
   "Certificado local: $ETE_FAP_STATE/ca.pem"
