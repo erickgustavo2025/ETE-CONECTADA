@@ -299,6 +299,79 @@ async function main() {
       'Resumo fictício do curso de sistemas.',
     );
 
+    const maintenance = (cookie: string | null, body: object, origin = base) =>
+      fetch(base + '/api/secretaria/site/manutencao', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Origin: origin,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify(body),
+      });
+    const status = async () => {
+      const response = await fetch(base + '/api/publico/manutencao');
+      assert.equal(response.status, 200);
+      assert.match(response.headers.get('cache-control') ?? '', /no-store/);
+      return response.json();
+    };
+    const read = { operation: 'read' };
+    const enable = {
+      operation: 'set',
+      revision: 0,
+      enabled: true,
+      message: 'Aviso fictício da manutenção.',
+    };
+    assert.equal((await maintenance(null, read)).status, 401);
+    assert.equal((await maintenance(pupilCookie, read)).status, 403);
+    assert.equal(
+      (await maintenance(anaCookie, read, 'https://outro.example.invalid'))
+        .status,
+      403,
+    );
+    assert.deepEqual(await status(), { enabled: false, message: '' });
+    assert.equal(
+      (await maintenance(anaCookie, { ...enable, message: '  ' })).status,
+      400,
+    );
+    assert.equal((await maintenance(anaCookie, enable)).status, 200);
+    assert.equal((await maintenance(biaCookie, enable)).status, 409);
+    assert.deepEqual(await status(), {
+      enabled: true,
+      message: enable.message,
+    });
+    assert.deepEqual((await publicContent()).content, v1);
+    const disable = {
+      operation: 'set',
+      revision: 1,
+      enabled: false,
+      message: '',
+    };
+    const stopped = await maintenance(biaCookie, disable);
+    assert.equal(stopped.status, 200);
+    assert.deepEqual(
+      (await stopped.json()).events.map(
+        (event: { revision: number; createdBy: string }) => [
+          event.revision,
+          event.createdBy,
+        ],
+      ),
+      [
+        [2, 'Secretaria fictícia Bia'],
+        [1, 'Secretaria fictícia Ana'],
+      ],
+    );
+    assert.deepEqual(await status(), { enabled: false, message: '' });
+    assert.deepEqual((await publicContent()).content, v1);
+    await assert.rejects(
+      db.$executeRaw`UPDATE site_maintenance_events SET message='alterado' WHERE revision=1`,
+    );
+    await assert.rejects(
+      db.$executeRaw`DELETE FROM site_maintenance_events WHERE revision=1`,
+    );
+    await assert.rejects(db.$executeRaw`TRUNCATE site_maintenance_events`);
+    assert.equal(await db.siteMaintenanceEvent.count(), 2);
+
     // Conta da secretaria sem acesso ativo perde a sessão aberta.
     await db.account.update({
       where: { id: bia.id },

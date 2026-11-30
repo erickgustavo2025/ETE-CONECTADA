@@ -1,6 +1,6 @@
 import { headers } from 'next/headers';
 import { connection } from 'next/server';
-import { crossAppDestination } from '../../../shared/navigation/cross-app-destination';
+import { sitePortalDestination } from './portal-destination';
 import { parseEnrollmentTotals } from '../../../shared/enrollment-totals.mjs';
 import {
   parseSiteContent,
@@ -10,20 +10,8 @@ import {
 export async function portalDestination() {
   const development = process.env.NODE_ENV === 'development';
   await connection();
-  const destination = crossAppDestination(
-    process.env.PORTAL_LOGIN_URL || process.env.NEXT_PUBLIC_PORTAL_LOGIN_URL,
-    {
-      development,
-      port: 3001,
-      requestHost: development ? (await headers()).get('host') : null,
-      lanHost: process.env.NEXT_PUBLIC_LAN_HOST,
-    },
-  );
-  return (
-    destination && {
-      ...destination,
-      href: new URL('/login', destination.href).href,
-    }
+  return sitePortalDestination(
+    development ? (await headers()).get('host') : null,
   );
 }
 

@@ -30,6 +30,7 @@ const columns: Record<string, string> = {
   staff_access_events: 'id account_id action operator_name reason created_at',
   site_content_versions:
     'number content kind restored_from created_by_id created_at',
+  site_maintenance_events: 'revision enabled message created_by_id created_at',
   site_content_drafts:
     'id content revision based_on_version updated_by_id updated_at',
   class_image_versions:
@@ -326,6 +327,7 @@ async function main() {
       ['account_security_events', 'account_security_events_immutable'],
       ['manual_school_records', 'manual_school_records_immutable'],
       ['site_content_versions', 'site_content_versions_immutable'],
+      ['site_maintenance_events', 'site_maintenance_events_immutable'],
       ['class_image_versions', 'class_image_versions_immutable'],
       ['class_nickname_versions', 'class_nickname_versions_immutable'],
       ['media_files', 'media_files_immutable'],

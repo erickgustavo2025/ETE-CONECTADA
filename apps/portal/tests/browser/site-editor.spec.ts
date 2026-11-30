@@ -252,6 +252,34 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       page.getByRole('button', { name: 'Recarregar conteúdo' }),
     );
     await expect(name).toHaveValue('Escola fictícia atualizada');
+    await page.getByText('Manutenção do site público', { exact: true }).click();
+    const maintenance = page.getByRole('checkbox', {
+      name: 'Mostrar aviso de manutenção no site',
+    });
+    await maintenance.check();
+    await page.getByLabel('Aviso público').fill('Aviso fictício do site.');
+    const apply = page.getByRole('button', { name: 'Aplicar manutenção' });
+    await confirmWithKeyboard(page, apply);
+    await expect(page.getByText('O site está em manutenção.')).toBeVisible();
+    await expect(name).toHaveValue('Escola fictícia atualizada');
+    const publicStatus = () =>
+      page.request.get(base + '/api/publico/manutencao');
+    expect(await (await publicStatus()).json()).toEqual({
+      enabled: true,
+      message: 'Aviso fictício do site.',
+    });
+    await maintenance.uncheck();
+    await confirmWithKeyboard(page, apply);
+    await expect(page.getByText('O site está disponível.')).toBeVisible();
+    expect(await (await publicStatus()).json()).toEqual({
+      enabled: false,
+      message: '',
+    });
+    expect((await (await publicContent()).json()).version).toBe(3);
+    await page.getByText('Histórico de manutenção', { exact: true }).click();
+    await expect(
+      page.getByText(/Ativada · Aviso fictício do site/),
+    ).toBeVisible();
   } finally {
     await studentContext.close();
     await page.close();
