@@ -166,9 +166,7 @@ export function parseSiteContent(value: unknown): SiteContent {
   if (input.portraitMediaId !== undefined) {
     if (
       typeof input.portraitMediaId !== 'string' ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-        input.portraitMediaId,
-      )
+      !mediaId.test(input.portraitMediaId)
     )
       throw new SiteContentError('Escolha um retrato da biblioteca.', 'patron');
     result.portraitMediaId = input.portraitMediaId.toLowerCase();
@@ -454,7 +452,11 @@ function parseContact(value: unknown): SiteContact {
     );
   const input = value as Record<string, unknown>;
   const fields = Object.keys(siteContactFields) as ContactField[];
-  if (Object.keys(input).length !== fields.length)
+  if (
+    Object.keys(input).some(
+      (key) => key !== 'photoMediaId' && !Object.hasOwn(siteContactFields, key),
+    )
+  )
     throw new SiteContentError(
       'Confira os campos de contato e localização.',
       'contact',
@@ -466,6 +468,14 @@ function parseContact(value: unknown): SiteContact {
     if (item === null || item.length > max || (required && !item))
       throw new SiteContentError(`Confira o campo ${label}.`, 'contact');
     contact[field] = item;
+  }
+  if (input.photoMediaId !== undefined) {
+    if (
+      typeof input.photoMediaId !== 'string' ||
+      !mediaId.test(input.photoMediaId)
+    )
+      throw new SiteContentError('Escolha uma foto da biblioteca.', 'contact');
+    contact.photoMediaId = input.photoMediaId.toLowerCase();
   }
 
   const coordinate = (value: string, limit: number) =>

@@ -196,6 +196,20 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       .getByLabel('E-mail', { exact: true })
       .fill('contato@example.invalid');
     await location.getByLabel('Texto do rodapé').fill('Rodapé fictício');
+    await location.getByText('Foto da localização', { exact: true }).click();
+    const locationPhoto = location.getByLabel(
+      'Foto da localização na biblioteca',
+    );
+    await expect(locationPhoto).toBeEnabled();
+    await expect(
+      locationPhoto.getByRole('option', { name: 'Imagem reservada' }),
+    ).toHaveCount(0);
+    await locationPhoto.selectOption(secondPortrait.id);
+    await expect(
+      location.locator(
+        `img[src="/api/secretaria/midia/${secondPortrait.versionId}"]`,
+      ),
+    ).toBeVisible();
     await expect(preview.getByText('contato@example.invalid')).toBeVisible();
     const spaces = page.getByRole('group', { name: 'Espaços da escola' });
     await spaces
@@ -230,6 +244,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(spacePreview.getByText('Oculto no site')).toBeVisible();
     await opening.getByLabel('Primeira linha do título').fill('Outra abertura');
     await location.getByLabel('Texto do rodapé').fill('Segundo rodapé');
+    await locationPhoto.selectOption('');
     await page.getByRole('button', { name: 'Remover marco 4' }).click();
     await save.click();
     await expect(publish).toBeEnabled();
@@ -271,6 +286,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
           address: 'Rua Fictícia, 10',
           email: 'contato@example.invalid',
           footer: 'Rodapé fictício',
+          photoMediaId: secondPortrait.id,
         },
       },
     });
@@ -317,6 +333,21 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       },
     });
     expect(wrongMediaType.status()).toBe(422);
+    const invalidLocationPhoto = await page.request.post(api, {
+      headers: { Origin: base },
+      data: {
+        operation: 'save',
+        revision: draft.revision,
+        content: {
+          ...draft.content,
+          contact: {
+            ...draft.content.contact,
+            photoMediaId: privatePortrait.id,
+          },
+        },
+      },
+    });
+    expect(invalidLocationPhoto.status()).toBe(422);
     const savedByAnotherTab = await page.request.post(api, {
       headers: { Origin: base },
       data: {

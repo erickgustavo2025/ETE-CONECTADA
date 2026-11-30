@@ -28,7 +28,7 @@ import {
 } from '../../../../../../shared/site-content/site-spaces';
 import styles from './site-editor.module.css';
 import SiteMaintenancePanel from './site-maintenance-panel';
-import PortraitPicker from './portrait-picker';
+import LibraryImagePicker from './portrait-picker';
 import IdentityMediaFields from './identity-media-fields';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
@@ -391,7 +391,7 @@ export default function SiteEditor() {
                   />
                 </label>
               ))}
-              <PortraitPicker
+              <LibraryImagePicker
                 selected={content.portraitMediaId}
                 onSelect={(portraitMediaId) =>
                   setContent({ ...content, portraitMediaId })
@@ -535,6 +535,17 @@ export default function SiteEditor() {
                     );
                   },
                 )}
+                <LibraryImagePicker
+                  locationPhoto
+                  selected={contact.photoMediaId}
+                  disabled={editingDisabled}
+                  onSelect={(photoMediaId) =>
+                    setContent({
+                      ...content,
+                      contact: { ...contact, photoMediaId },
+                    })
+                  }
+                />
               </fieldset>
               <fieldset className={styles.paragraph}>
                 <legend>Espaços da escola</legend>

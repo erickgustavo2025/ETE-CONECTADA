@@ -246,6 +246,7 @@ export default async function Home() {
   const media =
     content?.identityMedia ||
     content?.portraitMediaId ||
+    content?.contact?.photoMediaId ||
     Object.values(content?.cursos ?? {}).some((c) => c.fotos.length) ||
     content?.projetos?.some((p) => p.fotos.length || p.video)
       ? await publishedMedia()
@@ -273,6 +274,9 @@ export default async function Home() {
     : null;
   const spaces = visibleSpaces(content?.spaces);
   const contact = content?.contact ?? initialSiteContact;
+  const locationPhoto = media.find(
+    (item) => item.id === contact.photoMediaId && item.kind === 'IMAGE',
+  );
   const { mapSrc, routeUrl } = contactMap(contact);
 
   return (
@@ -494,6 +498,24 @@ export default async function Home() {
             >
               Traçar rota <span aria-hidden="true">↗</span>
             </a>
+            {locationPhoto && (
+              <figure className="location-photo">
+                <img
+                  src={mediaSource(locationPhoto)}
+                  alt={locationPhoto.altText}
+                  width={locationPhoto.width ?? undefined}
+                  height={locationPhoto.height ?? undefined}
+                  loading="lazy"
+                />
+                {(locationPhoto.caption || locationPhoto.credit) && (
+                  <figcaption>
+                    {[locationPhoto.caption, locationPhoto.credit]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </figcaption>
+                )}
+              </figure>
+            )}
           </div>
           <iframe
             className="location-map"

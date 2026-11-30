@@ -174,10 +174,11 @@ export async function siteContentOperation(
     checkRevision(draft, revision);
     const latest = await latestVersion(tx);
     if (operation === 'save') {
+      const previous = draft ? storedContent(draft.content) : undefined;
       const portrait = content?.portraitMediaId;
       if (
         portrait &&
-        portrait !== (draft && storedContent(draft.content).portraitMediaId) &&
+        portrait !== previous?.portraitMediaId &&
         !(await publicLibraryImageAvailable(tx, portrait))
       )
         throw new RequestError(
@@ -187,7 +188,12 @@ export async function siteContentOperation(
       await checkIdentityMedia(
         tx,
         content?.identityMedia,
-        draft ? storedContent(draft.content).identityMedia : undefined,
+        previous?.identityMedia,
+      );
+      await checkContactPhoto(
+        tx,
+        content?.contact?.photoMediaId,
+        previous?.contact?.photoMediaId,
       );
       await writeDraft(
         tx,
@@ -200,24 +206,29 @@ export async function siteContentOperation(
       if (!draft)
         throw new RequestError('Salve o rascunho antes de publicar.', 409);
       const draftContent = storedContent(draft.content);
-      if (latest && sameContent(draftContent, storedContent(latest.content)))
+      const previous = latest ? storedContent(latest.content) : undefined;
+      if (previous && sameContent(draftContent, previous))
         throw new RequestError('O site já mostra este conteúdo.', 409);
       const portrait = draftContent.portraitMediaId;
       if (
         portrait &&
-        portrait !==
-          (latest && storedContent(latest.content).portraitMediaId) &&
+        portrait !== previous?.portraitMediaId &&
         !(await publicLibraryImageAvailable(tx, portrait))
       )
         throw new RequestError(
           'O retrato selecionado não está disponível. Escolha outra imagem.',
           409,
         );
+      await checkContactPhoto(
+        tx,
+        draftContent.contact?.photoMediaId,
+        previous?.contact?.photoMediaId,
+      );
       await checkCoursePhotos(tx, draftContent);
       await checkIdentityMedia(
         tx,
         draftContent.identityMedia,
-        latest ? storedContent(latest.content).identityMedia : undefined,
+        previous?.identityMedia,
       );
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
@@ -256,6 +267,18 @@ export async function siteContentOperation(
   });
   if (operation === 'publish' || operation === 'restore') cached = null;
   return result;
+}
+
+async function checkContactPhoto(tx: Tx, selected?: string, previous?: string) {
+  if (
+    selected &&
+    selected !== previous &&
+    !(await publicLibraryImageAvailable(tx, selected))
+  )
+    throw new RequestError(
+      'Escolha uma foto liberada para o site na biblioteca.',
+      422,
+    );
 }
 
 // EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)
