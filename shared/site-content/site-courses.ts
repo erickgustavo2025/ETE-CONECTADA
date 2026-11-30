@@ -176,9 +176,12 @@ export function initialCourse(curso: Curso): CourseEdit {
 }
 
 // Curso a curso, o texto publicado por cima do próprio. Vagas vazias somem.
-export function publishedCourses(edits?: SiteCourses) {
+export function publishedCourses(
+  edits?: SiteCourses,
+): Array<Curso & Omit<CourseEdit, 'vagas'>> {
   return cursos.map((curso) => {
-    const edit = edits?.[curso.slug] ?? initialCourse(curso);
+    const edit = edits?.[curso.slug];
+    if (!edit) return { ...curso, fotos: [] };
     const { vagas, ...rest } = edit;
     return { ...curso, ...rest, vagas: vagas || undefined };
   });
