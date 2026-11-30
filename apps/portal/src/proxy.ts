@@ -10,6 +10,8 @@ export function proxy(request: NextRequest) {
   // Sobrescreve qualquer valor recebido; só o servidor escolhe nonce e política.
   headers.set('x-nonce', nonce);
   headers.set('Content-Security-Policy', security['Content-Security-Policy']);
+  // EC-151: o layout decide o aviso de manutenção pela página pedida.
+  headers.set('x-portal-path', new URL(request.url).pathname);
   const url = new URL(request.url);
   const path = url.pathname;
   const origin =

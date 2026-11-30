@@ -206,6 +206,7 @@ export default function SiteEditor() {
         </p>
       </header>
       <SiteMaintenancePanel />
+      <SiteMaintenancePanel kind="portal" />
       {error && (
         <p className={styles.error} role="alert">
           {error}

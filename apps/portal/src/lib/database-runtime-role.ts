@@ -9,6 +9,7 @@ export const portalDatabaseGrants = {
   manual_school_records: append,
   site_content_versions: append,
   site_maintenance_events: append,
+  portal_maintenance_events: append,
   site_content_drafts: mutable,
   class_image_versions: append,
   class_nickname_versions: append,

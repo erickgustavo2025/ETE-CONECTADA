@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { connection } from 'next/server';
+import { headers } from 'next/headers';
+import { portalMaintenanceView } from '@/lib/portal-maintenance-gate';
 import './globals.css';
 import localFont from 'next/font/local';
 
@@ -26,9 +28,33 @@ export default async function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   // Cada resposta precisa do seu próprio nonce; não compartilhar HTML entre requisições.
   await connection();
+  // EC-151: durante a manutenção, alunos veem o aviso; a secretaria segue.
+  const maintenance = await portalMaintenanceView(
+    (await headers()).get('x-portal-path') ?? '',
+  );
   return (
     <html lang="pt-BR" className={`${display.variable} ${body.variable}`}>
-      <body>{children}</body>
+      <body>
+        {maintenance && !maintenance.blocked && (
+          <p className="portal-maintenance-banner" role="status">
+            {maintenance.secretary
+              ? 'O portal está em manutenção para os alunos. A secretaria continua com acesso.'
+              : maintenance.message}
+          </p>
+        )}
+        {maintenance?.blocked ? (
+          <main id="conteudo" className="portal-maintenance">
+            <p>ETE Conectada</p>
+            <h1>Portal em manutenção</h1>
+            <p>{maintenance.message}</p>
+            <a className="ete-button ete-button--secondary" href="/login">
+              Entrar como secretaria
+            </a>
+          </main>
+        ) : (
+          children
+        )}
+      </body>
     </html>
   );
 }
