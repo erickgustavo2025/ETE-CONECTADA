@@ -23,6 +23,8 @@ Na aba de ambiente do Compose, defina `ETE_VERSAO` com a tag `sha-...` verificad
 
 Depois do primeiro deploy, valide o certificado e os dois destinos. Defina `HTTPS_VERIFIED=true` após verificar o proxy. Habilite o acesso de produção com `PORTAL_ACCESS_MODE=school` na janela aprovada e confira login, convite e primeiro acesso com e-mail real. A emissão escolar usa `DECLARATION_ISSUANCE_MODE=school` somente após aprovação dos modelos e conferência dos QRs no endereço definitivo.
 
+O portal monta o volume `midia` em `/data/midia` para os vídeos da biblioteca do site (EC-142). Ele é criado no primeiro deploy e não deve ser apagado ao recriar o serviço; inclua-o no [backup](backup-restauracao.md).
+
 O site recebe o endereço público do portal ao iniciar pelo Compose. Assim a mesma imagem validada pode atender ambientes com endereços diferentes.
 
 [Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)

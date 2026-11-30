@@ -79,6 +79,7 @@ case "$action" in
     export DATABASE_URL="postgresql://ete_portal_local:$runtime_password@127.0.0.1:$db_port/ete_test_equipe"
     export PORTAL_PUBLIC_URL="$portal_url" SITE_PUBLIC_URL="$site_url"
     export DECLARATION_REGISTRY_PREVIEW=true
+    export MEDIA_STORAGE_DIR="$state/midia"
     export EMAIL_TRANSPORT= EMAIL_FROM= RESEND_API_KEY= SMTP_HOST= SMTP_PORT= SMTP_TLS_MODE= SMTP_USER= SMTP_PASSWORD=
     exec npm run dev --workspace "$workspace" -- --hostname 127.0.0.1 --port "$portal_port"
     ;;
