@@ -54,5 +54,12 @@ services:
       PORTAL_ACCESS_MODE: ${PORTAL_ACCESS_MODE:-}
       PUBLIC_SCHOOL_NUMBERS_ENABLED: ${PUBLIC_SCHOOL_NUMBERS_ENABLED:-false}
       DECLARATION_ISSUANCE_MODE: ${DECLARATION_ISSUANCE_MODE:-}
+      # Vídeos da biblioteca do site (EC-142). Entra no backup da VPS.
+      MEDIA_STORAGE_DIR: /data/midia
+    volumes:
+      - midia:/data/midia
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+volumes:
+  midia:

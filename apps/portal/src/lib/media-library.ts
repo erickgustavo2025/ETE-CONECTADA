@@ -8,6 +8,7 @@ import {
   type MediaDetails,
 } from './media-input';
 import { RequestError } from './request-error';
+import type { PublicMediaItem } from '../../../../shared/media/public-media';
 
 // EC-142: biblioteca de imagens e vídeos do site. Cada mudança acrescenta uma
 // versão com autoria; o estado atual é a versão de maior número do item.
@@ -473,19 +474,6 @@ export async function publicMediaFile(mediaId: string, poster: boolean) {
   );
 }
 
-export type PublicMediaItem = {
-  id: string;
-  kind: 'IMAGE' | 'VIDEO';
-  version: number;
-  altText: string;
-  caption: string | null;
-  credit: string | null;
-  width: number | null;
-  height: number | null;
-  mime: string;
-  poster: { width: number; height: number } | null;
-};
-
 const CACHE_MS = 30 * 1000;
 let cached: { at: number; value: PublicMediaItem[] } | null = null;
 
@@ -495,7 +483,7 @@ export async function publishedMedia(now = Date.now()) {
   const rows = await getDb().$transaction((tx) =>
     queryVersions(tx, Prisma.sql`true`, true),
   );
-  const value = rows
+  const value: PublicMediaItem[] = rows
     .filter((r) => r.public && !r.removed)
     .sort((a, b) => b.created_at.valueOf() - a.created_at.valueOf())
     .map((r) => ({
