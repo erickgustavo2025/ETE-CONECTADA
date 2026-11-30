@@ -164,7 +164,14 @@ export const spaceLimits = {
   destaque: 120,
   destaques: 8,
   capacidade: 10000,
+  fotos: 6,
 } as const;
+
+export type SpaceMedia = {
+  capa?: string;
+  fotos: string[];
+  video?: string;
+};
 
 export type SpaceEdit = Pick<
   Estrutura,
@@ -172,6 +179,7 @@ export type SpaceEdit = Pick<
 > & {
   capacidade: string;
   visivel: boolean;
+  midia?: SpaceMedia;
 };
 
 export type SiteSpaces = Record<string, SpaceEdit>;

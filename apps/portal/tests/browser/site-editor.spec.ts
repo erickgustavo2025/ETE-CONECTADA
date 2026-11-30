@@ -1,4 +1,7 @@
 import { randomUUID } from 'node:crypto';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTestEnvironment } from '../../scripts/test-environment';
 import { hashPassword } from '../../src/lib/password';
@@ -23,7 +26,20 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
   page,
   browser,
 }) => {
-  const { db, base, close } = await openTestEnvironment({ http: true });
+  const storage = await mkdtemp(join(tmpdir(), 'ete-site-editor-media-'));
+  const previousStorage = process.env.MEDIA_STORAGE_DIR;
+  const cleanStorage = async () => {
+    if (previousStorage === undefined) delete process.env.MEDIA_STORAGE_DIR;
+    else process.env.MEDIA_STORAGE_DIR = previousStorage;
+    await rm(storage, { recursive: true, force: true });
+  };
+  process.env.MEDIA_STORAGE_DIR = storage;
+  const { db, base, close } = await openTestEnvironment({ http: true }).catch(
+    async (error) => {
+      await cleanStorage();
+      throw error;
+    },
+  );
   const studentContext = await browser.newContext();
   try {
     const secretaryEmail = `secretaria.${randomUUID()}@example.invalid`;
@@ -220,6 +236,51 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await spaces
       .getByLabel('Equipamentos e destaques')
       .fill('12 computadores\n\nProjetor');
+    const videoBytes = await readFile(
+      new URL('../../../site/public/video/drone-480.mp4', import.meta.url),
+    );
+    const uploaded = await page.request.post(
+      base + '/api/secretaria/midia/video',
+      {
+        headers: { Origin: base, 'Content-Type': 'video/mp4' },
+        data: videoBytes,
+      },
+    );
+    expect(uploaded.status()).toBe(200);
+    const clip = await page.request.post(base + '/api/secretaria/midia', {
+      headers: { Origin: base },
+      data: {
+        operation: 'create',
+        kind: 'VIDEO',
+        requestKey: randomUUID(),
+        title: 'Teste de filme do laboratório',
+        altText: 'Vídeo fictício do laboratório',
+        caption: null,
+        credit: null,
+        public: true,
+        videoFile: (await uploaded.json()).videoFile,
+      },
+    });
+    expect(clip.status()).toBe(200);
+    const clipId = (await clip.json()).item.id;
+    await spaces
+      .getByText('Capa, fotos e vídeo do espaço', { exact: true })
+      .click();
+    const cover = spaces.getByLabel('Imagem de capa do espaço');
+    await expect(cover).toBeEnabled();
+    await cover.selectOption(firstPortrait.id);
+    await spaces
+      .getByRole('checkbox', { name: 'Foto fictícia um', exact: true })
+      .check();
+    await spaces
+      .getByRole('checkbox', { name: 'Foto fictícia dois', exact: true })
+      .check();
+    const order = spaces.getByRole('list', { name: 'Ordem das fotos no site' });
+    await order.getByRole('button', { name: /Subir foto 2/ }).click();
+    await expect(order.getByRole('listitem').first()).toContainText(
+      'Foto fictícia dois',
+    );
+    await spaces.getByLabel('Vídeo do espaço').selectOption(clipId);
     const spacePreview = preview.getByRole('region', {
       name: 'Prévia do espaço',
     });
@@ -276,6 +337,11 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
             capacidade: '24',
             visivel: true,
             destaques: ['12 computadores', 'Projetor'],
+            midia: {
+              capa: firstPortrait.id,
+              fotos: [secondPortrait.id, firstPortrait.id],
+              video: clipId,
+            },
           },
         },
         hero: {
@@ -401,6 +467,10 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
   } finally {
     await studentContext.close();
     await page.close();
-    await close();
+    try {
+      await close();
+    } finally {
+      await cleanStorage();
+    }
   }
 });

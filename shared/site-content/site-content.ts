@@ -1,4 +1,9 @@
-import { estrutura, spaceLimits, type SiteSpaces } from './site-spaces';
+import {
+  estrutura,
+  spaceLimits,
+  type SiteSpaces,
+  type SpaceMedia,
+} from './site-spaces';
 import { courseLimits, cursos, type SiteCourses } from './site-courses';
 import { projectLimits, type ProjectEdit } from './site-projects';
 import {
@@ -242,7 +247,10 @@ function parseSpaces(value: unknown): SiteSpaces {
     )
       throw error;
     const label = `os dados de ${space.nome}`;
-    const { destaques, visivel, ...fields } = entry as Record<string, unknown>;
+    const { destaques, visivel, midia, ...fields } = entry as Record<
+      string,
+      unknown
+    >;
     const { nome, resumo, descricao, capacidade } = section(
       fields,
       {
@@ -275,12 +283,42 @@ function parseSpaces(value: unknown): SiteSpaces {
       destaques: inventory as string[],
       visivel,
     };
+    if (midia !== undefined) spaces[slug].midia = parseSpaceMedia(midia);
   }
   return spaces;
 }
 
 const mediaId =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function parseSpaceMedia(value: unknown): SpaceMedia {
+  const error = new SiteContentError(
+    'Escolha a capa, as fotos e o vídeo do espaço na biblioteca.',
+    'spaces',
+  );
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw error;
+  const input = value as Record<string, unknown>;
+  const isId = (id: unknown): id is string =>
+    typeof id === 'string' && mediaId.test(id);
+  const { capa, fotos, video } = input;
+  if (
+    Object.keys(input).some(
+      (key) => !['capa', 'fotos', 'video'].includes(key),
+    ) ||
+    (capa !== undefined && !isId(capa)) ||
+    (video !== undefined && !isId(video)) ||
+    !Array.isArray(fotos) ||
+    fotos.length > spaceLimits.fotos ||
+    !fotos.every(isId)
+  )
+    throw error;
+  const photos = fotos.map((id) => id.toLowerCase());
+  if (new Set(photos).size !== photos.length) throw error;
+  const result: SpaceMedia = { fotos: photos };
+  if (capa) result.capa = capa.toLowerCase();
+  if (video) result.video = video.toLowerCase();
+  return result;
+}
 
 // EC-148: cada curso editado traz todos os campos; vagas podem ficar vazias.
 // Fotos: até seis ids diferentes da biblioteca, na ordem de exibição.

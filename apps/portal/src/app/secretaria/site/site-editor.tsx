@@ -30,6 +30,7 @@ import styles from './site-editor.module.css';
 import SiteMaintenancePanel from './site-maintenance-panel';
 import LibraryImagePicker from './portrait-picker';
 import IdentityMediaFields from './identity-media-fields';
+import SpaceMediaFields from './space-media-fields';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -639,6 +640,12 @@ export default function SiteEditor() {
                   Um item por linha. Até {spaceLimits.destaques} itens, com{' '}
                   {spaceLimits.destaque} caracteres por item.
                 </p>
+                <SpaceMediaFields
+                  spaceName={spaceEdit.nome}
+                  value={spaceEdit.midia}
+                  disabled={editingDisabled}
+                  onChange={(midia) => updateSpace({ midia })}
+                />
               </fieldset>
               <div className={styles.actions}>
                 <button

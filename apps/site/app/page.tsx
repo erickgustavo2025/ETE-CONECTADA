@@ -247,6 +247,9 @@ export default async function Home() {
     content?.identityMedia ||
     content?.portraitMediaId ||
     content?.contact?.photoMediaId ||
+    Object.values(content?.spaces ?? {}).some(
+      (space) => space.visivel && space.midia?.capa,
+    ) ||
     Object.values(content?.cursos ?? {}).some((c) => c.fotos.length) ||
     content?.projetos?.some((p) => p.fotos.length || p.video)
       ? await publishedMedia()
@@ -272,7 +275,12 @@ export default async function Home() {
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
-  const spaces = visibleSpaces(content?.spaces);
+  const spaces = visibleSpaces(content?.spaces).map((space) => {
+    const cover = media.find(
+      (item) => item.id === space.midia?.capa && item.kind === 'IMAGE',
+    );
+    return cover ? { ...space, imagem: mediaSource(cover) } : space;
+  });
   const contact = content?.contact ?? initialSiteContact;
   const locationPhoto = media.find(
     (item) => item.id === contact.photoMediaId && item.kind === 'IMAGE',

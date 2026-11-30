@@ -10,6 +10,7 @@ import {
   identityMediaKeys,
   type SiteIdentityMedia,
 } from '../../../../shared/site-content/site-identity';
+import type { SiteSpaces } from '../../../../shared/site-content/site-spaces';
 import { getDb } from './db';
 import {
   publicLibraryImageAvailable,
@@ -195,6 +196,7 @@ export async function siteContentOperation(
         content?.contact?.photoMediaId,
         previous?.contact?.photoMediaId,
       );
+      await checkSpaceMedia(tx, content?.spaces, previous?.spaces);
       await writeDraft(
         tx,
         actorId,
@@ -230,6 +232,7 @@ export async function siteContentOperation(
         draftContent.identityMedia,
         previous?.identityMedia,
       );
+      await checkSpaceMedia(tx, draftContent.spaces, previous?.spaces);
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
         data: {
@@ -279,6 +282,37 @@ async function checkContactPhoto(tx: Tx, selected?: string, previous?: string) {
       'Escolha uma foto liberada para o site na biblioteca.',
       422,
     );
+}
+
+async function checkSpaceMedia(
+  tx: Tx,
+  spaces?: SiteSpaces,
+  previous?: SiteSpaces,
+) {
+  for (const [slug, { nome, midia }] of Object.entries(spaces ?? {})) {
+    if (!midia) continue;
+    const before = previous?.[slug]?.midia;
+    const images = new Set(
+      midia.capa ? [midia.capa, ...midia.fotos] : midia.fotos,
+    );
+    for (const id of images) {
+      if (id === before?.capa || before?.fotos.includes(id)) continue;
+      if (!(await publicLibraryImageAvailable(tx, id)))
+        throw new RequestError(
+          `Escolha fotos liberadas para ${nome} na biblioteca.`,
+          422,
+        );
+    }
+    if (
+      midia.video &&
+      midia.video !== before?.video &&
+      !(await publicLibraryVideoAvailable(tx, midia.video))
+    )
+      throw new RequestError(
+        `Escolha um vídeo liberado para ${nome} na biblioteca.`,
+        422,
+      );
+  }
 }
 
 // EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)

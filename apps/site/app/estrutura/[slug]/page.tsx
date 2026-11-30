@@ -2,10 +2,15 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
 import { resolveIdentityMedia } from '../../../../../shared/site-content/site-identity';
+import {
+  mediaPoster,
+  mediaSource,
+} from '../../../../../shared/media/public-media';
 import { publishedMedia } from '../../../lib/media';
 import { notFound } from 'next/navigation';
 import { StructureIcon } from '../../../components/icons';
 import { SiteFooter, SiteHeader } from '../../../components/site-shell';
+import SpaceGallery from '../../../components/space-gallery';
 import { visibleSpaces } from '../../../../../shared/site-content/site-spaces';
 import { portalDestination, publishedContent } from '../../../lib/portal';
 
@@ -34,11 +39,17 @@ export default async function StructurePage({ params }: Props) {
   const { portal, content, structure } = await readStructure();
   const index = structure.findIndex((entry) => entry.slug === slug);
   if (index < 0) notFound();
-  const identity = resolveIdentityMedia(
-    content?.identityMedia,
-    content?.identityMedia ? await publishedMedia() : [],
-  );
   const item = structure[index];
+  const media =
+    item.midia || content?.identityMedia ? await publishedMedia() : [];
+  const identity = resolveIdentityMedia(content?.identityMedia, media);
+  const image = (id?: string) =>
+    media.find((entry) => entry.id === id && entry.kind === 'IMAGE');
+  const cover = image(item.midia?.capa);
+  const photos = (item.midia?.fotos ?? []).flatMap((id) => image(id) ?? []);
+  const video = media.find(
+    (entry) => entry.id === item.midia?.video && entry.kind === 'VIDEO',
+  );
   const next = structure[(index + 1) % structure.length];
 
   return (
@@ -56,7 +67,9 @@ export default async function StructurePage({ params }: Props) {
               <p>{item.resumo}</p>
             </div>
             <div className="detail-visual">
-              {item.imagem ? (
+              {cover ? (
+                <img src={mediaSource(cover)} alt={cover.altText} />
+              ) : item.imagem ? (
                 <img src={item.imagem} alt={item.nome} />
               ) : (
                 <StructureIcon name={item.icone} className="detail-icon" />
@@ -85,6 +98,32 @@ export default async function StructurePage({ params }: Props) {
             </div>
           )}
         </section>
+        {(photos.length > 0 || video) && (
+          <section
+            className="container detail-media"
+            aria-labelledby="space-media-heading"
+          >
+            <h2 id="space-media-heading">Fotos e vídeo do espaço</h2>
+            {photos.length > 0 && <SpaceGallery photos={photos} />}
+            {video && (
+              <figure className="space-gallery">
+                <video
+                  controls
+                  playsInline
+                  preload="none"
+                  src={mediaSource(video)}
+                  poster={video.poster ? mediaPoster(video) : undefined}
+                  aria-label={video.altText}
+                />
+                {(video.caption || video.credit) && (
+                  <figcaption>
+                    {[video.caption, video.credit].filter(Boolean).join(' · ')}
+                  </figcaption>
+                )}
+              </figure>
+            )}
+          </section>
+        )}
         {structure.length > 1 && (
           <nav className="container detail-next" aria-label="Próximo espaço">
             <Link href={`/estrutura/${next.slug}`} className="detail-next-link">
