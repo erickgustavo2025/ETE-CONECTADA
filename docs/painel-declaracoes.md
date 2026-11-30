@@ -6,7 +6,7 @@ Correção da EC073 na revisão da fase de teste. A própria página `/secretari
 
 A lista inicial mostra alunos com documentos, paginados de20em20. Nome/matrícula é opcional; modalidade, turma exata, situação e intervalo de datas refinam a busca. Escolher um aluno mostra seus documentos, também paginados. Os filtros ficam na memória do navegador, sem dados pessoais na URL ou armazenamento local. Os campos aguardam o carregamento dos controles antes de permitir edição.
 
-Em Consultar → Solicitações, aparecem os pedidos antigos e os gerados automaticamente,20por página. Pedidos sem PDF são apenas registros do atendimento anterior; não há preparar, liberar retirada ou edição dos dados do aluno por pedido. Um pedido com PDF permite abrir os detalhes do documento e mostra seu estado atual, inclusive cancelamento/substituição. Gerado não significa que continua válido.
+Na aba Solicitações, acima dos filtros, aparecem os pedidos antigos e os gerados automaticamente, 20 por página. Trocar entre Documentos e Solicitações refaz a busca com os filtros aplicados e volta a situação para todas. Pedidos sem PDF são apenas registros do atendimento anterior; não há preparar, liberar retirada ou edição dos dados do aluno por pedido. Um pedido com PDF permite abrir os detalhes do documento e mostra seu estado atual, inclusive cancelamento/substituição. Gerado não significa que continua válido.
 
 O detalhe mostra o texto preservado, a situação e o histórico de ações. Quando existe arquivo original, a secretaria pode baixá-lo: os bytes vêm da guarda privada com conferência de hash, sem renderizar ou emitir novamente. O link de verificação está disponível para emissões que possuem QR funcional.
 

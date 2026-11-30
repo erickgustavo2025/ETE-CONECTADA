@@ -1,0 +1,45 @@
+name: Escopo dos checks
+
+on:
+  workflow_call:
+    outputs:
+      docs_only:
+        description: PR que altera apenas Markdown de documentação
+        value: ${{ jobs.classify.outputs.docs_only }}
+
+permissions: {}
+
+jobs:
+  classify:
+    name: Classificar alterações
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.scope.outputs.docs_only }}
+    steps:
+      - name: Obter merge de teste e seus pais
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+
+      - name: Conferir escopo do PR
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          docs_only=false
+          if [[ "$EVENT_NAME" == pull_request ]] &&
+            git cat-file -e 'HEAD^1:.github/scripts/classify-pr.py' 2>/dev/null; then
+            # A versão da base avalia o PR, inclusive mudanças no classificador.
+            docs_only=$(git show 'HEAD^1:.github/scripts/classify-pr.py' | python3 - "$PR_BASE" "$PR_HEAD")
+          fi
+          [[ "$docs_only" == true || "$docs_only" == false ]]
+          printf 'docs_only=%s\n' "$docs_only" >> "$GITHUB_OUTPUT"
+          printf 'Somente documentação: %s\n' "$docs_only"

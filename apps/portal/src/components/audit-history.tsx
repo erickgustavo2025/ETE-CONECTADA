@@ -47,7 +47,14 @@ const actionLabel: Record<string, string> = {
   CANCELLED: 'Declaração cancelada',
   SUPERSEDED: 'Declaração substituída',
 };
-const initial = { aluno: '', categoria: '', inicio: '', fim: '', pagina: '1' };
+const initial = {
+  aluno: '',
+  responsavel: '',
+  categoria: '',
+  inicio: '',
+  fim: '',
+  pagina: '1',
+};
 const dateTime = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
   timeStyle: 'short',
@@ -138,6 +145,17 @@ export function AuditHistory() {
               value={filters.aluno}
               onChange={(event) =>
                 setFilters({ ...filters, aluno: event.target.value })
+              }
+            />
+          </label>
+          <label className="declaration-field">
+            Responsável
+            <input
+              type="search"
+              maxLength={100}
+              value={filters.responsavel}
+              onChange={(event) =>
+                setFilters({ ...filters, responsavel: event.target.value })
               }
             />
           </label>

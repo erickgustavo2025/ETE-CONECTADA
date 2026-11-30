@@ -82,7 +82,7 @@ const guides: {
     title: 'Saber quem fez uma alteração',
     steps: [
       'Abra Histórico.',
-      'Use Hoje, Últimos 7 dias ou Últimos 30 dias, ou filtre por aluno e categoria.',
+      'Use Hoje, Últimos 7 dias ou Últimos 30 dias, ou filtre por aluno, responsável e categoria.',
       'Cada registro mostra a data, a ação, o responsável e o motivo.',
     ],
   },
