@@ -110,6 +110,8 @@ model Account {
   manualRecords ManualSchoolRecord[]
   siteContentVersions SiteContentVersion[]
   siteContentDrafts SiteContentDraft[]
+  classImageVersions ClassImageVersion[]
+  classNicknameVersions ClassNicknameVersion[]
   id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   studentId    String?  @unique @map("student_id") @db.Uuid
   staffName    String?  @map("staff_name") @db.VarChar(180)
@@ -486,4 +488,40 @@ model SiteContentDraft {
   updatedBy Account @relation(fields: [updatedById], references: [id], onDelete: Restrict, onUpdate: NoAction)
   @@index([updatedById], map: "site_content_drafts_updated_by_idx")
   @@map("site_content_drafts")
+}
+
+// Imagem da turma: cada troca ou remoção é uma versão imutável.
+model ClassImageVersion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scopeId String @map("scope_id") @db.Uuid
+  mode EducationMode
+  courseLabel String @map("course_label") @db.VarChar(10)
+  className String @map("class_name") @db.VarChar(100)
+  periodLabel String @map("period_label") @db.VarChar(10)
+  mime String? @db.VarChar(16)
+  bytes Bytes? @db.ByteA
+  sha256 String? @db.Char(64)
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([scopeId, createdAt(sort: Desc)], map: "class_image_versions_scope_idx")
+  @@index([createdById], map: "class_image_versions_created_by_idx")
+  @@map("class_image_versions")
+}
+
+// Nome próprio da turma: cada mudança é uma versão imutável.
+model ClassNicknameVersion {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  scopeId String @map("scope_id") @db.Uuid
+  mode EducationMode
+  courseLabel String @map("course_label") @db.VarChar(10)
+  className String @map("class_name") @db.VarChar(100)
+  periodLabel String @map("period_label") @db.VarChar(10)
+  nickname String? @db.VarChar(60)
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@index([scopeId, createdAt(sort: Desc)], map: "class_nickname_versions_scope_idx")
+  @@index([createdById], map: "class_nickname_versions_created_by_idx")
+  @@map("class_nickname_versions")
 }

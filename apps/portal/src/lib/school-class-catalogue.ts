@@ -4,6 +4,11 @@ import { getDb } from './db';
 import { declarationPortalEnabled } from './declaration-documents';
 import { RequestError, validRequestId } from './declaration-requests';
 import type { SchoolClassResult } from './student-administration-types';
+import {
+  classImageScope,
+  currentClassImages,
+  currentClassNicknames,
+} from './class-images';
 
 export function readClassCatalogueInput(value: unknown) {
   if (!value || typeof value !== 'object' || Array.isArray(value))
@@ -98,11 +103,34 @@ export async function listSchoolClasses(
       ORDER BY class_name,period_label NULLS LAST,course_label
       LIMIT 21 OFFSET ${(input.page - 1) * 20}
     `);
+      const page = rows.slice(0, 20).map((r) => ({
+        ...r,
+        students: Number(r.students),
+        unconfirmed: Number(r.unconfirmed),
+        scopeId:
+          r.periodLabel && ['ADM', 'DS', 'ENF'].includes(r.courseLabel)
+            ? classImageScope({
+                mode: r.mode,
+                courseLabel: r.courseLabel as 'ADM' | 'DS' | 'ENF',
+                className: r.className,
+                periodLabel: r.periodLabel,
+              })
+            : null,
+      }));
+      const images = await currentClassImages(
+        tx,
+        page.flatMap((r) => (r.scopeId ? [r.scopeId] : [])),
+      );
+      const nicknames = await currentClassNicknames(
+        tx,
+        page.flatMap((r) => (r.scopeId ? [r.scopeId] : [])),
+      );
       return {
-        classes: rows.slice(0, 20).map((r) => ({
+        classes: page.map(({ scopeId, ...r }) => ({
           ...r,
-          students: Number(r.students),
-          unconfirmed: Number(r.unconfirmed),
+          nickname: (scopeId && nicknames.get(scopeId)) || null,
+          imageable: !!scopeId,
+          imageId: (scopeId && images.get(scopeId)) || null,
         })),
         page: input.page,
         hasNext: rows.length > 20,

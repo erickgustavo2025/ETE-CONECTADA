@@ -391,6 +391,7 @@ export default function StudentAdministration() {
     }
   }
   const [academic, setAcademic] = useState('');
+  const [classNickname, setClassNickname] = useState<string | null>(null);
   const student = detail?.student;
   const hasFinalStage = results?.students.some((s) =>
     s.enrollments.some(
@@ -559,7 +560,7 @@ export default function StudentAdministration() {
         <section aria-label="Resultado da busca de alunos">
           <h2 ref={resultHeading} tabIndex={-1}>
             {applied?.className
-              ? `Alunos de ${applied.className}${applied.periodLabel ? ` · ${applied.periodLabel}` : ''}`
+              ? `Alunos de ${classNickname && filters.className === applied.className ? `${classNickname} (${applied.className})` : applied.className}${applied.periodLabel ? ` · ${applied.periodLabel}` : ''}`
               : 'Alunos encontrados'}
           </h2>
           {results.total > 0 && (
@@ -699,6 +700,7 @@ export default function StudentAdministration() {
           if (applied) setRefresh((n) => n + 1);
         }}
         onSelect={(row) => {
+          setClassNickname(row.nickname ?? null);
           const next = {
             ...initial,
             mode: row.mode,
