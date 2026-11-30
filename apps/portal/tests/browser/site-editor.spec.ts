@@ -91,6 +91,50 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     const publicContent = () =>
       page.request.get(base + '/api/publico/conteudo');
 
+    const image = async (title: string, color: string, authorized: boolean) => {
+      const imageBase64 = await page.evaluate((fill) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = canvas.height = 24;
+        const context = canvas.getContext('2d')!;
+        context.fillStyle = fill;
+        context.fillRect(0, 0, 24, 24);
+        return canvas.toDataURL('image/png').split(',')[1];
+      }, color);
+      const response = await page.request.post(base + '/api/secretaria/midia', {
+        headers: { Origin: base },
+        data: {
+          operation: 'create',
+          kind: 'IMAGE',
+          requestKey: randomUUID(),
+          title,
+          altText: 'Imagem inteiramente fictícia',
+          caption: null,
+          credit: null,
+          public: authorized,
+          imageBase64,
+        },
+      });
+      expect(response.status()).toBe(200);
+      return (await response.json()).item;
+    };
+    const firstPortrait = await image('Foto fictícia um', 'blue', true);
+    const secondPortrait = await image('Foto fictícia dois', 'red', true);
+    const privatePortrait = await image('Imagem reservada', 'green', false);
+    await page.getByText('Retrato do patrono', { exact: true }).click();
+    const portraits = page.getByLabel('Foto da biblioteca');
+    await expect(portraits).toBeEnabled();
+    await expect(
+      portraits.getByRole('option', { name: 'Imagem reservada' }),
+    ).toHaveCount(0);
+    await portraits.selectOption(firstPortrait.id);
+    const thumbnail = page.locator(
+      `img[src="/api/secretaria/midia/${firstPortrait.versionId}"]`,
+    );
+    await expect
+      .poll(() =>
+        thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth),
+      )
+      .toBe(24);
     await expect(publish).toBeDisabled();
     await name.fill('Escola fictícia versão um');
     const opening = page.getByRole('group', { name: 'Abertura do site' });
@@ -165,6 +209,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     );
 
     await name.fill('Escola fictícia versão dois');
+    await portraits.selectOption(secondPortrait.id);
     await spaces.getByLabel('Mostrar o espaço no site').uncheck();
     await expect(spacePreview.getByText('Oculto no site')).toBeVisible();
     await opening.getByLabel('Primeira linha do título').fill('Outra abertura');
@@ -174,6 +219,9 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(publish).toBeEnabled();
     await confirmWithKeyboard(page, publish);
     await expect(preview.getByText('Versão 2 no site')).toBeVisible();
+    expect((await (await publicContent()).json()).content.portraitMediaId).toBe(
+      secondPortrait.id,
+    );
     expect(
       (await (await publicContent()).json()).content.spaces['espaco-cria']
         .visivel,
@@ -189,6 +237,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       version: 3,
       content: {
         schoolName: 'Escola fictícia versão um',
+        portraitMediaId: firstPortrait.id,
         spaces: {
           'espaco-cria': {
             nome: 'Laboratório fictício',
@@ -230,6 +279,15 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       data: { operation: 'read' },
     });
     const { draft } = await read.json();
+    const invalidPortrait = await page.request.post(api, {
+      headers: { Origin: base },
+      data: {
+        operation: 'save',
+        revision: draft.revision,
+        content: { ...draft.content, portraitMediaId: privatePortrait.id },
+      },
+    });
+    expect(invalidPortrait.status()).toBe(422);
     const savedByAnotherTab = await page.request.post(api, {
       headers: { Origin: base },
       data: {

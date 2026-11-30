@@ -43,6 +43,7 @@ export type SiteContent = {
   schoolName: string;
   history: string[];
   patron?: PatronContent;
+  portraitMediaId?: string;
   timeline?: TimelineEntry[];
   contact?: SiteContact;
   hero?: HeroContent;
@@ -98,6 +99,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'schoolName',
           'history',
           'patron',
+          'portraitMediaId',
           'timeline',
           'contact',
           'hero',
@@ -146,6 +148,16 @@ export function parseSiteContent(value: unknown): SiteContent {
       ['caption'],
     );
     result.patron = { biography, alt, caption };
+  }
+  if (input.portraitMediaId !== undefined) {
+    if (
+      typeof input.portraitMediaId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        input.portraitMediaId,
+      )
+    )
+      throw new SiteContentError('Escolha um retrato da biblioteca.', 'patron');
+    result.portraitMediaId = input.portraitMediaId.toLowerCase();
   }
   if (input.timeline !== undefined) {
     if (

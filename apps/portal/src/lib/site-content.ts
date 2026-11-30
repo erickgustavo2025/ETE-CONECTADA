@@ -6,6 +6,7 @@ import {
   type SiteContent,
 } from '../../../../shared/site-content/site-content';
 import { getDb } from './db';
+import { publicLibraryImageAvailable } from './media-library';
 import { RequestError } from './request-error';
 
 type Tx = Prisma.TransactionClient;
@@ -165,6 +166,16 @@ export async function siteContentOperation(
     checkRevision(draft, revision);
     const latest = await latestVersion(tx);
     if (operation === 'save') {
+      const portrait = content?.portraitMediaId;
+      if (
+        portrait &&
+        portrait !== (draft && storedContent(draft.content).portraitMediaId) &&
+        !(await publicLibraryImageAvailable(tx, portrait))
+      )
+        throw new RequestError(
+          'Escolha uma imagem autorizada da biblioteca.',
+          422,
+        );
       await writeDraft(
         tx,
         actorId,
@@ -178,6 +189,17 @@ export async function siteContentOperation(
       const draftContent = storedContent(draft.content);
       if (latest && sameContent(draftContent, storedContent(latest.content)))
         throw new RequestError('O site já mostra este conteúdo.', 409);
+      const portrait = draftContent.portraitMediaId;
+      if (
+        portrait &&
+        portrait !==
+          (latest && storedContent(latest.content).portraitMediaId) &&
+        !(await publicLibraryImageAvailable(tx, portrait))
+      )
+        throw new RequestError(
+          'O retrato selecionado não está disponível. Escolha outra imagem.',
+          409,
+        );
       await checkCoursePhotos(tx, draftContent);
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
@@ -221,24 +243,14 @@ export async function siteContentOperation(
 // EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)
 // no momento da publicação. Depois, se uma sair, o site simplesmente a omite.
 async function checkCoursePhotos(tx: Tx, content: SiteContent) {
-  const edits = Object.entries(content.cursos ?? {});
-  const ids = [...new Set(edits.flatMap(([, c]) => c.fotos))];
-  if (!ids.length) return;
-  const rows = await tx.$queryRaw<
-    Array<{ id: string; public: boolean; removed: boolean }>
-  >`
-    SELECT DISTINCT ON (v.media_id) v.media_id::text AS id, v.public, v.removed
-    FROM media_versions v WHERE v.media_id = ANY(${ids}::uuid[])
-    ORDER BY v.media_id, v.number DESC`;
-  const ready = new Set(
-    rows.filter((r) => r.public && !r.removed).map((r) => r.id),
-  );
-  const blocked = edits.find(([, c]) => c.fotos.some((id) => !ready.has(id)));
-  if (blocked)
-    throw new RequestError(
-      `Uma foto de ${blocked[1].nome} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
-      422,
-    );
+  // Mesmo critério do retrato: imagem da biblioteca, liberada e não removida.
+  for (const course of Object.values(content.cursos ?? {}))
+    for (const id of course.fotos)
+      if (!(await publicLibraryImageAvailable(tx, id)))
+        throw new RequestError(
+          `Uma foto de ${course.nome} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
+          422,
+        );
 }
 
 function parseEditorContent(value: unknown) {

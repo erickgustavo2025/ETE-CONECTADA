@@ -28,6 +28,7 @@ import {
 } from '../../../../../../shared/site-content/site-spaces';
 import styles from './site-editor.module.css';
 import SiteMaintenancePanel from './site-maintenance-panel';
+import PortraitPicker from './portrait-picker';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -379,6 +380,15 @@ export default function SiteEditor() {
                   />
                 </label>
               ))}
+              <PortraitPicker
+                selected={content.portraitMediaId}
+                onSelect={(portraitMediaId) =>
+                  setContent({ ...content, portraitMediaId })
+                }
+                disabled={editingDisabled}
+                alt={patron.alt}
+                caption={patron.caption}
+              />
               <h2>Linha do tempo</h2>
               {timeline.map((entry, index) => (
                 <fieldset key={index} className={styles.paragraph}>
