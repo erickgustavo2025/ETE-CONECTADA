@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { StructureIcon } from '../../../components/icons';
 import { SiteFooter, SiteHeader } from '../../../components/site-shell';
 import { estrutura } from '../../../content/escola';
-import { portalDestination } from '../../../lib/portal';
+import { portalDestination, publishedContent } from '../../../lib/portal';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -26,6 +26,7 @@ export default async function StructurePage({ params }: Props) {
   const item = estrutura[index];
   const next = estrutura[(index + 1) % estrutura.length];
   const portal = await portalDestination();
+  const content = await publishedContent(portal?.href);
 
   return (
     <div className="site-page">
@@ -73,7 +74,7 @@ export default async function StructurePage({ params }: Props) {
           </Link>
         </nav>
       </main>
-      <SiteFooter />
+      <SiteFooter schoolName={content?.schoolName} contact={content?.contact} />
     </div>
   );
 }

@@ -1,4 +1,12 @@
 import Image from 'next/image';
+import {
+  contactMap,
+  initialSiteContact,
+} from '../../../shared/site-content/site-contact';
+import {
+  initialPatron,
+  initialTimeline,
+} from '../../../shared/site-content/site-content';
 import CrossAppLink from '../../../shared/navigation/cross-app-link';
 import CountUp from '../components/count-up';
 import EnrollmentNumbers from '../components/enrollment-numbers';
@@ -11,7 +19,6 @@ import {
   escola,
   estrutura,
   historia,
-  linhaDoTempo,
   patrono,
   projetos,
   simbolos,
@@ -112,12 +119,13 @@ export default async function Home() {
     publishedContent(portal?.href),
   ]);
   const history = content?.history ?? historia;
+  const patron = content?.patron ?? initialPatron;
+  const timeline = content?.timeline ?? initialTimeline;
   const firstAccessUrl = portal
     ? new URL('/cadastro', portal.href).toString()
     : null;
-  const { lat, lon } = escola.endereco;
-  const mapSrc = `https://www.openstreetmap.org/export/embed.html?bbox=${lon - 0.006}%2C${lat - 0.004}%2C${lon + 0.006}%2C${lat + 0.004}&layer=mapnik&marker=${lat}%2C${lon}`;
-  const routeUrl = `https://www.google.com/maps/dir/?api=1&destination=${lat}%2C${lon}`;
+  const contact = content?.contact ?? initialSiteContact;
+  const { mapSrc, routeUrl } = contactMap(contact);
 
   return (
     <div className="site-page">
@@ -204,7 +212,7 @@ export default async function Home() {
                 <Image
                   className="patron-photo"
                   src={patrono.foto}
-                  alt={`Foto do ${patrono.nome}`}
+                  alt={patron.alt}
                   width={200}
                   height={200}
                 />
@@ -216,21 +224,24 @@ export default async function Home() {
               <div>
                 <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
                 <h3>{patrono.nome}</h3>
-                <p>{patrono.texto}</p>
+                <p>{patron.biography}</p>
+                {patron.caption && patrono.foto && <p>{patron.caption}</p>}
               </div>
             </aside>
           </div>
-          <ol className="timeline">
-            {linhaDoTempo.map((item) => (
-              <li key={item.marco}>
-                <span className="timeline-mark">{item.marco}</span>
-                <div>
-                  <h3>{item.titulo}</h3>
-                  <p>{item.texto}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          {timeline.length > 0 && (
+            <ol className="timeline">
+              {timeline.map((item, index) => (
+                <li key={index}>
+                  <span className="timeline-mark">{item.date}</span>
+                  <div>
+                    <h3>{item.title}</h3>
+                    <p>{item.description}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
         </section>
 
         <section id="cursos" className="band">
@@ -293,13 +304,16 @@ export default async function Home() {
             <span className="small-label">COMO CHEGAR</span>
             <h2>Venha nos visitar</h2>
             <p>
-              {escola.endereco.linha1}
+              {contact.address}
               <br />
-              {escola.endereco.linha2}
+              {contact.locality}
               <br />
-              CEP {escola.endereco.cep}
+              CEP {contact.postalCode}
             </p>
-            <p className="location-hint">{escola.endereco.referencia}.</p>
+            {contact.reference && (
+              <p className="location-hint">{contact.reference}</p>
+            )}
+            {contact.hours && <p>Atendimento {contact.hours}</p>}
             <a
               className="ete-button"
               href={routeUrl}
@@ -340,7 +354,7 @@ export default async function Home() {
           </section>
         )}
       </main>
-      <SiteFooter schoolName={content?.schoolName} />
+      <SiteFooter schoolName={content?.schoolName} contact={contact} />
     </div>
   );
 }

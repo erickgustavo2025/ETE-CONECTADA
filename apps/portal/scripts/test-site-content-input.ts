@@ -1,3 +1,8 @@
+import {
+  contactLinks,
+  contactMap,
+  initialSiteContact,
+} from '../../../shared/site-content/site-contact';
 import assert from 'node:assert/strict';
 import {
   initialSiteContent,
@@ -61,4 +66,73 @@ for (const [input, field] of rejected)
     (error) => error instanceof SiteContentError && error.field === field,
     JSON.stringify(input)?.slice(0, 80),
   );
-console.log('OK: contrato do conteúdo do site valida nome e história.');
+const patron = {
+  biography: 'Biografia fictícia.',
+  alt: 'Retrato fictício',
+  caption: '',
+};
+const timeline = [
+  { date: 'Hoje', title: 'Segundo marco', description: 'Descrição fictícia.' },
+  {
+    date: '29/11/2026',
+    title: 'Primeiro marco',
+    description: 'Descrição fictícia.',
+  },
+];
+assert.deepEqual(parseSiteContent({ ...valid, patron, timeline }), {
+  ...valid,
+  patron,
+  timeline,
+});
+assert.deepEqual(parseSiteContent({ ...valid, timeline: [] }).timeline, []);
+assert.throws(
+  () => parseSiteContent({ ...valid, patron: { ...patron, alt: '' } }),
+  SiteContentError,
+);
+assert.throws(
+  () =>
+    parseSiteContent({ ...valid, timeline: [{ ...timeline[0], date: '' }] }),
+  SiteContentError,
+);
+console.log(
+  'OK: contrato do conteúdo do site valida história, patrono e ordem dos marcos.',
+);
+
+const contact = {
+  ...initialSiteContact,
+  postalCode: '54320230',
+  email: 'secretaria+teste@example.invalid',
+};
+const parsedContact = parseSiteContent({ ...valid, contact }).contact!;
+assert.equal(parsedContact.postalCode, '54320-230');
+assert.equal(
+  new URL(contactMap(parsedContact).mapSrc).searchParams.get('marker'),
+  '-8.1399278,-34.9460059',
+);
+assert.ok(
+  contactLinks(parsedContact).some(
+    ({ href }) => href === 'https://wa.me/5581984945485',
+  ),
+);
+assert.ok(
+  contactLinks(parsedContact).some(
+    ({ href }) => href === 'mailto:secretaria+teste@example.invalid',
+  ),
+);
+for (const fields of [
+  { latitude: '86' },
+  { longitude: '181' },
+  { latitude: '0x10' },
+  { postalCode: '54320' },
+  { whatsapp: '5581984945485' },
+  { routeUrl: 'javascript:alert(1)' },
+  { routeUrl: 'https://user:password@example.invalid' },
+  { socialUrl: 'https://example.invalid' },
+  { email: 'teste@example.invalid?cc=other' },
+]) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, contact: { ...contact, ...fields } }),
+    (error) => error instanceof SiteContentError && error.field === 'contact',
+  );
+}
+console.log('OK: endereço, coordenadas, contato e links do site.');
