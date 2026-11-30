@@ -16,6 +16,14 @@ docker pull ghcr.io/erickgustavo2025/ete-conectada-site:sha-9226d601289b
 docker pull ghcr.io/erickgustavo2025/ete-conectada-portal:sha-9226d601289b
 ```
 
+## Atalho: um comando só (imagens + banco local + logins)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/erickgustavo2025/ETE-CONECTADA/main/scripts/instalar-demo.sh | bash
+```
+
+Baixa as imagens do GHCR, cria o PostgreSQL local e deixa prontos os logins `aluno.demo@`, `secretaria.demo@` e `professor.demo@eteconectada.invalid`, todos com a senha `Demo@12345`. Não usa o Neon.
+
 ## 2. Laboratório do FAP (tudo local, com banco e e-mails de teste)
 
 Use dados fictícios. O banco e a caixa de e-mails ficam na sua máquina; nada acessa o Neon.
