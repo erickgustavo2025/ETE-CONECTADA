@@ -641,6 +641,24 @@ main {
   height: 100%;
   object-fit: contain;
 }
+.course-photos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 6rem), 1fr));
+  gap: 0.5rem;
+}
+
+.course-photos img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
 .course-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;

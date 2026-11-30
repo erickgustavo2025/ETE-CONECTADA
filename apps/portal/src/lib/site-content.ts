@@ -200,6 +200,7 @@ export async function siteContentOperation(
           'O retrato selecionado não está disponível. Escolha outra imagem.',
           409,
         );
+      await checkCoursePhotos(tx, draftContent);
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
         data: {
@@ -237,6 +238,19 @@ export async function siteContentOperation(
   });
   if (operation === 'publish' || operation === 'restore') cached = null;
   return result;
+}
+
+// EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)
+// no momento da publicação. Depois, se uma sair, o site simplesmente a omite.
+async function checkCoursePhotos(tx: Tx, content: SiteContent) {
+  // Mesmo critério do retrato: imagem da biblioteca, liberada e não removida.
+  for (const course of Object.values(content.cursos ?? {}))
+    for (const id of course.fotos)
+      if (!(await publicLibraryImageAvailable(tx, id)))
+        throw new RequestError(
+          `Uma foto de ${course.nome} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
+          422,
+        );
 }
 
 function parseEditorContent(value: unknown) {

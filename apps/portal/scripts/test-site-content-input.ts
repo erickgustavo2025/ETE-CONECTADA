@@ -10,6 +10,12 @@ import {
 } from '../../../shared/site-content/site-contact';
 import assert from 'node:assert/strict';
 import {
+  courseLimits,
+  cursos,
+  initialCourse,
+  publishedCourses,
+} from '../../../shared/site-content/site-courses';
+import {
   initialHero,
   initialSiteContent,
   parseSiteContent,
@@ -192,4 +198,59 @@ for (const spaces of [
 }
 console.log(
   'OK: edição e visibilidade dos espaços são validadas sem alterar a referência original.',
+);
+
+// EC-148: cursos editados por slug, com fotos da biblioteca.
+const photo = '6f1c2d3e-4b5a-4c6d-8e7f-0123456789ab';
+const adm = cursos[0];
+const editedCourse = {
+  ...initialCourse(adm),
+  nome: '  Gestão   e negócios ',
+  vagas: '',
+  fotos: [photo.toUpperCase()],
+};
+const parsedCourses = parseSiteContent({
+  ...valid,
+  cursos: { [adm.slug]: editedCourse },
+}).cursos!;
+assert.deepEqual(Object.keys(parsedCourses), [adm.slug]);
+assert.equal(parsedCourses[adm.slug].nome, 'Gestão e negócios');
+assert.equal(parsedCourses[adm.slug].vagas, '');
+assert.deepEqual(parsedCourses[adm.slug].fotos, [photo]);
+// Sem edição: o site mostra o curso como está; vagas vazias somem.
+const merged = publishedCourses(parsedCourses);
+assert.equal(merged.length, cursos.length);
+assert.equal(merged[0].nome, 'Gestão e negócios');
+assert.equal(merged[0].vagas, undefined);
+assert.deepEqual(merged[1], { ...cursos[1], fotos: [] });
+assert.equal(parseSiteContent(valid).cursos, undefined);
+const withCourse = (change: Record<string, unknown>, slug = adm.slug) => ({
+  ...valid,
+  cursos: { [slug]: { ...initialCourse(adm), ...change } },
+});
+for (const input of [
+  { ...valid, cursos: [] },
+  withCourse({}, 'curso-inventado'),
+  withCourse({ extra: true }),
+  withCourse({ nome: '' }),
+  withCourse({ resumo: 'x'.repeat(courseLimits.resumo + 1) }),
+  withCourse({ atuacao: null }),
+  withCourse({ aprende: [] }),
+  withCourse({ aprende: Array(courseLimits.aprende + 1).fill('Item') }),
+  withCourse({ aprende: ['ok', 'linha\nquebrada'] }),
+  withCourse({ fotos: [photo, photo.toUpperCase()] }),
+  withCourse({
+    fotos: Array.from({ length: courseLimits.fotos + 1 }, (_, i) =>
+      photo.replace(/b$/, String(i)),
+    ),
+  }),
+  withCourse({ fotos: ['../imagem.jpg'] }),
+])
+  assert.throws(
+    () => parseSiteContent(input),
+    (error) => error instanceof SiteContentError && error.field === 'cursos',
+    JSON.stringify(input).slice(0, 120),
+  );
+console.log(
+  'OK: cursos editados por slug, fotos e mescla com o texto do site.',
 );

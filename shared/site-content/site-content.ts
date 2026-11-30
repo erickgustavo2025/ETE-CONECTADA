@@ -1,4 +1,5 @@
 import { estrutura, spaceLimits, type SiteSpaces } from './site-spaces';
+import { courseLimits, cursos, type SiteCourses } from './site-courses';
 import {
   siteContactFields,
   type ContactField,
@@ -47,6 +48,8 @@ export type SiteContent = {
   contact?: SiteContact;
   hero?: HeroContent;
   spaces?: SiteSpaces;
+  // EC-148: só os cursos editados, por slug. Ausente: o site usa os próprios.
+  cursos?: SiteCourses;
 };
 
 export const siteContentLimits = {
@@ -69,6 +72,7 @@ export class SiteContentError extends Error {
       | 'contact'
       | 'hero'
       | 'spaces'
+      | 'cursos'
       | 'content',
   ) {
     super(message);
@@ -100,6 +104,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'contact',
           'hero',
           'spaces',
+          'cursos',
         ].includes(k),
     ) ||
     input.schemaVersion !== 1
@@ -178,6 +183,7 @@ export function parseSiteContent(value: unknown): SiteContent {
     result.hero = section(input.hero, limits, 'hero', 'os textos da abertura');
   }
   if (input.spaces !== undefined) result.spaces = parseSpaces(input.spaces);
+  if (input.cursos !== undefined) result.cursos = parseCourses(input.cursos);
   return result;
 }
 
@@ -234,6 +240,77 @@ function parseSpaces(value: unknown): SiteSpaces {
     };
   }
   return spaces;
+}
+
+const mediaId =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+// EC-148: cada curso editado traz todos os campos; vagas podem ficar vazias.
+// Fotos: até seis ids diferentes da biblioteca, na ordem de exibição.
+function parseCourses(value: unknown): SiteCourses {
+  if (typeof value !== 'object' || value === null || Array.isArray(value))
+    throw new SiteContentError('Confira os dados dos cursos.', 'cursos');
+  const courses: SiteCourses = {};
+  for (const [slug, entry] of Object.entries(value)) {
+    const curso = cursos.find((item) => item.slug === slug);
+    if (
+      !curso ||
+      typeof entry !== 'object' ||
+      entry === null ||
+      Array.isArray(entry)
+    )
+      throw new SiteContentError('Confira os dados dos cursos.', 'cursos');
+    const modalidade =
+      curso.modalidade === 'INTEGRADO' ? 'Integrado' : 'Subsequente';
+    const label = `os dados de ${curso.nome} (${modalidade})`;
+    const error = new SiteContentError(`Confira ${label}.`, 'cursos');
+    const { aprende, fotos, ...fields } = entry as Record<string, unknown>;
+    const { nome, resumo, turno, horario, duracao, vagas, atuacao } = section(
+      fields,
+      {
+        nome: courseLimits.nome,
+        resumo: courseLimits.resumo,
+        turno: courseLimits.turno,
+        horario: courseLimits.horario,
+        duracao: courseLimits.duracao,
+        vagas: courseLimits.vagas,
+        atuacao: courseLimits.atuacao,
+      },
+      'cursos',
+      label,
+      ['vagas'],
+    );
+    const learn = Array.isArray(aprende) ? aprende.map(text) : null;
+    if (
+      !learn ||
+      !learn.length ||
+      learn.length > courseLimits.aprende ||
+      learn.some((item) => !item || item.length > courseLimits.aprendeItem)
+    )
+      throw error;
+    if (
+      !Array.isArray(fotos) ||
+      fotos.length > courseLimits.fotos ||
+      fotos.some((id) => typeof id !== 'string' || !mediaId.test(id)) ||
+      new Set(fotos.map((id: string) => id.toLowerCase())).size !== fotos.length
+    )
+      throw new SiteContentError(
+        `Escolha até ${courseLimits.fotos} fotos diferentes para ${curso.nome} (${modalidade}).`,
+        'cursos',
+      );
+    courses[slug] = {
+      nome,
+      resumo,
+      turno,
+      horario,
+      duracao,
+      vagas,
+      aprende: learn as string[],
+      atuacao,
+      fotos: (fotos as string[]).map((id) => id.toLowerCase()),
+    };
+  }
+  return courses;
 }
 
 function httpsUrl(value: string) {
@@ -309,7 +386,7 @@ function parseContact(value: unknown): SiteContact {
 function section<K extends string>(
   value: unknown,
   limits: Record<K, number>,
-  field: 'patron' | 'timeline' | 'hero' | 'spaces',
+  field: 'patron' | 'timeline' | 'hero' | 'spaces' | 'cursos',
   label: string,
   optional: NoInfer<K>[] = [],
 ): Record<K, string> {

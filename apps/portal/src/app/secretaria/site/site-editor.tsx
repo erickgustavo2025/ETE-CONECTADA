@@ -198,6 +198,8 @@ export default function SiteEditor() {
         <h1 id="site-editor-title">Personalização do site</h1>
         <p>Edite o conteúdo do site e confira a prévia antes de publicar.</p>
         <p>
+          <Link href="/secretaria/site/cursos">Cursos do site</Link>
+          {' · '}
           <Link href="/secretaria/site/midia">Imagens e vídeos do site</Link>
         </p>
       </header>
