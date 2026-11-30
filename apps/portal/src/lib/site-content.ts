@@ -178,6 +178,7 @@ export async function siteContentOperation(
       const draftContent = storedContent(draft.content);
       if (latest && sameContent(draftContent, storedContent(latest.content)))
         throw new RequestError('O site já mostra este conteúdo.', 409);
+      await checkCoursePhotos(tx, draftContent);
       const number = (latest?.number ?? 0) + 1;
       await tx.siteContentVersion.create({
         data: {
@@ -215,6 +216,30 @@ export async function siteContentOperation(
   });
   if (operation === 'publish' || operation === 'restore') cached = null;
   return result;
+}
+
+// EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)
+// no momento da publicação. Depois, se uma sair, o site simplesmente a omite.
+async function checkCoursePhotos(tx: Tx, content: SiteContent) {
+  const ids = [...new Set(content.courses?.flatMap((c) => c.photos) ?? [])];
+  if (!ids.length) return;
+  const rows = await tx.$queryRaw<Array<{ id: string }>>`
+    SELECT DISTINCT ON (v.media_id) v.media_id::text AS id, v.public, v.removed
+    FROM media_versions v WHERE v.media_id = ANY(${ids}::uuid[])
+    ORDER BY v.media_id, v.number DESC`;
+  const ready = new Set(
+    (rows as Array<{ id: string; public: boolean; removed: boolean }>)
+      .filter((r) => r.public && !r.removed)
+      .map((r) => r.id),
+  );
+  const course = content.courses!.find((c) =>
+    c.photos.some((id) => !ready.has(id)),
+  );
+  if (course)
+    throw new RequestError(
+      `Uma foto de ${course.name} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
+      422,
+    );
 }
 
 function parseEditorContent(value: unknown) {
