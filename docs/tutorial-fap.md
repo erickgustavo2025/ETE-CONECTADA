@@ -66,25 +66,34 @@ Senha de **todos**: `Demo@12345`
 | Aluno Integrado | `aluno.9900303@eteconectada.invalid` |
 | Aluno Integrado | `aluno.9900304@eteconectada.invalid` |
 | Aluno Integrado | `aluno.9900305@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900306@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900307@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900308@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900309@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900310@eteconectada.invalid` |
 | Aluno Subsequente | `aluno.9900401@eteconectada.invalid` |
 | Aluno Subsequente | `aluno.9900402@eteconectada.invalid` |
 | Aluno Subsequente | `aluno.9900403@eteconectada.invalid` |
 | Aluno Subsequente | `aluno.9900404@eteconectada.invalid` |
 | Aluno Subsequente | `aluno.9900405@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900406@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900407@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900408@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900409@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900410@eteconectada.invalid` |
 | Secretaria | `secretaria.demo@eteconectada.invalid` |
 | Professor (equipe) | `professor.demo@eteconectada.invalid` |
 | Professor (equipe) | `professor2.demo@eteconectada.invalid` |
 | Professor (equipe) | `professor3.demo@eteconectada.invalid` |
+
+## Testar o cadastro (Primeiro acesso)
+
+Os 10 alunos abaixo **não têm conta**: eles servem para você criar a conta pelo Primeiro acesso em `https://portal.ete.localhost:3444/cadastro`. Preencha **matrícula, data de nascimento e nome do pai ou da mãe** exatamente como na tabela, depois escolha seu e-mail e sua senha. O e-mail de confirmação chega na caixa de testes, em http://127.0.0.1:8025.
+
+| Turma | Matrícula | Nome | Nascimento | Nome do pai ou da mãe |
+| --- | --- | --- | --- | --- |
+| Integrado | `9900306` | Ivo Barros Mota | 06/06/2008 | César Barros Mota |
+| Integrado | `9900307` | Luna Leal Torres | 24/07/2008 | Beatriz Leal Torres |
+| Integrado | `9900308` | Ravi Vale Castro | 13/08/2008 | Daniel Vale Castro |
+| Integrado | `9900309` | Mila Duarte Lima | 30/09/2008 | Ana Duarte Lima |
+| Integrado | `9900310` | Noé Rocha Melo | 11/10/2008 | Bruno Rocha Melo |
+| Subsequente | `9900406` | Fábio Fictício Fap | 06/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900407` | Giovana Fictício Fap | 07/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900408` | Hugo Fictício Fap | 08/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900409` | Íris Fictício Fap | 09/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900410` | João Fictício Fap | 10/02/2005 | Responsável Fictício Fap |
+
+Cada aluno só pode criar a conta uma vez. Se errar, rode `bash scripts/instalar-demo.sh` de novo ou use outro aluno da tabela.
 
 O portal tem dois perfis: **aluno** e **secretaria**. Os "professores" são contas de equipe, com o mesmo acesso da secretaria.
 
@@ -92,7 +101,7 @@ O portal tem dois perfis: **aluno** e **secretaria**. Os "professores" são cont
 
 - **Aluno:** entre no portal, abra "Declaração de vínculo", gere o PDF e baixe. Cada declaração tem um QR de verificação.
 - **Secretaria:** entre, abra **Alunos**, **Declarações** e **Histórico**. Em **Site** (Personalização do site) edite textos, cursos, projetos e fotos, publique e veja no site.
-- **Cadastro de aluno novo (Primeiro acesso):** em `https://portal.ete.localhost:3444/cadastro`, use uma matrícula, data de nascimento e filiação da Turma DevOps. Os dados estão em `docs/turma-devops.md` do projeto. O e-mail de confirmação chega na caixa de testes (http://127.0.0.1:8025).
+- **Cadastro de aluno novo (Primeiro acesso):** use um dos 10 alunos da tabela "Testar o cadastro". O e-mail de confirmação chega na caixa de testes (http://127.0.0.1:8025).
 - **Manutenção:** na Personalização do site, ligue a manutenção do portal e veja o aluno receber o aviso enquanto a secretaria continua entrando.
 
 ## Entenda o que cada coisa cria

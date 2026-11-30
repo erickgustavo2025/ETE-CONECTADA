@@ -16,12 +16,13 @@ fi
 bash scripts/fap-local.sh subir
 
 # Contas de demonstração, todas com a senha Demo@12345. Só neste banco local.
-# Uma conta pronta para cada aluno da Turma DevOps e três professores.
+# Contas prontas para 5 alunos de cada turma (os outros 5 ficam livres para
+# testar o Primeiro acesso) e três professores.
 bash scripts/fap-local.sh banco <<'SQL'
 INSERT INTO accounts (student_id, email, password_hash, role, status)
 SELECT s.id, 'aluno.' || s.school_registration || '@eteconectada.invalid', 'scrypt$b5b2bcf7203a16fa2f91498aaf5826df$ca7de83f88c830c2348268f9607d5fd66cdb6387be10094506ca1a3ec05c3a6b77ea20ecd639b8968a44e239d080d1699e25a6d186e22c818e99eb4210a7cddb', 'student', 'active'
 FROM students s
-WHERE s.school_registration IS NOT NULL
+WHERE s.school_registration ~ '^99(003|004)0[1-5]$'
   AND NOT EXISTS (SELECT 1 FROM accounts a WHERE a.student_id = s.id);
 INSERT INTO accounts (staff_name, email, password_hash, role, status)
 SELECT v.nome, v.email, 'scrypt$b5b2bcf7203a16fa2f91498aaf5826df$ca7de83f88c830c2348268f9607d5fd66cdb6387be10094506ca1a3ec05c3a6b77ea20ecd639b8968a44e239d080d1699e25a6d186e22c818e99eb4210a7cddb', 'secretary', 'active'
@@ -42,9 +43,11 @@ Pronto. Abra (importe antes tasks/fap-ghcr/ca.pem no navegador):
   E-mails do laboratório: http://127.0.0.1:8025
 
 Logins de demonstração (senha de TODOS: Demo@12345)
-  Alunos (20, Turma DevOps): aluno.<matrícula>@eteconectada.invalid
-     Integrado:   aluno.9900301@ até aluno.9900310@eteconectada.invalid
-     Subsequente: aluno.9900401@ até aluno.9900410@eteconectada.invalid
+  Alunos com login pronto (5 de cada turma):
+     Integrado:   aluno.9900301@ até aluno.9900305@eteconectada.invalid
+     Subsequente: aluno.9900401@ até aluno.9900405@eteconectada.invalid
+  Os outros 5 de cada turma (9900306-310 e 9900406-410) NÃO têm conta: use o
+  Primeiro acesso, com os dados do tutorial (docs/tutorial-fap.md).
   Secretaria:  secretaria.demo@eteconectada.invalid
   Professores (conta de equipe, acesso de secretaria):
      professor.demo@  professor2.demo@  professor3.demo@eteconectada.invalid
