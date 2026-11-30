@@ -47,11 +47,11 @@ Quando terminar de testar, **remova** esse certificado.
 
 ## Endereços
 
-| O quê | Endereço |
-| --- | --- |
-| Site da escola | https://site.ete.localhost:3443 |
-| Portal | https://portal.ete.localhost:3444/login |
-| Caixa de e-mails de teste | http://127.0.0.1:8025 |
+| O quê                     | Endereço                                |
+| ------------------------- | --------------------------------------- |
+| Site da escola            | https://site.ete.localhost:3443         |
+| Portal                    | https://portal.ete.localhost:3444/login |
+| Caixa de e-mails de teste | http://127.0.0.1:8025                   |
 
 > Use **exatamente** esses endereços. O portal recusa outros, como `localhost` puro ou o IP da rede, e mostra "Solicitação não autorizada".
 
@@ -59,20 +59,20 @@ Quando terminar de testar, **remova** esse certificado.
 
 Senha de **todos**: `Demo@12345`
 
-| Perfil | E-mail |
-| --- | --- |
-| Aluno Integrado | `aluno.9900301@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900302@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900303@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900304@eteconectada.invalid` |
-| Aluno Integrado | `aluno.9900305@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900401@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900402@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900403@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900404@eteconectada.invalid` |
-| Aluno Subsequente | `aluno.9900405@eteconectada.invalid` |
-| Secretaria | `secretaria.demo@eteconectada.invalid` |
-| Professor (equipe) | `professor.demo@eteconectada.invalid` |
+| Perfil             | E-mail                                 |
+| ------------------ | -------------------------------------- |
+| Aluno Integrado    | `aluno.9900301@eteconectada.invalid`   |
+| Aluno Integrado    | `aluno.9900302@eteconectada.invalid`   |
+| Aluno Integrado    | `aluno.9900303@eteconectada.invalid`   |
+| Aluno Integrado    | `aluno.9900304@eteconectada.invalid`   |
+| Aluno Integrado    | `aluno.9900305@eteconectada.invalid`   |
+| Aluno Subsequente  | `aluno.9900401@eteconectada.invalid`   |
+| Aluno Subsequente  | `aluno.9900402@eteconectada.invalid`   |
+| Aluno Subsequente  | `aluno.9900403@eteconectada.invalid`   |
+| Aluno Subsequente  | `aluno.9900404@eteconectada.invalid`   |
+| Aluno Subsequente  | `aluno.9900405@eteconectada.invalid`   |
+| Secretaria         | `secretaria.demo@eteconectada.invalid` |
+| Professor (equipe) | `professor.demo@eteconectada.invalid`  |
 | Professor (equipe) | `professor2.demo@eteconectada.invalid` |
 | Professor (equipe) | `professor3.demo@eteconectada.invalid` |
 
@@ -80,18 +80,18 @@ Senha de **todos**: `Demo@12345`
 
 Os 10 alunos abaixo **não têm conta**: eles servem para você criar a conta pelo Primeiro acesso em `https://portal.ete.localhost:3444/cadastro`. Preencha **matrícula, data de nascimento e nome do pai ou da mãe** exatamente como na tabela, depois escolha seu e-mail e sua senha. O e-mail de confirmação chega na caixa de testes, em http://127.0.0.1:8025.
 
-| Turma | Matrícula | Nome | Nascimento | Nome do pai ou da mãe |
-| --- | --- | --- | --- | --- |
-| Integrado | `9900306` | Ivo Barros Mota | 06/06/2008 | César Barros Mota |
-| Integrado | `9900307` | Luna Leal Torres | 24/07/2008 | Beatriz Leal Torres |
-| Integrado | `9900308` | Ravi Vale Castro | 13/08/2008 | Daniel Vale Castro |
-| Integrado | `9900309` | Mila Duarte Lima | 30/09/2008 | Ana Duarte Lima |
-| Integrado | `9900310` | Noé Rocha Melo | 11/10/2008 | Bruno Rocha Melo |
-| Subsequente | `9900406` | Fábio Fictício Fap | 06/02/2005 | Responsável Fictício Fap |
+| Turma       | Matrícula | Nome                 | Nascimento | Nome do pai ou da mãe    |
+| ----------- | --------- | -------------------- | ---------- | ------------------------ |
+| Integrado   | `9900306` | Ivo Barros Mota      | 06/06/2008 | César Barros Mota        |
+| Integrado   | `9900307` | Luna Leal Torres     | 24/07/2008 | Beatriz Leal Torres      |
+| Integrado   | `9900308` | Ravi Vale Castro     | 13/08/2008 | Daniel Vale Castro       |
+| Integrado   | `9900309` | Mila Duarte Lima     | 30/09/2008 | Ana Duarte Lima          |
+| Integrado   | `9900310` | Noé Rocha Melo       | 11/10/2008 | Bruno Rocha Melo         |
+| Subsequente | `9900406` | Fábio Fictício Fap   | 06/02/2005 | Responsável Fictício Fap |
 | Subsequente | `9900407` | Giovana Fictício Fap | 07/02/2005 | Responsável Fictício Fap |
-| Subsequente | `9900408` | Hugo Fictício Fap | 08/02/2005 | Responsável Fictício Fap |
-| Subsequente | `9900409` | Íris Fictício Fap | 09/02/2005 | Responsável Fictício Fap |
-| Subsequente | `9900410` | João Fictício Fap | 10/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900408` | Hugo Fictício Fap    | 08/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900409` | Íris Fictício Fap    | 09/02/2005 | Responsável Fictício Fap |
+| Subsequente | `9900410` | João Fictício Fap    | 10/02/2005 | Responsável Fictício Fap |
 
 Cada aluno só pode criar a conta uma vez. Se errar, rode `bash scripts/instalar-demo.sh` de novo ou use outro aluno da tabela.
 
@@ -106,10 +106,10 @@ O portal tem dois perfis: **aluno** e **secretaria**. Os "professores" são cont
 
 ## Entenda o que cada coisa cria
 
-| Ação | O que acontece |
-| --- | --- |
-| `docker pull ...` (baixar as imagens) | Só baixa as imagens do site e do portal para o Docker da máquina. **Não cria pasta nem container.** |
-| `git clone` (o comando único já faz) | Cria a pasta **`ETE-CONECTADA`**, dentro da pasta onde você rodou o comando. |
+| Ação                                                       | O que acontece                                                                                                                                    |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker pull ...` (baixar as imagens)                      | Só baixa as imagens do site e do portal para o Docker da máquina. **Não cria pasta nem container.**                                               |
+| `git clone` (o comando único já faz)                       | Cria a pasta **`ETE-CONECTADA`**, dentro da pasta onde você rodou o comando.                                                                      |
 | `bash scripts/fap-local.sh subir` (o comando único já faz) | Cria e inicia os **containers**: `site`, `portal`, `db` (PostgreSQL), `mail` (caixa de e-mails) e `proxy` (HTTPS). Cria também o volume do banco. |
 
 Ou seja: os dois apps (site e portal) viram dois containers quando o `subir` roda. As imagens baixadas pelo `docker pull` são usadas por ele, e o `subir` baixa as imagens sozinho se elas ainda não estiverem na máquina. **Você não precisa rodar o `docker pull` se usar o comando único.**
@@ -135,15 +135,15 @@ Para atualizar para uma versão nova: `cd ETE-CONECTADA`, `git pull` e `bash scr
 
 ## Problemas comuns
 
-| Sintoma | O que fazer |
-| --- | --- |
-| "Solicitação não autorizada" ao entrar ou cadastrar | Abra pelo endereço exato da tabela. Não use `localhost` nem o IP. |
-| Aviso de site inseguro | Importe o `ca.pem` no navegador (passo do certificado). |
-| "Abra o Docker" ou Compose indisponível | Abra o Docker Desktop e espere ele terminar de iniciar. |
-| Porta ocupada (3443, 3444, 8025) | Feche o que usa a porta ou rode `bash scripts/fap-local.sh parar` numa instalação antiga. |
-| "O clone Git precisa conter a revisão…" | Clone com o histórico completo (sem `--depth`) e rode `git pull`. |
-| Login não entra | Confira o e-mail inteiro e a senha `Demo@12345`. Rode o script de novo: ele recria as contas que faltam. |
-| Windows | Rode tudo dentro do WSL, não no PowerShell. |
+| Sintoma                                             | O que fazer                                                                                              |
+| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| "Solicitação não autorizada" ao entrar ou cadastrar | Abra pelo endereço exato da tabela. Não use `localhost` nem o IP.                                        |
+| Aviso de site inseguro                              | Importe o `ca.pem` no navegador (passo do certificado).                                                  |
+| "Abra o Docker" ou Compose indisponível             | Abra o Docker Desktop e espere ele terminar de iniciar.                                                  |
+| Porta ocupada (3443, 3444, 8025)                    | Feche o que usa a porta ou rode `bash scripts/fap-local.sh parar` numa instalação antiga.                |
+| "O clone Git precisa conter a revisão…"             | Clone com o histórico completo (sem `--depth`) e rode `git pull`.                                        |
+| Login não entra                                     | Confira o e-mail inteiro e a senha `Demo@12345`. Rode o script de novo: ele recria as contas que faltam. |
+| Windows                                             | Rode tudo dentro do WSL, não no PowerShell.                                                              |
 
 ## Limpar tudo
 
