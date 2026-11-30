@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { mediaSource } from '../../../shared/media/public-media';
+import { mediaPoster, mediaSource } from '../../../shared/media/public-media';
 import { publishedMedia } from '../lib/media';
 import { visibleSpaces } from '../../../shared/site-content/site-spaces';
 import {
@@ -22,7 +22,6 @@ import {
   escola,
   historia,
   patrono,
-  projetos,
   simbolos,
   type Modalidade,
 } from '../content/escola';
@@ -33,6 +32,10 @@ import {
 } from '../lib/portal';
 import type { PublicMediaItem } from '../../../shared/media/public-media';
 import { publishedCourses } from '../../../shared/site-content/site-courses';
+import {
+  publishedProjects,
+  type ProjectEdit,
+} from '../../../shared/site-content/site-projects';
 import type { SiteCourses } from '../../../shared/site-content/site-courses';
 
 type CourseCard = ReturnType<typeof publishedCourses>[number] & {
@@ -136,19 +139,88 @@ function CourseList({
   );
 }
 
-function ProjectList({ mode }: { mode: Modalidade }) {
-  const list = projetos.filter((projeto) => projeto.modalidade === mode);
+type ProjectCard = ReturnType<typeof publishedProjects>[number] & {
+  imagens: PublicMediaItem[];
+  filme: PublicMediaItem | undefined;
+};
+
+// EC-150: lista publicada pela secretaria (só os visíveis) ou a do site.
+function projectCards(
+  edits: ProjectEdit[] | undefined,
+  media: PublicMediaItem[],
+): ProjectCard[] {
+  const images = new Map(
+    media.filter((m) => m.kind === 'IMAGE').map((m) => [m.id, m]),
+  );
+  const videos = new Map(
+    media.filter((m) => m.kind === 'VIDEO').map((m) => [m.id, m]),
+  );
+  return publishedProjects(edits).map((projeto) => ({
+    ...projeto,
+    imagens: projeto.fotos.flatMap((id) => images.get(id) ?? []),
+    filme: projeto.video ? videos.get(projeto.video) : undefined,
+  }));
+}
+
+function ProjectList({
+  mode,
+  projects,
+}: {
+  mode: Modalidade;
+  projects: ProjectCard[];
+}) {
+  const list = projects.filter((projeto) => projeto.modalidade === mode);
   if (!list.length)
     return <p className="muted">Em breve, os projetos desta modalidade.</p>;
   return (
     <div className="project-grid">
       {list.map((projeto) => (
-        <article key={projeto.titulo} className="project-card">
+        <article key={projeto.id} className="project-card">
+          {projeto.imagens.length > 0 && (
+            <ul
+              className="course-photos"
+              aria-label={`Fotos de ${projeto.titulo}`}
+            >
+              {projeto.imagens.map((foto) => (
+                <li key={foto.id}>
+                  <img
+                    src={mediaSource(foto)}
+                    alt={foto.altText}
+                    width={foto.width ?? undefined}
+                    height={foto.height ?? undefined}
+                    loading="lazy"
+                    decoding="async"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+          {projeto.filme && (
+            <video
+              className="project-video"
+              src={mediaSource(projeto.filme)}
+              poster={
+                projeto.filme.poster ? mediaPoster(projeto.filme) : undefined
+              }
+              controls
+              preload="none"
+              aria-label={projeto.filme.altText}
+            />
+          )}
           <span className="project-meta">
+            {projeto.destaque && (
+              <strong className="project-highlight">Destaque · </strong>
+            )}
             {projeto.ano} · {projeto.cursos}
           </span>
           <h3>{projeto.titulo}</h3>
           <p>{projeto.resumo}</p>
+          {projeto.descricao && (
+            <details className="course-more">
+              <summary>Saiba mais</summary>
+              <p>{projeto.descricao}</p>
+            </details>
+          )}
           {projeto.link && (
             <a href={projeto.link} rel="noreferrer">
               Ler mais <span aria-hidden="true">↗</span>
@@ -172,10 +244,12 @@ export default async function Home() {
   // Uma ida ao catálogo da biblioteca, só quando o conteúdo usa alguma imagem.
   const media =
     content?.portraitMediaId ||
-    Object.values(content?.cursos ?? {}).some((c) => c.fotos.length)
+    Object.values(content?.cursos ?? {}).some((c) => c.fotos.length) ||
+    content?.projetos?.some((p) => p.fotos.length || p.video)
       ? await publishedMedia()
       : [];
   const courses = courseCards(content?.cursos, media);
+  const projects = projectCards(content?.projetos, media);
   const patron = content?.patron ?? initialPatron;
   const portrait = content?.portraitMediaId
     ? media.find(
@@ -367,8 +441,10 @@ export default async function Home() {
             <ModalityTabs
               label="Projetos por modalidade"
               panels={{
-                INTEGRADO: <ProjectList mode="INTEGRADO" />,
-                SUBSEQUENTE: <ProjectList mode="SUBSEQUENTE" />,
+                INTEGRADO: <ProjectList mode="INTEGRADO" projects={projects} />,
+                SUBSEQUENTE: (
+                  <ProjectList mode="SUBSEQUENTE" projects={projects} />
+                ),
               }}
             />
           </div>

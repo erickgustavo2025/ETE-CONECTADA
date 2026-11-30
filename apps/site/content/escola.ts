@@ -50,39 +50,6 @@ export type {
   IconeEstrutura,
 } from '../../../shared/site-content/site-spaces';
 
-export type Projeto = {
-  titulo: string;
-  modalidade: Modalidade;
-  cursos: string;
-  ano: string;
-  resumo: string;
-  link?: string;
-};
-
-export const projetos: Projeto[] = [
-  {
-    titulo: 'Declare certo, a ETE Gil lhe ajuda',
-    modalidade: 'INTEGRADO',
-    cursos: 'Administração e Desenvolvimento de Sistemas',
-    ano: '2024',
-    resumo:
-      'Estudantes ajudaram, de graça, mais de 70 pessoas a declarar o Imposto de Renda. Os alunos de DS cuidaram do suporte tecnológico e os de Administração, do atendimento ao público.',
-    link: 'https://portal.educacao.pe.gov.br/estudantes-da-ete-gil-rodrigues-auxiliam-a-populacao-na-declaracao-do-imposto-de-renda/',
-  },
-  {
-    titulo: 'ETE Conectada',
-    modalidade: 'INTEGRADO',
-    cursos: 'Desenvolvimento de Sistemas',
-    ano: '2026',
-    resumo:
-      'Este site e o portal do aluno: solicitação de declarações pela internet, com conferência por QR Code e menos filas na secretaria.',
-  },
-  {
-    titulo: 'Seminário de Práticas Profissionais',
-    modalidade: 'SUBSEQUENTE',
-    cursos: 'Administração, Desenvolvimento de Sistemas e Enfermagem',
-    ano: '2026',
-    resumo:
-      'Evento aberto à comunidade em que os estudantes apresentam projetos e experiências das práticas profissionais dos cursos técnicos.',
-  },
-];
+import type { Projeto as ProjetoDoSite } from '../../../shared/site-content/site-projects';
+export { projetos } from '../../../shared/site-content/site-projects';
+export type Projeto = ProjetoDoSite;

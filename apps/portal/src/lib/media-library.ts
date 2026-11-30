@@ -140,6 +140,14 @@ export async function publicLibraryImageAvailable(tx: Tx, mediaId: string) {
   );
 }
 
+// EC-150: vídeo de projeto, com o mesmo critério das imagens.
+export async function publicLibraryVideoAvailable(tx: Tx, mediaId: string) {
+  const version = await currentVersion(tx, mediaId);
+  return Boolean(
+    version && version.kind === 'VIDEO' && version.public && !version.removed,
+  );
+}
+
 async function storeImage(tx: Tx, image: ImageFile) {
   const sha256 = createHash('sha256').update(image.bytes).digest('hex');
   await tx.$executeRaw`

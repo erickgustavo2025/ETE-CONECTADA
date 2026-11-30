@@ -200,6 +200,8 @@ export default function SiteEditor() {
         <p>
           <Link href="/secretaria/site/cursos">Cursos do site</Link>
           {' · '}
+          <Link href="/secretaria/site/projetos">Projetos do site</Link>
+          {' · '}
           <Link href="/secretaria/site/midia">Imagens e vídeos do site</Link>
         </p>
       </header>

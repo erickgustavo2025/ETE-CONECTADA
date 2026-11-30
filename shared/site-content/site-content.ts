@@ -1,5 +1,6 @@
 import { estrutura, spaceLimits, type SiteSpaces } from './site-spaces';
 import { courseLimits, cursos, type SiteCourses } from './site-courses';
+import { projectLimits, type ProjectEdit } from './site-projects';
 import {
   siteContactFields,
   type ContactField,
@@ -50,6 +51,8 @@ export type SiteContent = {
   spaces?: SiteSpaces;
   // EC-148: só os cursos editados, por slug. Ausente: o site usa os próprios.
   cursos?: SiteCourses;
+  // EC-150: a lista inteira de projetos. Ausente: o site usa a própria.
+  projetos?: ProjectEdit[];
 };
 
 export const siteContentLimits = {
@@ -73,6 +76,7 @@ export class SiteContentError extends Error {
       | 'hero'
       | 'spaces'
       | 'cursos'
+      | 'projetos'
       | 'content',
   ) {
     super(message);
@@ -105,6 +109,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'hero',
           'spaces',
           'cursos',
+          'projetos',
         ].includes(k),
     ) ||
     input.schemaVersion !== 1
@@ -184,6 +189,8 @@ export function parseSiteContent(value: unknown): SiteContent {
   }
   if (input.spaces !== undefined) result.spaces = parseSpaces(input.spaces);
   if (input.cursos !== undefined) result.cursos = parseCourses(input.cursos);
+  if (input.projetos !== undefined)
+    result.projetos = parseProjects(input.projetos);
   return result;
 }
 
@@ -324,6 +331,89 @@ function httpsUrl(value: string) {
   }
 }
 
+function photoIds(value: unknown, max: number) {
+  if (
+    !Array.isArray(value) ||
+    value.length > max ||
+    value.some((id) => typeof id !== 'string' || !mediaId.test(id)) ||
+    new Set(value.map((id: string) => id.toLowerCase())).size !== value.length
+  )
+    return null;
+  return (value as string[]).map((id) => id.toLowerCase());
+}
+
+// EC-150: até 30 projetos, cada um com id próprio, modalidade, ano de quatro
+// dígitos, descrição e link https opcionais, destaque, até seis fotos e um
+// vídeo da biblioteca e visibilidade.
+function parseProjects(value: unknown): ProjectEdit[] {
+  const fail = (message: string) => new SiteContentError(message, 'projetos');
+  if (!Array.isArray(value) || value.length > projectLimits.projetos)
+    throw fail(`Cadastre até ${projectLimits.projetos} projetos.`);
+  const seen = new Set<string>();
+  return value.map((entry, index) => {
+    if (typeof entry !== 'object' || entry === null || Array.isArray(entry))
+      throw fail('Confira os projetos enviados.');
+    const { id, modalidade, fotos, visivel, destaque, video, ...fields } =
+      entry as Record<string, unknown>;
+    const label = `o projeto ${index + 1}`;
+    if (
+      typeof id !== 'string' ||
+      !mediaId.test(id) ||
+      seen.has(id.toLowerCase()) ||
+      (modalidade !== 'INTEGRADO' && modalidade !== 'SUBSEQUENTE') ||
+      typeof visivel !== 'boolean' ||
+      typeof destaque !== 'boolean' ||
+      (video !== '' && (typeof video !== 'string' || !mediaId.test(video)))
+    )
+      throw fail(`Confira ${label}.`);
+    seen.add(id.toLowerCase());
+    const {
+      titulo,
+      cursos: courses,
+      ano,
+      resumo,
+      descricao,
+      link,
+    } = section(
+      fields,
+      {
+        titulo: projectLimits.titulo,
+        cursos: projectLimits.cursos,
+        ano: projectLimits.ano,
+        resumo: projectLimits.resumo,
+        descricao: projectLimits.descricao,
+        link: projectLimits.link,
+      },
+      'projetos',
+      label,
+      ['link', 'descricao'],
+    );
+    if (!/^(19|20)\d{2}$/.test(ano))
+      throw fail(`Informe o ano de ${titulo} com quatro dígitos.`);
+    if (!httpsUrl(link))
+      throw fail(`O link de ${titulo} precisa começar com https://.`);
+    const photos = photoIds(fotos, projectLimits.fotos);
+    if (!photos)
+      throw fail(
+        `Escolha até ${projectLimits.fotos} fotos diferentes para ${titulo}.`,
+      );
+    return {
+      id: id.toLowerCase(),
+      titulo,
+      modalidade,
+      cursos: courses,
+      ano,
+      resumo,
+      descricao,
+      destaque,
+      link,
+      fotos: photos,
+      video: (video as string).toLowerCase(),
+      visivel,
+    };
+  });
+}
+
 function parseContact(value: unknown): SiteContact {
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw new SiteContentError(
@@ -386,7 +476,7 @@ function parseContact(value: unknown): SiteContact {
 function section<K extends string>(
   value: unknown,
   limits: Record<K, number>,
-  field: 'patron' | 'timeline' | 'hero' | 'spaces' | 'cursos',
+  field: 'patron' | 'timeline' | 'hero' | 'spaces' | 'cursos' | 'projetos',
   label: string,
   optional: NoInfer<K>[] = [],
 ): Record<K, string> {

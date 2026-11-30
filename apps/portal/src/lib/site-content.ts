@@ -6,7 +6,10 @@ import {
   type SiteContent,
 } from '../../../../shared/site-content/site-content';
 import { getDb } from './db';
-import { publicLibraryImageAvailable } from './media-library';
+import {
+  publicLibraryImageAvailable,
+  publicLibraryVideoAvailable,
+} from './media-library';
 import { RequestError } from './request-error';
 
 type Tx = Prisma.TransactionClient;
@@ -242,15 +245,31 @@ export async function siteContentOperation(
 
 // EC-148: as fotos dos cursos precisam estar liberadas na biblioteca (EC-142)
 // no momento da publicação. Depois, se uma sair, o site simplesmente a omite.
+// EC-148 e EC-150: fotos de cursos e projetos precisam estar liberadas na
+// biblioteca na hora de publicar. Mesmo critério do retrato.
 async function checkCoursePhotos(tx: Tx, content: SiteContent) {
-  // Mesmo critério do retrato: imagem da biblioteca, liberada e não removida.
-  for (const course of Object.values(content.cursos ?? {}))
-    for (const id of course.fotos)
+  const owners = [
+    ...Object.values(content.cursos ?? {}).map(
+      (c) => [c.nome, c.fotos] as const,
+    ),
+    ...(content.projetos ?? []).map((p) => [p.titulo, p.fotos] as const),
+  ];
+  for (const [name, photos] of owners)
+    for (const id of photos)
       if (!(await publicLibraryImageAvailable(tx, id)))
         throw new RequestError(
-          `Uma foto de ${course.nome} não está liberada para o site na biblioteca. Libere a foto ou tire-a do curso antes de publicar.`,
+          `Uma foto de ${name} não está liberada para o site na biblioteca. Libere a foto ou tire-a antes de publicar.`,
           422,
         );
+  for (const project of content.projetos ?? [])
+    if (
+      project.video &&
+      !(await publicLibraryVideoAvailable(tx, project.video))
+    )
+      throw new RequestError(
+        `O vídeo de ${project.titulo} não está liberado para o site na biblioteca. Libere o vídeo ou tire-o antes de publicar.`,
+        422,
+      );
 }
 
 function parseEditorContent(value: unknown) {

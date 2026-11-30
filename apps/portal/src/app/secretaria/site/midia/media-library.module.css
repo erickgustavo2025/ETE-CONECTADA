@@ -36,6 +36,7 @@
 }
 
 .library input:not([type='checkbox']),
+.library select,
 .library textarea,
 .dialog input:not([type='checkbox']),
 .dialog textarea {
