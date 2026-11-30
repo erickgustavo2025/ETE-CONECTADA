@@ -7,6 +7,12 @@ import {
   type SiteContact,
 } from './site-contact';
 
+import {
+  identityMediaFields,
+  type IdentityMediaField,
+  type SiteIdentityMedia,
+} from './site-identity';
+
 // Contrato do conteúdo editável do site (EC-139). O portal guarda e publica;
 // o site só lê a versão publicada. Começa pelo nome e pela história.
 export type PatronContent = { biography: string; alt: string; caption: string };
@@ -48,6 +54,7 @@ export type SiteContent = {
   timeline?: TimelineEntry[];
   contact?: SiteContact;
   hero?: HeroContent;
+  identityMedia?: SiteIdentityMedia;
   spaces?: SiteSpaces;
   // EC-148: só os cursos editados, por slug. Ausente: o site usa os próprios.
   cursos?: SiteCourses;
@@ -74,6 +81,7 @@ export class SiteContentError extends Error {
       | 'timeline'
       | 'contact'
       | 'hero'
+      | 'identityMedia'
       | 'spaces'
       | 'cursos'
       | 'projetos'
@@ -107,6 +115,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'timeline',
           'contact',
           'hero',
+          'identityMedia',
           'spaces',
           'cursos',
           'projetos',
@@ -187,10 +196,33 @@ export function parseSiteContent(value: unknown): SiteContent {
     ) as Record<HeroField, number>;
     result.hero = section(input.hero, limits, 'hero', 'os textos da abertura');
   }
+  if (input.identityMedia !== undefined)
+    result.identityMedia = parseIdentityMedia(input.identityMedia);
   if (input.spaces !== undefined) result.spaces = parseSpaces(input.spaces);
   if (input.cursos !== undefined) result.cursos = parseCourses(input.cursos);
   if (input.projetos !== undefined)
     result.projetos = parseProjects(input.projetos);
+  return result;
+}
+
+function parseIdentityMedia(value: unknown): SiteIdentityMedia {
+  const error = new SiteContentError(
+    'Escolha as mídias da identidade na biblioteca.',
+    'identityMedia',
+  );
+  if (!value || typeof value !== 'object' || Array.isArray(value)) throw error;
+  const result: SiteIdentityMedia = {};
+  for (const [field, id] of Object.entries(value)) {
+    if (
+      !Object.hasOwn(identityMediaFields, field) ||
+      typeof id !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        id,
+      )
+    )
+      throw error;
+    result[field as IdentityMediaField] = id.toLowerCase();
+  }
   return result;
 }
 

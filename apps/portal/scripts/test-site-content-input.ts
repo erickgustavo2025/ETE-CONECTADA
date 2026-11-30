@@ -344,3 +344,24 @@ for (const input of [
 console.log(
   'OK: projetos com id, modalidade, ano, descrição, link https, destaque, fotos, vídeo e visibilidade.',
 );
+
+const logoId = '550e8400-e29b-41d4-a716-446655440000';
+assert.deepEqual(
+  parseSiteContent({
+    ...valid,
+    identityMedia: { siteLogo: logoId.toUpperCase() },
+  }).identityMedia,
+  { siteLogo: logoId },
+);
+for (const identityMedia of [
+  { siteLogo: 'fora-da-biblioteca' },
+  { desconhecido: logoId },
+  [],
+]) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, identityMedia }),
+    (error) =>
+      error instanceof SiteContentError && error.field === 'identityMedia',
+  );
+}
+console.log('OK: referências opcionais e tipos de campos da identidade.');

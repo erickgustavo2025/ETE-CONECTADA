@@ -135,6 +135,21 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
         thumbnail.evaluate((img: HTMLImageElement) => img.naturalWidth),
       )
       .toBe(24);
+    await page.getByText('Mídias e marcas do site', { exact: true }).click();
+    await page
+      .getByRole('button', { name: 'Atualizar mídias da identidade' })
+      .click();
+    const logo = page.getByLabel('Logotipo do site', { exact: true });
+    await expect(logo).toBeEnabled();
+    await expect(
+      logo.getByRole('option', { name: 'Imagem reservada' }),
+    ).toHaveCount(0);
+    await logo.selectOption(firstPortrait.id);
+    await expect(
+      page
+        .getByLabel('Vídeo de fundo da abertura')
+        .getByRole('option', { name: 'Foto fictícia um' }),
+    ).toHaveCount(0);
     await expect(publish).toBeDisabled();
     await name.fill('Escola fictícia versão um');
     const opening = page.getByRole('group', { name: 'Abertura do site' });
@@ -210,6 +225,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
 
     await name.fill('Escola fictícia versão dois');
     await portraits.selectOption(secondPortrait.id);
+    await logo.selectOption(secondPortrait.id);
     await spaces.getByLabel('Mostrar o espaço no site').uncheck();
     await expect(spacePreview.getByText('Oculto no site')).toBeVisible();
     await opening.getByLabel('Primeira linha do título').fill('Outra abertura');
@@ -238,6 +254,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       content: {
         schoolName: 'Escola fictícia versão um',
         portraitMediaId: firstPortrait.id,
+        identityMedia: { siteLogo: firstPortrait.id },
         spaces: {
           'espaco-cria': {
             nome: 'Laboratório fictício',
@@ -288,6 +305,18 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       },
     });
     expect(invalidPortrait.status()).toBe(422);
+    const wrongMediaType = await page.request.post(api, {
+      headers: { Origin: base },
+      data: {
+        operation: 'save',
+        revision: draft.revision,
+        content: {
+          ...draft.content,
+          identityMedia: { video: firstPortrait.id },
+        },
+      },
+    });
+    expect(wrongMediaType.status()).toBe(422);
     const savedByAnotherTab = await page.request.post(api, {
       headers: { Origin: base },
       data: {
