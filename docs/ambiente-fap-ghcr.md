@@ -1,10 +1,10 @@
 # ETE Conectada no Docker — Turma DevOps
 
-O laboratório usa as imagens publicadas do site e do portal, com um PostgreSQL novo e dez alunos fictícios. O Docker prepara o banco e entrega os e-mails de cadastro, senha e convite em uma caixa local. Você usa o Docker Compose, Bash e OpenSSL. No Windows, execute pelo WSL com a integração do Docker habilitada e mantenha a pasta do projeto dentro do WSL.
+O laboratório usa as imagens publicadas do site e do portal, com um PostgreSQL novo e dez alunos fictícios. O Docker prepara o banco e entrega os e-mails de cadastro, senha e convite em uma caixa local. Você usa o Docker Compose, Git, Bash e OpenSSL. No Windows, execute pelo WSL com a integração do Docker habilitada e mantenha a pasta do projeto dentro do WSL.
 
 ## Rodar na sua máquina
 
-1. Clone o repositório ou baixe e extraia o ZIP da versão que contém este guia.
+1. Clone o repositório com o histórico Git. A preparação precisa do commit que originou as imagens.
 2. Abra o Docker. No terminal, entre na pasta do projeto e execute:
 
    ```bash
@@ -38,4 +38,4 @@ Use apenas dados fictícios neste ambiente. Os endereços ficam na máquina que 
 
 Execute `bash scripts/fap-local.sh parar` para parar os contêineres e preservar as contas e os alunos. Use `subir` para retomar na mesma pasta. Guarde `tasks/fap-ghcr` enquanto usar o volume: a pasta contém as credenciais geradas para esse banco e o certificado local.
 
-O Compose baixa **site** e **portal** pelo GHCR, ambos da versão `sha-3d35fcab26f6` para Linux AMD64. As referências completas estão no [arquivo Compose](../compose.fap.yaml). A preparação usa o código desta pasta para migrar e alimentar o banco dentro de um contêiner auxiliar. O comando de subida faz os downloads automaticamente.
+O Compose baixa **site** e **portal** pelo GHCR, ambos da versão `sha-3d35fcab26f6` para Linux AMD64. As referências completas estão no [arquivo Compose](../compose.fap.yaml). A preparação extrai do histórico Git a mesma revisão identificada nas duas imagens e usa esse código para migrar e alimentar o banco dentro de um contêiner auxiliar. Se um volume já tiver migrações mais recentes, atualize as imagens antes de reutilizá-lo. O comando de subida faz os downloads automaticamente.
