@@ -189,6 +189,13 @@ main {
   min-height: 640px;
   padding-block: 65px 82px;
 }
+.school-label,
+.hero h1,
+.hero-description,
+.hero-actions,
+.stage-school p {
+  overflow-wrap: anywhere;
+}
 .school-label {
   display: flex;
   align-items: center;

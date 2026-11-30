@@ -13,6 +13,29 @@ export type TimelineEntry = {
   description: string;
 };
 
+export const heroFields = {
+  headline: { label: 'Primeira linha do título', max: 36 },
+  headlineSecond: { label: 'Segunda linha do título', max: 36 },
+  highlight: { label: 'Destaque do título', max: 36 },
+  description: { label: 'Apresentação da escola', max: 300 },
+  coursesLabel: { label: 'Botão de cursos', max: 40 },
+  portalLabel: { label: 'Link do portal na abertura', max: 40 },
+  caption: { label: 'Texto abaixo do logo da escola', max: 100 },
+} as const;
+export type HeroField = keyof typeof heroFields;
+export type HeroContent = Record<HeroField, string>;
+
+export const initialHero: HeroContent = {
+  headline: 'Nossa escola.',
+  headlineSecond: 'Sua história.',
+  highlight: 'Mais conectadas.',
+  description:
+    'Ensino Médio Integrado e cursos técnicos gratuitos em Administração, Desenvolvimento de Sistemas e Enfermagem, no Jardim Jordão.',
+  coursesLabel: 'Conhecer os cursos',
+  portalLabel: 'Acessar meu portal',
+  caption: 'Da nossa ETE. Para a nossa comunidade.',
+};
+
 export type SiteContent = {
   schemaVersion: 1;
   schoolName: string;
@@ -20,6 +43,7 @@ export type SiteContent = {
   patron?: PatronContent;
   timeline?: TimelineEntry[];
   contact?: SiteContact;
+  hero?: HeroContent;
 };
 
 export const siteContentLimits = {
@@ -35,7 +59,13 @@ export class SiteContentError extends Error {
   constructor(
     message: string,
     readonly field:
-      'schoolName' | 'history' | 'patron' | 'timeline' | 'contact' | 'content',
+      | 'schoolName'
+      | 'history'
+      | 'patron'
+      | 'timeline'
+      | 'contact'
+      | 'hero'
+      | 'content',
   ) {
     super(message);
   }
@@ -63,6 +93,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'patron',
           'timeline',
           'contact',
+          'hero',
         ].includes(k),
     ) ||
     input.schemaVersion !== 1
@@ -102,6 +133,8 @@ export function parseSiteContent(value: unknown): SiteContent {
       input.patron,
       siteContentLimits.patron,
       'patron',
+      'os dados do patrono',
+      ['caption'],
     );
     result.patron = { biography, alt, caption };
   }
@@ -116,12 +149,18 @@ export function parseSiteContent(value: unknown): SiteContent {
         entry,
         siteContentLimits.timeline,
         'timeline',
-        index,
+        `o marco ${index + 1}`,
       );
       return { date, title, description };
     });
   }
   if (input.contact !== undefined) result.contact = parseContact(input.contact);
+  if (input.hero !== undefined) {
+    const limits = Object.fromEntries(
+      Object.entries(heroFields).map(([key, { max }]) => [key, max]),
+    ) as Record<HeroField, number>;
+    result.hero = section(input.hero, limits, 'hero', 'os textos da abertura');
+  }
   return result;
 }
 
@@ -198,11 +237,10 @@ function parseContact(value: unknown): SiteContact {
 function section<K extends string>(
   value: unknown,
   limits: Record<K, number>,
-  field: 'patron' | 'timeline',
-  index?: number,
+  field: 'patron' | 'timeline' | 'hero',
+  label: string,
+  optional: NoInfer<K>[] = [],
 ): Record<K, string> {
-  const label =
-    index === undefined ? 'os dados do patrono' : `o marco ${index + 1}`;
   const error = new SiteContentError(`Confira ${label}.`, field);
   if (typeof value !== 'object' || value === null || Array.isArray(value))
     throw error;
@@ -214,7 +252,7 @@ function section<K extends string>(
     const item = text(input[key]);
     if (
       item === null ||
-      (!item && key !== 'caption') ||
+      (!item && !optional.includes(key)) ||
       item.length > limits[key]
     )
       throw error;

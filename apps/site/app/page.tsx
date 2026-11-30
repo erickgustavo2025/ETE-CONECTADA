@@ -4,6 +4,7 @@ import {
   initialSiteContact,
 } from '../../../shared/site-content/site-contact';
 import {
+  initialHero,
   initialPatron,
   initialTimeline,
 } from '../../../shared/site-content/site-content';
@@ -118,6 +119,7 @@ export default async function Home() {
     showLiveNumbers ? schoolNumbers(portal?.href) : null,
     publishedContent(portal?.href),
   ]);
+  const hero = content?.hero ?? initialHero;
   const history = content?.history ?? historia;
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
@@ -137,23 +139,21 @@ export default async function Home() {
           <section className="hero container" aria-labelledby="intro-title">
             <div className="hero-copy">
               <p className="school-label">
-                ETE ADVOGADO JOSÉ DAVID GIL RODRIGUES
+                {(content?.schoolName ?? escola.nome).toLocaleUpperCase(
+                  'pt-BR',
+                )}
               </p>
               <h1 id="intro-title">
-                Nossa escola.
+                {hero.headline}
                 <br />
-                Sua história.
+                {hero.headlineSecond}
                 <br />
-                <em>Mais conectadas.</em>
+                <em>{hero.highlight}</em>
               </h1>
-              <p className="hero-description">
-                Ensino Médio Integrado e cursos técnicos gratuitos em
-                Administração, Desenvolvimento de Sistemas e Enfermagem, no
-                Jardim Jordão.
-              </p>
+              <p className="hero-description">{hero.description}</p>
               <div className="hero-actions">
                 <a className="primary-button ete-button" href="#cursos">
-                  Conhecer os cursos <span aria-hidden="true">→</span>
+                  {hero.coursesLabel} <span aria-hidden="true">→</span>
                 </a>
                 {portal && (
                   <CrossAppLink
@@ -161,7 +161,7 @@ export default async function Home() {
                     href={portal.href}
                     developmentPort={portal.developmentPort}
                   >
-                    Acessar meu portal <span aria-hidden="true">↗</span>
+                    {hero.portalLabel} <span aria-hidden="true">↗</span>
                   </CrossAppLink>
                 )}
               </div>
@@ -173,11 +173,7 @@ export default async function Home() {
                 width={657}
                 height={544}
               />
-              <p>
-                Da nossa ETE.
-                <br />
-                Para a nossa comunidade.
-              </p>
+              <p>{hero.caption}</p>
             </div>
           </section>
         </div>

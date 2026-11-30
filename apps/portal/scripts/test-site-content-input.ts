@@ -5,6 +5,7 @@ import {
 } from '../../../shared/site-content/site-contact';
 import assert from 'node:assert/strict';
 import {
+  initialHero,
   initialSiteContent,
   parseSiteContent,
   siteContentLimits,
@@ -136,3 +137,17 @@ for (const fields of [
   );
 }
 console.log('OK: endereço, coordenadas, contato e links do site.');
+
+assert.deepEqual(
+  parseSiteContent({ ...valid, hero: initialHero }).hero,
+  initialHero,
+);
+for (const headline of [' ', 'x'.repeat(37), 'linha\nquebrada']) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, hero: { ...initialHero, headline } }),
+    (error) => error instanceof SiteContentError && error.field === 'hero',
+  );
+}
+console.log(
+  'OK: textos da abertura são validados e versões antigas continuam legíveis.',
+);
