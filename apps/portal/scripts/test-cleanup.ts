@@ -39,6 +39,10 @@ async function main() {
         (SELECT count(*) FROM site_content_drafts) +
         (SELECT count(*) FROM class_image_versions) +
         (SELECT count(*) FROM class_nickname_versions) +
+        (SELECT count(*) FROM media_files) +
+        (SELECT count(*) FROM media_video_files) +
+        (SELECT count(*) FROM media_items) +
+        (SELECT count(*) FROM media_versions) +
         (SELECT count(*) FROM staff_access_events) +
         (SELECT count(*) FROM account_email_changes) +
         (SELECT count(*) FROM enrollments) +

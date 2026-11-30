@@ -52,4 +52,8 @@ COPY --from=portal-build /app/apps/portal/.next/static ./.next/static
 COPY --from=source /app/node_modules/ws /app/node_modules/ws
 COPY --from=source /app/scripts/site-numbers-live.mjs /app/scripts/site-numbers-live.mjs
 COPY --from=source /app/shared/enrollment-totals.mjs /app/shared/enrollment-totals.mjs
+# Vídeos da biblioteca (EC-142). Um volume novo montado aqui herda o dono node.
+USER root
+RUN mkdir -p /data/midia && chown node:node /data/midia && chmod 750 /data/midia
+USER node
 CMD ["node", "/app/start-standalone.mjs"]

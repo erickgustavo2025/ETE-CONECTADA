@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
   initialPatron,
@@ -157,6 +158,9 @@ export default function SiteEditor() {
       <header>
         <h1 id="site-editor-title">Personalização do site</h1>
         <p>Edite o conteúdo do site e confira a prévia antes de publicar.</p>
+        <p>
+          <Link href="/secretaria/site/midia">Imagens e vídeos do site</Link>
+        </p>
       </header>
       {error && (
         <p className={styles.error} role="alert">

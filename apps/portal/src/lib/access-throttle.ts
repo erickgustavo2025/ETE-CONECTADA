@@ -5,6 +5,8 @@ export const accessPolicies = {
   'account-change': { limit: 7, windowMs: 10 * 60_000 },
   'student-admin-search': { limit: 60, windowMs: 5 * 60_000 },
   'student-admin-change': { limit: 20, windowMs: 5 * 60_000 },
+  // Biblioteca de imagens e vídeos: a secretaria costuma enviar várias fotos seguidas.
+  'media-change': { limit: 60, windowMs: 5 * 60_000 },
   login: { limit: 10, windowMs: 5 * 60_000 },
   registration: { limit: 20, windowMs: 15 * 60_000 },
   'email-verification': { limit: 10, windowMs: 5 * 60_000 },
