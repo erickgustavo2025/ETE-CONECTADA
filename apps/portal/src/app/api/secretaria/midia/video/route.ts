@@ -1,5 +1,5 @@
 import { withApiCanonicalPath } from '@/lib/api-route';
-import { registerVideoFile } from '@/lib/media-library';
+import { authorizeMediaActor, registerVideoFile } from '@/lib/media-library';
 import { MEDIA_VIDEO_MAX_BYTES } from '@/lib/media-input';
 import { mediaFailure, mediaSecretary } from '@/lib/media-route';
 import { storeVideo } from '@/lib/media-storage';
@@ -23,6 +23,8 @@ async function handlePOST(request: Request) {
         { error: 'Escolha um vídeo MP4 ou WebM de até 200 MB.' },
         { status: 413, headers: privateHeaders },
       );
+    // Conta revalidada no banco antes de ocupar o disco.
+    await authorizeMediaActor(guard.accountId);
     const file = await storeVideo(request.body, length);
     return Response.json(await registerVideoFile(guard.accountId, file), {
       headers: privateHeaders,
