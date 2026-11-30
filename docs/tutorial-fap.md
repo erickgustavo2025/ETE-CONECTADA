@@ -95,32 +95,34 @@ O portal tem dois perfis: **aluno** e **secretaria**. Os "professores" são cont
 - **Cadastro de aluno novo (Primeiro acesso):** em `https://portal.ete.localhost:3444/cadastro`, use uma matrícula, data de nascimento e filiação da Turma DevOps. Os dados estão em `docs/turma-devops.md` do projeto. O e-mail de confirmação chega na caixa de testes (http://127.0.0.1:8025).
 - **Manutenção:** na Personalização do site, ligue a manutenção do portal e veja o aluno receber o aviso enquanto a secretaria continua entrando.
 
+## Entenda o que cada coisa cria
+
+| Ação | O que acontece |
+| --- | --- |
+| `docker pull ...` (baixar as imagens) | Só baixa as imagens do site e do portal para o Docker da máquina. **Não cria pasta nem container.** |
+| `git clone` (o comando único já faz) | Cria a pasta **`ETE-CONECTADA`**, dentro da pasta onde você rodou o comando. |
+| `bash scripts/fap-local.sh subir` (o comando único já faz) | Cria e inicia os **containers**: `site`, `portal`, `db` (PostgreSQL), `mail` (caixa de e-mails) e `proxy` (HTTPS). Cria também o volume do banco. |
+
+Ou seja: os dois apps (site e portal) viram dois containers quando o `subir` roda. As imagens baixadas pelo `docker pull` são usadas por ele, e o `subir` baixa as imagens sozinho se elas ainda não estiverem na máquina. **Você não precisa rodar o `docker pull` se usar o comando único.**
+
 ## Comandos do dia a dia
 
-Entre na pasta do projeto primeiro: `cd ETE-CONECTADA`.
+Os comandos `bash scripts/fap-local.sh ...` **só funcionam dentro da pasta `ETE-CONECTADA`**, porque o script mora nela. Entre antes:
+
+```bash
+cd ETE-CONECTADA
+```
+
+Se você rodou o comando único na sua pasta pessoal, a pasta `ETE-CONECTADA` fica ali. Se não lembra onde, procure: `find ~ -maxdepth 3 -name fap-local.sh`.
 
 ```bash
 bash scripts/fap-local.sh parar     # para tudo e guarda contas e dados
 bash scripts/fap-local.sh subir     # sobe de novo, do ponto em que parou
 bash scripts/fap-local.sh banco     # abre o banco (psql). \dt lista as tabelas, \q sai
-docker compose -p ete-fap ps        # situação dos containers (nome do projeto pode variar)
+docker ps --filter name=ete-fap     # lista os containers do laboratório em execução
 ```
 
-Para atualizar para uma versão nova: `git pull` e `bash scripts/fap-local.sh subir` na mesma pasta. As contas e senhas são mantidas.
-
-## Só baixar as imagens
-
-```bash
-docker pull ghcr.io/erickgustavo2025/ete-conectada-site:sha-9226d601289b
-docker pull ghcr.io/erickgustavo2025/ete-conectada-portal:sha-9226d601289b
-```
-
-Versão: `sha-9226d601289b` (30/11/2026, Linux AMD64). As imagens são públicas, sem login.
-
-Os digests fixados:
-
-- site: `sha256:e39cbd28f25aa9267a8995988e8bde1327314ca2fce2945cf393dcd9f8b49380`
-- portal: `sha256:b0a260b3ccac9a3885c7e266cc3b1ef48bc8c10a81b74dc4df44b82567bb3a1d`
+Para atualizar para uma versão nova: `cd ETE-CONECTADA`, `git pull` e `bash scripts/fap-local.sh subir`. As contas e senhas são mantidas.
 
 ## Problemas comuns
 
