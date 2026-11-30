@@ -547,6 +547,10 @@ async function main() {
         "INSERT INTO password_reset_tokens(token_hash,account_id,credential_hash,expires_at) VALUES($1,$2,$3,now() + interval '1 day')",
         [digest(randomUUID()), account, digest('credencial-ficticia')],
       );
+      await source.query(
+        "INSERT INTO site_maintenance_events(revision,enabled,message,created_by_id) VALUES(1,true,$1,$2),(2,false,'',$2)",
+        ['Aviso fictício restaurado no ensaio.', account],
+      );
       await source.query('COMMIT');
     } catch (error) {
       await source.query('ROLLBACK');
