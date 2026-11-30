@@ -1,22 +1,25 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { MediaItemState } from '@/lib/media-library';
 import styles from './site-editor.module.css';
 
-export default function PortraitPicker({
+export default function LibraryImagePicker({
   selected,
   onSelect,
   disabled,
   alt,
   caption,
+  locationPhoto = false,
 }: {
   selected?: string;
   onSelect: (id?: string) => void;
   disabled: boolean;
-  alt: string;
-  caption: string;
+  alt?: string;
+  caption?: string;
+  locationPhoto?: boolean;
 }) {
+  const inputId = useId();
   const [images, setImages] = useState<MediaItemState[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -53,21 +56,31 @@ export default function PortraitPicker({
         if (event.currentTarget.open && !images && !busy && !error) void load();
       }}
     >
-      <summary>Retrato do patrono</summary>
+      <summary>
+        {locationPhoto ? 'Foto da localização' : 'Retrato do patrono'}
+      </summary>
       <p>A lista mostra as imagens autorizadas para o site.</p>
       {error && <p role="alert">{error}</p>}
       {busy && <p role="status">Consultando biblioteca…</p>}
-      <label htmlFor="portrait-library">Foto da biblioteca</label>
+      <label htmlFor={inputId}>
+        {locationPhoto
+          ? 'Foto da localização na biblioteca'
+          : 'Foto da biblioteca'}
+      </label>
       <select
-        id="portrait-library"
+        id={inputId}
         value={selected ?? ''}
         disabled={disabled || busy || !images}
         onChange={(event) => onSelect(event.target.value || undefined)}
       >
-        <option value="">Retrato original do site</option>
+        <option value="">
+          {locationPhoto
+            ? 'Sem foto na localização'
+            : 'Retrato original do site'}
+        </option>
         {selected && !image && (
           <option value={selected} disabled>
-            Retrato selecionado indisponível
+            Imagem selecionada indisponível
           </option>
         )}
         {images?.map((item) => (
@@ -92,7 +105,9 @@ export default function PortraitPicker({
             width={160}
             height={160}
           />
-          {caption && <figcaption>{caption}</figcaption>}
+          {(caption || (locationPhoto && image.caption)) && (
+            <figcaption>{caption || image.caption}</figcaption>
+          )}
         </figure>
       )}
     </details>

@@ -21,7 +21,9 @@ export const siteContactFields = {
 } as const;
 
 export type ContactField = keyof typeof siteContactFields;
-export type SiteContact = Record<ContactField, string>;
+export type SiteContact = Record<ContactField, string> & {
+  photoMediaId?: string;
+};
 
 export const initialSiteContact: SiteContact = {
   address: 'Rodovia BR-101 Sul, km 78, s/n',
