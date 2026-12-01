@@ -2,6 +2,7 @@
 // Na fase 2 este arquivo passa a ser o valor inicial do painel da secretaria.
 
 import type { Modalidade } from '../../../shared/site-content/site-courses';
+import { patronName } from '../../../shared/site-content/site-content';
 export type { Modalidade };
 
 // Matrículas distintas com situação Matriculado nas listas da secretaria de outubro de 2026.
@@ -29,7 +30,7 @@ export const historia = [
 ];
 
 export const patrono = {
-  nome: 'Advogado José David Gil Rodrigues',
+  nome: patronName,
   // Retrato da árvore do FamilySearch (ver docs/site/fontes.md). Trocar por foto cedida pela escola ou família.
   foto: '/images/patrono.jpg' as string | undefined,
 };

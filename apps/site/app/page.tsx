@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { resolveIdentityMedia } from '../../../shared/site-content/site-identity';
+import { SchoolAbout } from '../../../shared/site-content/school-about';
 import { SchoolTimeline } from '../../../shared/site-content/school-timeline';
 import { mediaPoster, mediaSource } from '../../../shared/media/public-media';
 import { publishedMedia } from '../lib/media';
@@ -403,44 +404,30 @@ export default async function Home() {
 
         <section id="sobre" className="about container">
           <div className="about-intro">
-            <span className="small-label">NOSSA HISTÓRIA</span>
-            <h2>Uma escola técnica feita para a comunidade.</h2>
-            {history.map((paragraph, index) => (
-              <p key={index} className="about-lead">
-                {paragraph}
-              </p>
-            ))}
-            <aside className="patron">
-              {portrait ? (
-                <img
-                  className="patron-photo"
-                  src={mediaSource(portrait)}
-                  alt={portraitText.alt}
-                  width={200}
-                  height={200}
-                />
-              ) : patrono.foto ? (
-                <Image
-                  className="patron-photo"
-                  src={patrono.foto}
-                  alt={portraitText.alt}
-                  width={200}
-                  height={200}
-                />
-              ) : (
-                <span className="patron-mark" aria-hidden="true">
-                  JD
-                </span>
-              )}
-              <div>
-                <span className="patron-label">QUEM DÁ NOME À ESCOLA</span>
-                <h3>{patrono.nome}</h3>
-                <p>{patron.biography}</p>
-                {portraitText.caption && (portrait || patrono.foto) && (
-                  <p>{portraitText.caption}</p>
-                )}
-              </div>
-            </aside>
+            <SchoolAbout
+              history={history}
+              patronName={patrono.nome}
+              biography={patron.biography}
+              caption={portraitText.caption}
+              mark="JD"
+              photo={
+                portrait ? (
+                  <img
+                    src={mediaSource(portrait)}
+                    alt={portraitText.alt}
+                    width={200}
+                    height={200}
+                  />
+                ) : patrono.foto ? (
+                  <Image
+                    src={patrono.foto}
+                    alt={portraitText.alt}
+                    width={200}
+                    height={200}
+                  />
+                ) : null
+              }
+            />
           </div>
           <SchoolTimeline entries={timeline} />
         </section>

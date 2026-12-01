@@ -1,0 +1,104 @@
+/* História e patrono: usados pelo site e pela prévia da Personalização.
+   O layout segue a largura do próprio bloco (container), então a prévia
+   estreita do editor mostra a mesma composição do site no celular. */
+.about {
+  container-type: inline-size;
+}
+
+.label {
+  display: inline-block;
+  color: var(--blue);
+  font: 700 11px/1.6 var(--font-display);
+  letter-spacing: 0.12em;
+}
+
+.about h2 {
+  font-size: clamp(28px, 3vw, 40px);
+  margin: 14px 0 12px;
+}
+
+.lead {
+  margin: 0 0 16px;
+  font-size: 18px;
+  line-height: 1.8;
+  color: var(--muted);
+}
+
+.lead:last-of-type {
+  margin-bottom: 32px;
+}
+
+.patron {
+  display: flex;
+  gap: 20px;
+  align-items: flex-start;
+  padding: 28px;
+  border-radius: 24px;
+  background: var(--navy);
+  color: var(--white);
+  box-shadow: var(--shadow-panel);
+}
+
+.mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  border: 2px solid var(--yellow);
+  color: var(--yellow);
+  font: 800 20px var(--font-display);
+  letter-spacing: 0.02em;
+}
+
+.photo {
+  flex: none;
+  display: block;
+  width: 96px;
+  height: 96px;
+}
+
+.photo img {
+  display: block;
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  border: 3px solid var(--yellow);
+  object-fit: cover;
+  object-position: center 40%;
+}
+
+.patronLabel {
+  color: #99bfff;
+  font: 700 11px/1.6 var(--font-display);
+  letter-spacing: 0.12em;
+}
+
+.patron h3 {
+  margin: 6px 0 10px;
+  font-size: 21px;
+  color: var(--white);
+}
+
+.patron p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+  color: #c2d2e9;
+}
+
+.patron p + p {
+  margin-top: 10px;
+}
+
+@container (max-width: 520px) {
+  .lead {
+    font-size: 17px;
+  }
+
+  .patron {
+    flex-direction: column;
+    padding: 24px;
+  }
+}

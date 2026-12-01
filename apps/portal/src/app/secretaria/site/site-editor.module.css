@@ -134,7 +134,8 @@
   font-weight: 700;
 }
 
-.timelinePreview {
+.timelinePreview,
+.sitePreview {
   padding: clamp(0.75rem, 3vw, 1.25rem);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);

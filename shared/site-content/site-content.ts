@@ -702,6 +702,9 @@ export const initialTimeline: TimelineEntry[] = [
   },
 ];
 
+// Nome de quem dá nome à escola: usado pelo site e pela prévia da Personalização.
+export const patronName = 'Advogado José David Gil Rodrigues';
+
 export const initialPatron: PatronContent = {
   biography:
     'A escola leva o nome do advogado pernambucano José David Gil Rodrigues, nascido em 14 de fevereiro de 1928. Em 1959, fundou no Recife o escritório de advocacia que leva seu nome e segue em atividade até hoje. Faleceu em 1997, em Fernando de Noronha.',

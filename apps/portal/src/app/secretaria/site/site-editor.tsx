@@ -9,10 +9,13 @@ import {
 } from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
+import { SchoolAbout } from '../../../../../../shared/site-content/school-about';
 import { SchoolTimeline } from '../../../../../../shared/site-content/school-timeline';
+import type { MediaItemState } from '@/lib/media-library';
 import {
   heroFields,
   initialNumbers,
+  patronName,
   initialHero,
   initialPatron,
   initialTimeline,
@@ -90,6 +93,40 @@ export default function SiteEditor() {
   const [conflict, setConflict] = useState(false);
   const [spaceIndex, setSpaceIndex] = useState(0);
   const timelineFocus = useRef<string | null>(null);
+  // Versão atual de cada imagem da biblioteca, para a prévia mostrar a mesma foto do site.
+  const [libraryImages, setLibraryImages] = useState<Record<string, string>>(
+    {},
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/secretaria/midia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation: 'list' }),
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : { items: [] }))
+      .then(({ items }: { items?: MediaItemState[] }) => {
+        if (controller.signal.aborted || !Array.isArray(items)) return;
+        setLibraryImages(
+          Object.fromEntries(
+            items
+              .filter(
+                (item) => item.kind === 'IMAGE' && item.public && !item.removed,
+              )
+              .map((item) => [
+                item.id,
+                `/api/secretaria/midia/${item.versionId}`,
+              ]),
+          ),
+        );
+      })
+      .catch(() => {
+        // Sem a lista, a prévia mostra a marca no lugar da foto.
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -850,14 +887,29 @@ export default function SiteEditor() {
                 </p>
                 <p>{hero.caption}</p>
               </section>
-              {content.history
-                .filter((paragraph) => paragraph.trim())
-                .map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
-              <h3>Patrono</h3>
-              <p>{patron.biography}</p>
-              {patron.caption && <p>{patron.caption}</p>}
+              <section
+                aria-label="Prévia da história e do patrono"
+                className={styles.sitePreview}
+              >
+                <SchoolAbout
+                  history={content.history}
+                  patronName={patronName}
+                  biography={patron.biography}
+                  caption={patron.caption}
+                  mark="JD"
+                  photo={
+                    content.portraitMediaId &&
+                    libraryImages[content.portraitMediaId] ? (
+                      <img
+                        src={libraryImages[content.portraitMediaId]}
+                        alt={patron.alt}
+                        width={200}
+                        height={200}
+                      />
+                    ) : null
+                  }
+                />
+              </section>
               <section aria-label="Prévia de localização e contatos">
                 <h3>Localização e contatos</h3>
                 <p>

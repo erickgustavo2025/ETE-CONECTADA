@@ -445,61 +445,6 @@ main {
   position: sticky;
   top: 32px;
 }
-.about-lead {
-  margin: 0 0 16px;
-  font-size: 18px;
-  line-height: 1.8;
-  color: var(--muted);
-}
-.about-lead:last-of-type {
-  margin-bottom: 32px;
-}
-.patron {
-  display: flex;
-  gap: 20px;
-  align-items: flex-start;
-  padding: 28px;
-  border-radius: 24px;
-  background: var(--navy);
-  color: var(--white);
-  box-shadow: var(--shadow-panel);
-}
-.patron-mark {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 64px;
-  height: 64px;
-  border-radius: 50%;
-  border: 2px solid var(--yellow);
-  color: var(--yellow);
-  font: 800 20px var(--font-display);
-  letter-spacing: 0.02em;
-}
-.patron-photo {
-  flex: none;
-  width: 96px;
-  height: 96px;
-  border-radius: 50%;
-  border: 3px solid var(--yellow);
-  object-fit: cover;
-  object-position: center 40%;
-}
-.patron-label {
-  color: #99bfff;
-  font: 700 11px/1.6 var(--font-display);
-  letter-spacing: 0.12em;
-}
-.patron h3 {
-  margin: 6px 0 10px;
-  font-size: 21px;
-}
-.patron p {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.7;
-  color: #c2d2e9;
-}
 /* Abas */
 .tab-list {
   display: inline-flex;
@@ -1161,7 +1106,6 @@ figure.space-gallery {
   .location {
     padding-block: 56px;
   }
-  .about-lead,
   .location-copy p {
     font-size: 17px;
   }
@@ -1180,10 +1124,6 @@ figure.space-gallery {
   }
   .course-head h3 {
     font-size: 21px;
-  }
-  .patron {
-    flex-direction: column;
-    padding: 24px;
   }
   .course-card,
   .project-card {
