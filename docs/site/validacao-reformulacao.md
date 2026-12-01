@@ -21,7 +21,7 @@ Conferência de ponta a ponta das EC-158 a EC-161: prévias fiéis ao site, alte
 - `verificar.sh --docker`: formatação, lint, tipos, unitários, imagem do site e páginas no contêiner, tudo certo.
 - Integração: `test:site-content`, `test:media-library` e `test:portal-maintenance` passaram.
 - Navegador: os 36 testes passaram (em duas execuções, porque o limite local da suíte é de 6 minutos; o CI divide em três partes).
-- Fora daqui: `test-site-mobile.mjs` (WebKit) roda só no CI, porque o WebKit não está instalado na máquina local.
+- WebKit: `test-site-mobile.mjs` passou no build de produção (iPhone SE e iPhone 13: abas, página do espaço e largura da tela), e `site-integrado.spec.ts` passou com a parte de manutenção também no WebKit.
 
 ## Desempenho do site
 
