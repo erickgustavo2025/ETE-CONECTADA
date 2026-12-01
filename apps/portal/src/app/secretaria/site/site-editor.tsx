@@ -168,14 +168,57 @@ export default function SiteEditor() {
     content &&
     state &&
     JSON.stringify(content) !== JSON.stringify(state.draft.content);
+  // Saída já confirmada por um link: o aviso do navegador não repete a pergunta.
+  const leaveConfirmed = useRef(false);
   useEffect(() => {
     if (!dirty) return;
     function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      if (leaveConfirmed.current) return;
       event.preventDefault();
       event.returnValue = '';
     }
     window.addEventListener('beforeunload', warnBeforeLeaving);
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [dirty]);
+
+  // Qualquer link que saia do editor (menu da secretaria, "Página inicial",
+  // atalhos do topo) pede confirmação enquanto houver alterações por salvar.
+  // O beforeunload só cobre recarregar ou fechar a aba; a navegação interna
+  // do Next.js não passa por ele.
+  useEffect(() => {
+    if (!dirty) return;
+    function confirmLeaving(event: globalThis.MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link = (event.target as Element | null)?.closest?.('a[href]');
+      if (!(link instanceof HTMLAnchorElement)) return;
+      if (link.target && link.target !== '_self') return;
+      if (link.hasAttribute('download')) return;
+      const destination = new URL(link.href, location.href);
+      if (
+        destination.origin === location.origin &&
+        destination.pathname === location.pathname &&
+        destination.search === location.search
+      )
+        return;
+      if (
+        window.confirm('Sair do editor e descartar as alterações por salvar?')
+      ) {
+        leaveConfirmed.current = true;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    window.addEventListener('click', confirmLeaving, true);
+    return () => window.removeEventListener('click', confirmLeaving, true);
   }, [dirty]);
 
   const hero = content?.hero ?? initialHero;
@@ -362,19 +405,7 @@ export default function SiteEditor() {
           ['/secretaria/site/projetos', 'Projetos do site'],
           ['/secretaria/site/midia', 'Imagens e vídeos do site'],
         ].map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            onNavigate={(event) => {
-              if (
-                dirty &&
-                !window.confirm(
-                  'Sair do editor e descartar as alterações por salvar?',
-                )
-              )
-                event.preventDefault();
-            }}
-          >
+          <Link key={href} href={href}>
             {label}
           </Link>
         ))}

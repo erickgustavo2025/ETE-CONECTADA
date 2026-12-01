@@ -247,6 +247,16 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     ]);
     await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
     await expect(page.getByText('Alterações por salvar')).toBeVisible();
+    // O link do cabeçalho recarrega a página inteira; também pergunta antes.
+    const cancelHome = page
+      .waitForEvent('dialog')
+      .then((dialog) => dialog.dismiss());
+    await Promise.all([
+      cancelHome,
+      page.getByRole('link', { name: 'Página inicial', exact: true }).click(),
+    ]);
+    await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
+    await expect(page.getByText('Alterações por salvar')).toBeVisible();
     await showPreview();
     await expect(preview.getByText('Escola fictícia versão um')).toBeVisible();
     await showEditor();
