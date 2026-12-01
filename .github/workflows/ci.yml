@@ -256,8 +256,23 @@ jobs:
           npm run db:migrate --workspace @ete-conectada/portal
           npm run db:generate --workspace @ete-conectada/portal
 
+      # Caches só são gravados em push na main (passos no fim do job); PRs só leem.
+      - name: Restaurar navegadores do Playwright
+        id: browsers
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
       - name: Instalar Chromium e WebKit para os testes de navegador
-        run: npm exec --workspace @ete-conectada/portal -- playwright install --with-deps chromium webkit
+        run: |
+          if [[ "$BROWSERS_CACHED" == true ]]; then
+            npm exec --workspace @ete-conectada/portal -- playwright install-deps chromium webkit
+          else
+            npm exec --workspace @ete-conectada/portal -- playwright install --with-deps chromium webkit
+          fi
+        env:
+          BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
 
       - name: Testar jornadas em navegador com dados sintéticos
         run: npm run test:browser --workspace @ete-conectada/portal -- --shard=${{ matrix.shard }}/3 --global-timeout=900000
@@ -267,6 +282,13 @@ jobs:
       - name: Conferir limpeza dos registros sintéticos
         if: always() && steps.database.outcome == 'success' && steps.generate.outcome == 'success'
         run: npm run test:cleanup
+
+      - name: Guardar navegadores do Playwright
+        if: github.event_name == 'push' && matrix.shard == 1 && steps.browsers.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
 
       - name: Remover somente o banco desta execução
         if: always()
