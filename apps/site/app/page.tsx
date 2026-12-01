@@ -9,6 +9,7 @@ import {
 } from '../../../shared/site-content/site-contact';
 import {
   initialHero,
+  initialNumbers,
   initialPatron,
   initialTimeline,
 } from '../../../shared/site-content/site-content';
@@ -273,6 +274,7 @@ export default async function Home() {
     publishedContent(portal?.href),
   ]);
   const hero = content?.hero ?? initialHero;
+  const numeros = content?.numeros ?? initialNumbers;
   const history = content?.history ?? historia;
   // Uma ida ao catálogo da biblioteca, só quando o conteúdo usa alguma imagem.
   const media =
@@ -387,12 +389,12 @@ export default async function Home() {
             <EnrollmentNumbers initial={liveNumbers} live={showLiveNumbers} />
             <li>
               <strong>
-                <CountUp value={escola.salas} />
+                <CountUp value={numeros.classrooms} />
               </strong>
               <span>salas de aula</span>
             </li>
             <li>
-              <strong>{escola.anoInauguracao}</strong>
+              <strong>{numeros.foundedYear}</strong>
               <span>ano de inauguração</span>
             </li>
           </ul>

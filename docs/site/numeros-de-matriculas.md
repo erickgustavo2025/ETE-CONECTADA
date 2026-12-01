@@ -4,6 +4,8 @@ A referência inicial do site são as cinco listas da Secretaria de outubro de 2
 
 O portal calcula três totais agregados. Entram vínculos ativos e vínculos em aberto importados pelo fluxo de planilhas escolares. O encerramento de um vínculo retira esse vínculo do contador. A contagem de cada modalidade e a contagem geral deduplicam alunos. Uma matrícula da lista pode aparecer no contador enquanto aguarda a conferência para emissão de declarações.
 
+Os outros números da faixa (salas de aula e ano de inauguração) não vêm do banco de matrículas. A secretaria edita esses dois em **Personalização do site → A escola em números**, com rascunho, prévia e publicação como o resto do conteúdo. Sem edição publicada, o site mostra 12 salas e 2016.
+
 ## Habilitar no Dokploy
 
 1. Conferir a base do Neon e o total publicado pelo portal. Usar o papel limitado de aplicação e separar a conexão de manutenção. Manter a configuração de produção do portal e seus testes de acesso.

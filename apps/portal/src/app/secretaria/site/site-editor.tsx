@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
   heroFields,
+  initialNumbers,
   initialHero,
   initialPatron,
   initialTimeline,
@@ -106,6 +107,7 @@ export default function SiteEditor() {
     state &&
     JSON.stringify(content) !== JSON.stringify(state.draft.content);
   const hero = content?.hero ?? initialHero;
+  const numeros = content?.numeros ?? initialNumbers;
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
   const contact = content?.contact ?? initialSiteContact;
@@ -286,6 +288,63 @@ export default function SiteEditor() {
                     </label>
                   );
                 })}
+              </fieldset>
+              <fieldset className={styles.paragraph}>
+                <legend>A escola em números</legend>
+                <p>
+                  Os totais de alunos vêm das matrículas. Aqui ficam os outros
+                  números da faixa da página inicial.
+                </p>
+                <label>
+                  Salas de aula
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={500}
+                    required
+                    disabled={editingDisabled}
+                    value={
+                      Number.isFinite(numeros.classrooms)
+                        ? numeros.classrooms
+                        : ''
+                    }
+                    onChange={(event) =>
+                      setContent({
+                        ...content,
+                        numeros: {
+                          ...numeros,
+                          classrooms: event.target.valueAsNumber,
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Ano de inauguração
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1900}
+                    max={new Date().getFullYear()}
+                    required
+                    disabled={editingDisabled}
+                    value={
+                      Number.isFinite(numeros.foundedYear)
+                        ? numeros.foundedYear
+                        : ''
+                    }
+                    onChange={(event) =>
+                      setContent({
+                        ...content,
+                        numeros: {
+                          ...numeros,
+                          foundedYear: event.target.valueAsNumber,
+                        },
+                      })
+                    }
+                  />
+                </label>
               </fieldset>
               <IdentityMediaFields
                 value={content.identityMedia ?? {}}
