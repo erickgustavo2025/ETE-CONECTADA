@@ -49,6 +49,30 @@ jobs:
           npm ci --ignore-scripts
           npm run format:check
 
+  # A branch demo-fap (aula do FAP) tem o arquivo .branch-demonstracao e não
+  # entra na main. O PR é conferido no merge de teste, então merge indireto por
+  # outra branch também reprova.
+  demonstration:
+    name: Barrar branch de demonstração
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - name: Obter só o marcador
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .branch-demonstracao
+          sparse-checkout-cone-mode: false
+      - name: Conferir ausência do marcador da demo-fap
+        run: |
+          if [[ -e .branch-demonstracao ]]; then
+            echo '::error file=.branch-demonstracao::Este PR traz a branch de demonstração (demo-fap). Ela não entra na main.'
+            exit 1
+          fi
+          echo 'OK: nenhum conteúdo da branch de demonstração.'
+
   workflows:
     name: Validar workflows
     runs-on: ubuntu-latest
