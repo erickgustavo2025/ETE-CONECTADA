@@ -27,6 +27,20 @@ Cada item tem:
 | Crédito   | Opcional, até 120 caracteres.                                                         |
 | No site   | A secretaria marca quando o uso está autorizado. Sem a marca, o item não vai ao site. |
 
+## Recortes no site (EC-160)
+
+Ao editar uma imagem, a biblioteca mostra como ela é recortada em cada lugar do site:
+
+| Lugar                                                  | Recorte                                 |
+| ------------------------------------------------------ | --------------------------------------- |
+| Cartões de cursos e projetos, capa da página do espaço | 4:3, preenchendo o quadro               |
+| Capa no carrossel de espaços                           | Faixa de 170 px de altura               |
+| Retrato do patrono                                     | Círculo, um pouco acima do centro       |
+| Fundo da abertura                                      | Tela inteira no computador e no celular |
+| Galeria do espaço e foto da localização                | Imagem inteira, sem recorte             |
+
+As proporções vêm dos componentes compartilhados do site (`shared/site-content/`). Se um recorte mudar lá, atualize `apps/portal/src/app/secretaria/site/midia/media-crops.tsx`.
+
 ## Histórico
 
 `media_items` guarda a identidade do item e `media_versions` guarda o estado a cada mudança: criar, editar, remover ou restaurar. O estado atual é a versão de maior número. Nenhuma das tabelas aceita alteração ou exclusão; o papel do portal só tem `SELECT` e `INSERT`.
