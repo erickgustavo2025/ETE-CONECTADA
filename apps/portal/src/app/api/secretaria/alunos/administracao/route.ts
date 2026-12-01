@@ -17,6 +17,15 @@ import {
 import { getDb } from '@/lib/db';
 import { withApiCanonicalPath } from '@/lib/api-route';
 export const runtime = 'nodejs';
+const manualOperations = [
+  'createClass',
+  'previewStudent',
+  'confirmStudent',
+  'previewStudents',
+  'confirmStudents',
+];
+// Lista colada de uma turma inteira cabe em 32 KB; o resto continua em 4 KB.
+const listOperations = ['previewStudents', 'confirmStudents'];
 async function handlePOST(request: Request) {
   if (!declarationPortalEnabled())
     return Response.json(
@@ -40,12 +49,20 @@ async function handlePOST(request: Request) {
         { error: 'Somente a secretaria pode administrar alunos.' },
         { status: 403, headers: privateHeaders },
       );
-    const input = await readPrivateBody(request, 4000);
+    const input = await readPrivateBody(request, 32000);
     if ('response' in input) return input.response;
+    if (
+      !listOperations.includes(String(input.body.operation)) &&
+      JSON.stringify(input.body).length > 4000
+    )
+      return Response.json(
+        { error: 'Dados enviados excedem o limite permitido.' },
+        { status: 413, headers: privateHeaders },
+      );
     const limit = accessLimitResponse(
       await consumeAccessAttempt(
         getDb(),
-        ['change', 'createClass', 'confirmStudent'].includes(
+        ['change', 'createClass', 'confirmStudent', 'confirmStudents'].includes(
           String(input.body.operation),
         )
           ? 'student-admin-change'
@@ -59,9 +76,7 @@ async function handlePOST(request: Request) {
       return limit;
     }
     return Response.json(
-      ['createClass', 'previewStudent', 'confirmStudent'].includes(
-        String(input.body.operation),
-      )
+      manualOperations.includes(String(input.body.operation))
         ? await manualSchoolOperation(session.accountId, input.body)
         : input.body.operation === 'classes'
           ? await listSchoolClasses(session.accountId, input.body)

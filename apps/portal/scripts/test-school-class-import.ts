@@ -504,6 +504,123 @@ async function main() {
     assert.equal(freshStudent.registrationAllowed, false);
     assert.equal(freshStudent.account, null);
 
+    // Lista colada: turma inteira de uma vez, tudo ou nada, com a linha nos erros.
+    const listTarget = {
+      mode: 'INTEGRADO',
+      courseLabel: 'DS',
+      stage: 2,
+      className: 'TDS2IN-Z',
+      periodLabel: '2026',
+    };
+    assert.equal(
+      (await admin({ ...listTarget, operation: 'createClass' })).status,
+      200,
+    );
+    const listed = [1, 2, 3].map((n) => ({
+      registration: `0030010${n}`,
+      fullName: `Pessoa Fictícia Lista ${n}`,
+      birthDate: `2009-03-0${n}`,
+      parentOne: `Filiação Fictícia Lista ${n}`,
+    }));
+    const listPreview = (students: unknown) =>
+      admin({ ...listTarget, operation: 'previewStudents', students });
+    const badDate = await listPreview([
+      listed[0],
+      { ...listed[1], birthDate: '2009-02-30' },
+    ]);
+    assert.equal(badDate.status, 422);
+    assert.match((await badDate.json()).error, /^Linha 2: /);
+    const repeated = await listPreview([listed[0], listed[0]]);
+    assert.equal(repeated.status, 422);
+    assert.match((await repeated.json()).error, /^Linha 2: .*mais de uma vez/);
+    assert.equal(
+      (
+        await listPreview(
+          Array.from({ length: 81 }, (_, i) => ({
+            ...listed[0],
+            registration: String(400000 + i),
+          })),
+        )
+      ).status,
+      422,
+    );
+    const enrolledElsewhere = await listPreview([
+      {
+        registration: pupil.schoolRegistration,
+        fullName: pupil.fullName,
+        birthDate: '2008-02-29',
+      },
+      listed[0],
+    ]);
+    assert.equal(enrolledElsewhere.status, 409);
+    assert.match(
+      (await enrolledElsewhere.json()).error,
+      new RegExp('^Linha 1 \\(' + pupil.schoolRegistration + '\\): '),
+    );
+    const listCheck = await listPreview(listed);
+    assert.equal(listCheck.status, 200, 'prévia da lista colada');
+    const listResult = await listCheck.json();
+    assert.equal(typeof listResult.token, 'string');
+    assert.deepEqual(
+      listResult.rows.map((row: { action: string }) => row.action),
+      ['create', 'create', 'create'],
+    );
+    assert.equal(
+      await db.enrollment.count({ where: { className: listTarget.className } }),
+      0,
+      'Prévia da lista não grava.',
+    );
+    const recordsBefore = await db.manualSchoolRecord.count({
+      where: { enrollmentId: { not: null } },
+    });
+    const listConfirm = {
+      ...listTarget,
+      operation: 'confirmStudents',
+      students: listed,
+      token: listResult.token,
+    };
+    const listApplied = await admin(listConfirm);
+    assert.equal(listApplied.status, 200, await listApplied.clone().text());
+    assert.deepEqual(await listApplied.json(), {
+      confirmed: true,
+      students: 3,
+    });
+    assert.equal((await admin(listConfirm)).status, 200, 'Repetição segura.');
+    assert.equal(
+      await db.enrollment.count({ where: { className: listTarget.className } }),
+      3,
+    );
+    assert.equal(
+      await db.manualSchoolRecord.count({
+        where: { enrollmentId: { not: null } },
+      }),
+      recordsBefore + 3,
+      'Um registro de cadastro manual por aluno da lista.',
+    );
+    const again = await (await listPreview(listed)).json();
+    assert.deepEqual(
+      again.rows.map((row: { action: string }) => row.action),
+      ['unchanged', 'unchanged', 'unchanged'],
+    );
+    assert.equal(
+      (
+        await admin({
+          ...listTarget,
+          operation: 'confirmStudents',
+          students: listed,
+          token: again.token,
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      await db.manualSchoolRecord.count({
+        where: { enrollmentId: { not: null } },
+      }),
+      recordsBefore + 3,
+      'Colar de novo quem já está na turma não cria registro.',
+    );
+
     await assert.rejects(db.manualSchoolRecord.deleteMany(), /histórico/);
     console.log(
       'OK: importação automática A/B/ENF4, prévia sem escrita, referências estimadas/corrigidas, rollback, replay, bloqueios, vínculo integrado e colocação preservados, fonte forjada e papel trocado recusados, cadastro avulso nos dois modos, auditoria e conciliação com XLS.',
