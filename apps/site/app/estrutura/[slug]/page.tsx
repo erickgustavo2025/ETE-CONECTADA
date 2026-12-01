@@ -10,7 +10,7 @@ import { publishedMedia } from '../../../lib/media';
 import { notFound } from 'next/navigation';
 import { StructureIcon } from '../../../../../shared/site-content/structure-icons';
 import { SiteFooter, SiteHeader } from '../../../components/site-shell';
-import SpaceGallery from '../../../components/space-gallery';
+import { SpaceDetail } from '../../../../../shared/site-content/space-detail';
 import { visibleSpaces } from '../../../../../shared/site-content/site-spaces';
 import { portalDestination, publishedContent } from '../../../lib/portal';
 
@@ -56,74 +56,45 @@ export default async function StructurePage({ params }: Props) {
     <div className="site-page">
       <SiteHeader portal={portal} identity={identity} />
       <main id="conteudo" tabIndex={-1}>
-        <div className="detail-hero">
-          <div className="container detail-hero-inner">
-            <div>
-              <Link className="back-link" href="/#estrutura">
-                <span aria-hidden="true">←</span> Toda a estrutura
-              </Link>
-              <span className="detail-tag">{item.categoria}</span>
-              <h1>{item.nome}</h1>
-              <p>{item.resumo}</p>
-            </div>
-            <div className="detail-visual">
-              {cover ? (
-                <img src={mediaSource(cover)} alt={cover.altText} />
-              ) : item.imagem ? (
-                <img src={item.imagem} alt={item.nome} />
-              ) : (
-                <StructureIcon name={item.icone} className="detail-icon" />
-              )}
-            </div>
-          </div>
-        </div>
-        <section className="container detail-body">
-          <div>
-            <h2>Sobre o espaço</h2>
-            <p>{item.descricao}</p>
-          </div>
-          {(item.capacidade || item.destaques.length > 0) && (
-            <div className="detail-highlights">
-              <h2>Destaques</h2>
-              {item.capacidade && (
-                <p>Capacidade para {item.capacidade} pessoas</p>
-              )}
-              {item.destaques.length > 0 && (
-                <ul>
-                  {item.destaques.map((destaque, position) => (
-                    <li key={position}>{destaque}</li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          )}
-        </section>
-        {(photos.length > 0 || video) && (
-          <section
-            className="container detail-media"
-            aria-labelledby="space-media-heading"
-          >
-            <h2 id="space-media-heading">Fotos e vídeo do espaço</h2>
-            {photos.length > 0 && <SpaceGallery photos={photos} />}
-            {video && (
-              <figure className="space-gallery">
-                <video
-                  controls
-                  playsInline
-                  preload="none"
-                  src={mediaSource(video)}
-                  poster={video.poster ? mediaPoster(video) : undefined}
-                  aria-label={video.altText}
-                />
-                {(video.caption || video.credit) && (
-                  <figcaption>
-                    {[video.caption, video.credit].filter(Boolean).join(' · ')}
-                  </figcaption>
-                )}
-              </figure>
-            )}
-          </section>
-        )}
+        <SpaceDetail
+          space={item}
+          capacity={item.capacidade}
+          containerClassName="container"
+          back={
+            <Link className="back-link" href="/#estrutura">
+              <span aria-hidden="true">←</span> Toda a estrutura
+            </Link>
+          }
+          visual={
+            cover ? (
+              <img src={mediaSource(cover)} alt={cover.altText} />
+            ) : item.imagem ? (
+              <img src={item.imagem} alt={item.nome} />
+            ) : (
+              <StructureIcon name={item.icone} />
+            )
+          }
+          photos={photos.map((photo) => ({
+            id: photo.id,
+            src: mediaSource(photo),
+            alt: photo.altText,
+            width: photo.width,
+            height: photo.height,
+            caption:
+              [photo.caption, photo.credit].filter(Boolean).join(' · ') ||
+              undefined,
+          }))}
+          video={
+            video && {
+              src: mediaSource(video),
+              poster: video.poster ? mediaPoster(video) : undefined,
+              alt: video.altText,
+              caption:
+                [video.caption, video.credit].filter(Boolean).join(' · ') ||
+                undefined,
+            }
+          }
+        />
         {structure.length > 1 && (
           <nav className="container detail-next" aria-label="Próximo espaço">
             <Link href={`/estrutura/${next.slug}`} className="detail-next-link">
