@@ -10,8 +10,12 @@ export default function PreviewBar({ expiresAt }: { expiresAt: string }) {
   return (
     <div className="preview-bar" role="region" aria-label="Prévia do site">
       <p>
-        <strong>Prévia do rascunho salvo.</strong> O site ainda não mostra estas
-        mudanças. Válida até {until}.
+        <strong>Prévia do rascunho salvo.</strong>
+        <span className="preview-bar-detail">
+          {' '}
+          O site ainda não mostra estas mudanças.
+        </span>{' '}
+        Válida até {until}.
       </p>
       <button
         type="button"

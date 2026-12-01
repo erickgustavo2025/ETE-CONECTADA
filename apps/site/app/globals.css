@@ -591,6 +591,24 @@ main {
 .preview-bar .ete-button {
   min-height: 44px;
 }
+@media (max-width: 650px) {
+  .preview-bar {
+    flex-wrap: nowrap;
+    padding-block: 0.5rem;
+  }
+  .preview-bar p {
+    font-size: 14px;
+    line-height: 1.35;
+  }
+  .preview-bar-detail {
+    display: none;
+  }
+  .preview-bar .ete-button {
+    flex: none;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+}
 .preview-notice {
   display: grid;
   justify-items: start;
