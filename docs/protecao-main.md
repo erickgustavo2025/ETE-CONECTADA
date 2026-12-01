@@ -27,13 +27,14 @@ No GitHub, abra Settings → Branches e configure uma regra para `main`, caso a 
 
 Checks do workflow CI, com origem GitHub Actions:
 
-| Check                                              | Cobertura                                                            |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                            |
-| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                  |
-| `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build         |
-| `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza  |
-| `Barrar branch de demonstração`                    | Reprova PR que traz a branch `demo-fap` (direto ou por outra branch) |
+| Check                                              | Cobertura                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                                      |
+| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                            |
+| `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build                   |
+| `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza            |
+| `Jornadas em navegador (1/3)`, `(2/3)` e `(3/3)`   | Specs de navegador divididos em 3 partes paralelas, cada uma com banco próprio |
+| `Barrar branch de demonstração`                    | Reprova PR que traz a branch `demo-fap` (direto ou por outra branch)           |
 
 Os nomes foram conferidos nos checks da `main`; se forem renomeados no workflow, atualize a regra. Não selecione os jobs genéricos do Dependabot como substitutos destes checks. A auditoria periódica mantém alertas Prisma conhecidos para triagem; não foi configurada como gate desta regra.
 
