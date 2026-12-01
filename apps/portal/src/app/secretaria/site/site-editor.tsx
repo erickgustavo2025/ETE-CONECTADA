@@ -6,7 +6,9 @@ import {
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
@@ -101,6 +103,13 @@ export default function SiteEditor() {
   const [conflict, setConflict] = useState(false);
   const [spaceIndex, setSpaceIndex] = useState(0);
   const timelineFocus = useRef<string | null>(null);
+  // No celular, formulário e prévia se alternam; em tela larga ficam lado a lado.
+  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const viewSwitchRef = useRef<HTMLDivElement>(null);
+  const scrollAfterSwitch = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const previewRef = useRef<HTMLElement>(null);
   // Versão atual de cada imagem da biblioteca, para a prévia mostrar a mesma foto do site.
   const [libraryImages, setLibraryImages] = useState<Record<string, string>>(
     {},
@@ -274,11 +283,44 @@ export default function SiteEditor() {
 
   const paragraphLimit = siteContentLimits.paragraphs;
 
+  function showMobileView(view: 'edit' | 'preview') {
+    scrollAfterSwitch.current = true;
+    setMobileView(view);
+  }
+
+  // Depois da troca, o painel começa logo abaixo da barra Editar / Prévia,
+  // e não no meio da página onde estava o outro painel.
+  useLayoutEffect(() => {
+    if (!scrollAfterSwitch.current) return;
+    scrollAfterSwitch.current = false;
+    const columns = columnsRef.current;
+    const bar = viewSwitchRef.current?.getBoundingClientRect().height ?? 0;
+    const top = columns?.getBoundingClientRect().top;
+    if (top !== undefined && top < bar)
+      window.scrollTo({ top: window.scrollY + top - bar - 8 });
+  }, [mobileView]);
+
+  // Um link para o painel escondido (atalhos do topo, "Ver prévia da linha do
+  // tempo", "Voltar à edição") troca o painel antes de o navegador rolar até ele.
+  function revealLinkTarget(event: MouseEvent<HTMLElement>) {
+    const link = (event.target as Element).closest('a[href^="#"]');
+    const id = link?.getAttribute('href')?.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    if (!target) return;
+    const view = previewRef.current?.contains(target)
+      ? 'preview'
+      : formRef.current?.contains(target)
+        ? 'edit'
+        : null;
+    if (view && view !== mobileView) flushSync(() => setMobileView(view));
+  }
+
   return (
     <section
       className={styles.editor}
       aria-labelledby="site-editor-title"
       aria-busy={busy}
+      onClickCapture={revealLinkTarget}
     >
       <header className={styles.dashboardHeader}>
         <div>
@@ -374,8 +416,33 @@ export default function SiteEditor() {
         !error && <p role="status">Carregando conteúdo…</p>
       ) : (
         <>
-          <div className={styles.columns}>
-            <form onSubmit={save} className={styles.form}>
+          <div
+            ref={viewSwitchRef}
+            className={styles.viewSwitch}
+            role="group"
+            aria-label="Mostrar no celular"
+          >
+            <button
+              type="button"
+              aria-pressed={mobileView === 'edit'}
+              onClick={() => showMobileView('edit')}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileView === 'preview'}
+              onClick={() => showMobileView('preview')}
+            >
+              Prévia
+            </button>
+          </div>
+          <div
+            ref={columnsRef}
+            className={styles.columns}
+            data-mobile-view={mobileView}
+          >
+            <form ref={formRef} onSubmit={save} className={styles.form}>
               <div className={styles.timelineHeader}>
                 <h2 id="editor-timeline" tabIndex={-1}>
                   Linha do tempo
@@ -865,6 +932,7 @@ export default function SiteEditor() {
               </div>
             </form>
             <section
+              ref={previewRef}
               className={styles.preview}
               aria-labelledby="editor-preview"
             >

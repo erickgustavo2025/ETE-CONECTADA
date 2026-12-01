@@ -241,7 +241,58 @@
   padding-block: 0.75rem;
 }
 
+/* Alternância Editar / Prévia: só aparece quando as colunas viram uma só. */
+.viewSwitch {
+  display: none;
+}
+
 @media (max-width: 760px) {
+  .viewSwitch {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #cbd8ec;
+    border-radius: 12px;
+    background: var(--white);
+    box-shadow: var(--shadow-control);
+  }
+
+  .viewSwitch button {
+    min-height: 44px;
+    justify-self: stretch;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+    font-weight: 700;
+  }
+
+  .viewSwitch button[aria-pressed='true'] {
+    background: var(--navy);
+    color: var(--white);
+  }
+
+  .viewSwitch button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Quando um painel some, o navegador não tenta manter a posição de um
+     elemento dele; quem decide onde a tela fica é a troca de painel. */
+  .columns {
+    overflow-anchor: none;
+  }
+
+  .columns[data-mobile-view='edit'] > .preview,
+  .columns[data-mobile-view='preview'] > .form {
+    display: none;
+  }
+
   .editor .dashboardHeader,
   .columns,
   .maintenance {
