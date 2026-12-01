@@ -56,6 +56,11 @@ export async function proxy(request: NextRequest) {
       : NextResponse.next({ request: { headers } }));
   for (const [name, value] of Object.entries(security))
     response.headers.set(name, value);
+  // EC-161: a prévia privada não entra em buscadores nem em cache.
+  if (path === '/previa' || path.startsWith('/previa/')) {
+    response.headers.set('X-Robots-Tag', 'noindex, nofollow, noarchive');
+    response.headers.set('Cache-Control', 'private, no-store');
+  }
   return response;
 }
 
