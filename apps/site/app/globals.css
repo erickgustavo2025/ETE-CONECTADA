@@ -500,62 +500,6 @@ main {
   line-height: 1.7;
   color: #c2d2e9;
 }
-.timeline {
-  position: relative;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.timeline::before {
-  content: '';
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 43px;
-  width: 2px;
-  background: linear-gradient(var(--blue), var(--yellow) 70%, var(--red));
-  border-radius: 2px;
-}
-.timeline li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 88px 1fr;
-  gap: 22px;
-  padding-bottom: 40px;
-}
-.timeline li:last-child {
-  padding-bottom: 0;
-}
-.timeline-mark {
-  position: relative;
-  z-index: 1;
-  justify-self: center;
-  align-self: start;
-  min-width: 88px;
-  padding: 8px 0;
-  border-radius: 999px;
-  background: var(--white);
-  border: 2px solid var(--border);
-  color: var(--navy);
-  font: 800 17px var(--font-display);
-  text-align: center;
-}
-.timeline li:last-child .timeline-mark {
-  background: var(--navy);
-  border-color: var(--navy);
-  color: var(--yellow);
-}
-.timeline h3 {
-  margin: 6px 0 8px;
-  font-size: 21px;
-}
-.timeline p {
-  margin: 0;
-  font-size: 17px;
-  line-height: 1.7;
-  color: var(--muted);
-}
-
 /* Abas */
 .tab-list {
   display: inline-flex;
@@ -1240,23 +1184,6 @@ figure.space-gallery {
   .patron {
     flex-direction: column;
     padding: 24px;
-  }
-  .timeline::before {
-    left: 31px;
-  }
-  .timeline li {
-    grid-template-columns: 64px 1fr;
-    gap: 16px;
-  }
-  .timeline-mark {
-    min-width: 64px;
-    font-size: 15px;
-  }
-  .timeline h3 {
-    font-size: 19px;
-  }
-  .timeline p {
-    font-size: 16px;
   }
   .course-card,
   .project-card {

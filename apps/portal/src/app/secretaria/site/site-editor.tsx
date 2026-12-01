@@ -1,8 +1,15 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
+import { SchoolTimeline } from '../../../../../../shared/site-content/school-timeline';
 import {
   heroFields,
   initialHero,
@@ -81,6 +88,7 @@ export default function SiteEditor() {
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [spaceIndex, setSpaceIndex] = useState(0);
+  const timelineFocus = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -105,6 +113,16 @@ export default function SiteEditor() {
     content &&
     state &&
     JSON.stringify(content) !== JSON.stringify(state.draft.content);
+  useEffect(() => {
+    if (!dirty) return;
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [dirty]);
+
   const hero = content?.hero ?? initialHero;
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
@@ -112,6 +130,13 @@ export default function SiteEditor() {
   const editingDisabled = busy || conflict;
   const space = estrutura[spaceIndex];
   const spaceEdit = content?.spaces?.[space.slug] ?? initialSpace(space);
+
+  useLayoutEffect(() => {
+    if (timelineFocus.current !== null) {
+      document.getElementById(timelineFocus.current)?.focus();
+      timelineFocus.current = null;
+    }
+  }, [timeline]);
 
   function updateSpace(fields: Partial<SpaceEdit>) {
     setContent(
@@ -131,6 +156,11 @@ export default function SiteEditor() {
     const entries = [...timeline];
     const target = index + offset;
     [entries[index], entries[target]] = [entries[target], entries[index]];
+    const canMoveAgain =
+      target + offset >= 0 && target + offset < entries.length;
+    timelineFocus.current = canMoveAgain
+      ? `editor-move-${target}-${offset}`
+      : `editor-entry-${target}`;
     setContent({ ...content, timeline: entries });
   }
 
@@ -196,19 +226,68 @@ export default function SiteEditor() {
       aria-labelledby="site-editor-title"
       aria-busy={busy}
     >
-      <header>
-        <h1 id="site-editor-title">Personalização do site</h1>
-        <p>Edite o conteúdo do site e confira a prévia antes de publicar.</p>
-        <p>
-          <Link href="/secretaria/site/cursos">Cursos do site</Link>
-          {' · '}
-          <Link href="/secretaria/site/projetos">Projetos do site</Link>
-          {' · '}
-          <Link href="/secretaria/site/midia">Imagens e vídeos do site</Link>
-        </p>
+      <header className={styles.dashboardHeader}>
+        <div>
+          <h1 id="site-editor-title">Personalização do site</h1>
+          <p>
+            Edite o conteúdo, confira a prévia e publique quando estiver pronto.
+          </p>
+        </div>
+        {state && (
+          <dl className={styles.publicationStatus}>
+            <div>
+              <dt>No site</dt>
+              <dd>
+                {state.published
+                  ? `Versão ${state.published.number}`
+                  : 'Conteúdo inicial'}
+              </dd>
+            </div>
+            <div>
+              <dt>Rascunho</dt>
+              <dd>
+                {dirty
+                  ? 'Alterações por salvar'
+                  : state.draft.revision === 0
+                    ? 'Nenhum rascunho salvo'
+                    : state.draft.unpublished
+                      ? 'Salvo para publicar'
+                      : 'Igual ao site'}
+              </dd>
+            </div>
+          </dl>
+        )}
       </header>
-      <SiteMaintenancePanel />
-      <SiteMaintenancePanel kind="portal" />
+      <nav className={styles.editorNavigation} aria-label="Editores do site">
+        <a href="#editor-content">Identidade e conteúdo</a>
+        <a href="#editor-timeline">Linha do tempo</a>
+        {[
+          ['/secretaria/site/cursos', 'Cursos do site'],
+          ['/secretaria/site/projetos', 'Projetos do site'],
+          ['/secretaria/site/midia', 'Imagens e vídeos do site'],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            onNavigate={(event) => {
+              if (
+                dirty &&
+                !window.confirm(
+                  'Sair do editor e descartar as alterações por salvar?',
+                )
+              )
+                event.preventDefault();
+            }}
+          >
+            {label}
+          </Link>
+        ))}
+        <a href="#editor-history">Histórico</a>
+      </nav>
+      <div className={styles.maintenance}>
+        <SiteMaintenancePanel />
+        <SiteMaintenancePanel kind="portal" />
+      </div>
       {error && (
         <p className={styles.error} role="alert">
           {error}
@@ -243,7 +322,127 @@ export default function SiteEditor() {
         <>
           <div className={styles.columns}>
             <form onSubmit={save} className={styles.form}>
-              <h2>Nome e história</h2>
+              <div className={styles.timelineHeader}>
+                <h2 id="editor-timeline" tabIndex={-1}>
+                  Linha do tempo
+                </h2>
+                <a href="#editor-timeline-preview">
+                  Ver prévia da linha do tempo
+                </a>
+              </div>
+              {timeline.map((entry, index) => (
+                <fieldset
+                  key={index}
+                  id={`editor-entry-${index}`}
+                  tabIndex={-1}
+                  className={`${styles.paragraph} ${styles.timelineEntry}`}
+                >
+                  <legend>Marco {index + 1}</legend>
+                  {(
+                    [
+                      ['date', 'Data ou período'],
+                      ['title', 'Título'],
+                      ['description', 'Texto'],
+                    ] satisfies [keyof TimelineEntry, string][]
+                  ).map(([field, label]) => {
+                    const props = {
+                      value: entry[field],
+                      required: true,
+                      maxLength: siteContentLimits.timeline[field],
+                      disabled: editingDisabled,
+                      onChange: (
+                        event: React.ChangeEvent<
+                          HTMLInputElement | HTMLTextAreaElement
+                        >,
+                      ) => {
+                        const value = event.target.value;
+                        setContent({
+                          ...content,
+                          timeline: timeline.map((item, position) =>
+                            position === index
+                              ? { ...item, [field]: value }
+                              : item,
+                          ),
+                        });
+                      },
+                    };
+                    return (
+                      <label key={field}>
+                        {label}
+                        {field === 'description' ? (
+                          <textarea {...props} rows={3} />
+                        ) : (
+                          <input {...props} />
+                        )}
+                      </label>
+                    );
+                  })}
+                  <div className={styles.actions}>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Subir marco ${index + 1}`}
+                      id={`editor-move-${index}--1`}
+                      disabled={editingDisabled || index === 0}
+                      onClick={() => moveEntry(index, -1)}
+                    >
+                      Subir
+                    </button>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Descer marco ${index + 1}`}
+                      id={`editor-move-${index}-1`}
+                      disabled={
+                        editingDisabled || index === timeline.length - 1
+                      }
+                      onClick={() => moveEntry(index, 1)}
+                    >
+                      Descer
+                    </button>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      aria-label={`Remover marco ${index + 1}`}
+                      disabled={editingDisabled}
+                      onClick={() =>
+                        setContent({
+                          ...content,
+                          timeline: timeline.filter(
+                            (_, position) => position !== index,
+                          ),
+                        })
+                      }
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </fieldset>
+              ))}
+              <div className={styles.actions}>
+                <button
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  disabled={
+                    editingDisabled ||
+                    timeline.length >= siteContentLimits.timelineEntries
+                  }
+                  onClick={() =>
+                    setContent({
+                      ...content,
+                      timeline: [
+                        ...timeline,
+                        { date: '', title: '', description: '' },
+                      ],
+                    })
+                  }
+                >
+                  Adicionar marco
+                </button>
+              </div>
+              <h2 id="editor-content" tabIndex={-1}>
+                Nome e história
+              </h2>
               <label htmlFor="school-name">Nome da escola</label>
               <input
                 id="school-name"
@@ -401,110 +600,6 @@ export default function SiteEditor() {
                 alt={patron.alt}
                 caption={patron.caption}
               />
-              <h2>Linha do tempo</h2>
-              {timeline.map((entry, index) => (
-                <fieldset key={index} className={styles.paragraph}>
-                  <legend>Marco {index + 1}</legend>
-                  {(
-                    [
-                      ['date', 'Data ou período'],
-                      ['title', 'Título'],
-                      ['description', 'Texto'],
-                    ] satisfies [keyof TimelineEntry, string][]
-                  ).map(([field, label]) => {
-                    const props = {
-                      value: entry[field],
-                      required: true,
-                      maxLength: siteContentLimits.timeline[field],
-                      disabled: editingDisabled,
-                      onChange: (
-                        event: React.ChangeEvent<
-                          HTMLInputElement | HTMLTextAreaElement
-                        >,
-                      ) => {
-                        const value = event.target.value;
-                        setContent({
-                          ...content,
-                          timeline: timeline.map((item, position) =>
-                            position === index
-                              ? { ...item, [field]: value }
-                              : item,
-                          ),
-                        });
-                      },
-                    };
-                    return (
-                      <label key={field}>
-                        {label}
-                        {field === 'description' ? (
-                          <textarea {...props} rows={3} />
-                        ) : (
-                          <input {...props} />
-                        )}
-                      </label>
-                    );
-                  })}
-                  <div className={styles.actions}>
-                    <button
-                      type="button"
-                      className="ete-button ete-button--secondary"
-                      aria-label={`Subir marco ${index + 1}`}
-                      disabled={editingDisabled || index === 0}
-                      onClick={() => moveEntry(index, -1)}
-                    >
-                      Subir
-                    </button>
-                    <button
-                      type="button"
-                      className="ete-button ete-button--secondary"
-                      aria-label={`Descer marco ${index + 1}`}
-                      disabled={
-                        editingDisabled || index === timeline.length - 1
-                      }
-                      onClick={() => moveEntry(index, 1)}
-                    >
-                      Descer
-                    </button>
-                    <button
-                      type="button"
-                      className="ete-button ete-button--secondary"
-                      aria-label={`Remover marco ${index + 1}`}
-                      disabled={editingDisabled}
-                      onClick={() =>
-                        setContent({
-                          ...content,
-                          timeline: timeline.filter(
-                            (_, position) => position !== index,
-                          ),
-                        })
-                      }
-                    >
-                      Remover
-                    </button>
-                  </div>
-                </fieldset>
-              ))}
-              <div className={styles.actions}>
-                <button
-                  type="button"
-                  className="ete-button ete-button--secondary"
-                  disabled={
-                    editingDisabled ||
-                    timeline.length >= siteContentLimits.timelineEntries
-                  }
-                  onClick={() =>
-                    setContent({
-                      ...content,
-                      timeline: [
-                        ...timeline,
-                        { date: '', title: '', description: '' },
-                      ],
-                    })
-                  }
-                >
-                  Adicionar marco
-                </button>
-              </div>
               <fieldset className={styles.paragraph}>
                 <legend>Localização, contatos e rodapé</legend>
                 <p>
@@ -663,6 +758,22 @@ export default function SiteEditor() {
               aria-labelledby="editor-preview"
             >
               <h2 id="editor-preview">Prévia</h2>
+              <section
+                aria-labelledby="editor-timeline-preview"
+                className={styles.timelinePreview}
+              >
+                <h3 id="editor-timeline-preview" tabIndex={-1}>
+                  Linha do tempo no site
+                </h3>
+                <a href="#editor-timeline">Voltar à edição da linha do tempo</a>
+                {timeline.length > 0 ? (
+                  <SchoolTimeline entries={timeline} />
+                ) : (
+                  <p>
+                    A linha do tempo fica oculta enquanto não houver marcos.
+                  </p>
+                )}
+              </section>
               <p className={styles.previewName}>
                 {content.schoolName || 'Nome da escola'}
               </p>
@@ -688,21 +799,6 @@ export default function SiteEditor() {
               <h3>Patrono</h3>
               <p>{patron.biography}</p>
               {patron.caption && <p>{patron.caption}</p>}
-              {timeline.length > 0 && (
-                <>
-                  <h3>Linha do tempo</h3>
-                  <ol>
-                    {timeline.map((entry, index) => (
-                      <li key={index}>
-                        <strong>
-                          {entry.date} · {entry.title}
-                        </strong>
-                        <p>{entry.description}</p>
-                      </li>
-                    ))}
-                  </ol>
-                </>
-              )}
               <section aria-label="Prévia de localização e contatos">
                 <h3>Localização e contatos</h3>
                 <p>
@@ -770,7 +866,9 @@ export default function SiteEditor() {
             </section>
           </div>
           <section aria-labelledby="editor-history">
-            <h2 id="editor-history">Histórico de publicações</h2>
+            <h2 id="editor-history" tabIndex={-1}>
+              Histórico de publicações
+            </h2>
             {state.versions.length === 0 ? (
               <p>Ainda não há versões publicadas neste painel.</p>
             ) : (
