@@ -1,6 +1,9 @@
-import type { IconeEstrutura } from '../content/escola';
+import type { ReactNode } from 'react';
+import type { IconeEstrutura } from './site-spaces';
 
-const paths: Record<IconeEstrutura, React.ReactNode> = {
+// Ícones dos espaços: usados pelo site e pela prévia da Personalização.
+
+const paths: Record<IconeEstrutura, ReactNode> = {
   sala: (
     <>
       <rect x="6" y="8" width="36" height="22" rx="3" />

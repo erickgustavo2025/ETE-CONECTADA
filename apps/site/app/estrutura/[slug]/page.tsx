@@ -8,7 +8,7 @@ import {
 } from '../../../../../shared/media/public-media';
 import { publishedMedia } from '../../../lib/media';
 import { notFound } from 'next/navigation';
-import { StructureIcon } from '../../../components/icons';
+import { StructureIcon } from '../../../../../shared/site-content/structure-icons';
 import { SiteFooter, SiteHeader } from '../../../components/site-shell';
 import SpaceGallery from '../../../components/space-gallery';
 import { visibleSpaces } from '../../../../../shared/site-content/site-spaces';

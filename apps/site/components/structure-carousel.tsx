@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Estrutura } from '../content/escola';
-import { StructureIcon } from './icons';
+import { StructureIcon } from '../../../shared/site-content/structure-icons';
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
   return (
