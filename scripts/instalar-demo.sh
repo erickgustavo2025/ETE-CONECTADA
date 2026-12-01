@@ -40,17 +40,29 @@ SQL
 
 cat <<'FIM'
 
-Pronto. Abra (importe antes tasks/fap-ghcr/ca.pem no navegador):
-  Site:   https://site.ete.localhost:3443
-  Portal: https://portal.ete.localhost:3444/login
+Pronto. Abra no Chrome, Edge ou Firefox (sem certificado, endereços com http://):
+  Site:   http://site.ete.localhost:3443
+  Portal: http://portal.ete.localhost:3444/login
   E-mails do laboratório: http://127.0.0.1:8025
 
 Logins de demonstração (senha de TODOS: Demo@12345)
   Alunos com login pronto (5 de cada turma):
      Integrado:   aluno.9900301@ até aluno.9900305@eteconectada.invalid
      Subsequente: aluno.9900401@ até aluno.9900405@eteconectada.invalid
-  Os outros 5 de cada turma (9900306-310 e 9900406-410) NÃO têm conta: use o
-  Primeiro acesso, com os dados do tutorial (docs/tutorial-fap.md).
+  Os outros 5 de cada turma NÃO têm conta: use o Primeiro acesso
+  (http://portal.ete.localhost:3444/cadastro) com estes dados:
+     Matrícula  Nascimento  Pai ou mãe                CPF
+     9900306    06/06/2008  César Barros Mota         99999030610
+     9900307    24/07/2008  Beatriz Leal Torres       99999030700
+     9900308    13/08/2008  Daniel Vale Castro        99999030882
+     9900309    30/09/2008  Ana Duarte Lima           99999030963
+     9900310    11/10/2008  Bruno Rocha Melo          99999031005
+     9900406    06/02/2005  Responsável Fictício Fap  99999040683
+     9900407    07/02/2005  Responsável Fictício Fap  99999040764
+     9900408    08/02/2005  Responsável Fictício Fap  99999040845
+     9900409    09/02/2005  Responsável Fictício Fap  99999040926
+     9900410    10/02/2005  Responsável Fictício Fap  99999041060
+  O link de confirmação chega em http://127.0.0.1:8025.
   Secretaria:  secretaria.demo@eteconectada.invalid
   Professores (conta de equipe, acesso de secretaria):
      professor.demo@  professor2.demo@  professor3.demo@eteconectada.invalid

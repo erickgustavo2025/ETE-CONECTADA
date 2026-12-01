@@ -83,6 +83,18 @@ mail_auth="$(<"$ETE_FAP_STATE/mail-auth")"
 ETE_FAP_MAIL_PASSWORD="${BASH_REMATCH[1]}"
 export ETE_FAP_ID ETE_FAP_MAIL_PASSWORD
 compose=(docker compose -f compose.fap.yaml -p "ete-fap-${ETE_FAP_ID:0:8}")
+# demo-fap: modo aula (http://, sem certificado) por padrão. ETE_FAP_MODO=https na
+# primeira subida mantém o modo com certificado. A escolha fica guardada no estado.
+if [[ ! -f "$ETE_FAP_STATE/modo" ]]; then
+  printf '%s\n' "${ETE_FAP_MODO:-aula}" > "$ETE_FAP_STATE/modo"
+fi
+modo="$(<"$ETE_FAP_STATE/modo")"
+if [[ "$modo" == aula ]]; then
+  compose+=(-f compose.aula.yaml)
+  scheme=http
+else
+  scheme=https
+fi
 
 if [[ "$action" == parar ]]; then
   "${compose[@]}" stop
@@ -131,8 +143,10 @@ prepare_database
 "${compose[@]}" up -d --wait --wait-timeout 180 site portal proxy
 
 printf '%s\n' \
-  'Site: https://site.ete.localhost:3443' \
-  'Portal: https://portal.ete.localhost:3444' \
+  "Site: $scheme://site.ete.localhost:3443" \
+  "Portal: $scheme://portal.ete.localhost:3444/login" \
   'Caixa de e-mails: http://127.0.0.1:8025' \
-  'PostgreSQL: bash scripts/fap-local.sh banco' \
-  "Certificado local: $ETE_FAP_STATE/ca.pem"
+  'PostgreSQL: bash scripts/fap-local.sh banco'
+if [[ "$modo" != aula ]]; then
+  printf 'Certificado local: %s\n' "$ETE_FAP_STATE/ca.pem"
+fi

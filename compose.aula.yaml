@@ -1,0 +1,17 @@
+# Modo aula (só na branch demo-fap): tudo em http://, sem certificado para importar.
+# Usado por `bash scripts/fap-local.sh subir` quando tasks/fap-ghcr/modo diz "aula".
+services:
+  mail:
+    ports: !reset []
+  proxy:
+    depends_on:
+      mail:
+        condition: service_started
+    ports:
+      !override [
+        '127.0.0.1:3443:8443',
+        '127.0.0.1:3444:8444',
+        '127.0.0.1:8025:8025',
+      ]
+    volumes: !override
+      - ./infra/fap/nginx-aula.conf:/etc/nginx/conf.d/default.conf:ro
