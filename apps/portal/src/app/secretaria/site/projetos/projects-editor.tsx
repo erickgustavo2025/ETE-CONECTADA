@@ -8,9 +8,16 @@ import { parseSiteContent } from '../../../../../../../shared/site-content/site-
 import {
   initialProjects,
   projectLimits,
+  publishedProjects,
   type ProjectEdit,
 } from '../../../../../../../shared/site-content/site-projects';
+import {
+  CardGrid,
+  ProjectCard,
+} from '../../../../../../../shared/site-content/site-cards';
 import styles from '../midia/media-library.module.css';
+import preview from '../site-preview.module.css';
+import { libraryPhotos, libraryVideo } from '../library-preview';
 import { PhotoPicker } from '../photo-picker';
 
 // EC-150: a secretaria cuida da lista de projetos das duas modalidades.
@@ -234,6 +241,11 @@ export default function ProjectsEditor() {
                 videos={videos}
                 disabled={busy || stale}
                 onChange={(change) => update(project.id, change)}
+              />
+              <ProjectPreview
+                project={project}
+                photos={photos}
+                videos={videos}
               />
               <div className={styles.actions}>
                 <button
@@ -466,5 +478,41 @@ function ProjectFields({
         Mostrar no site (fotos e participantes autorizados)
       </label>
     </div>
+  );
+}
+
+// O projeto como o site vai mostrar, com o mesmo cartão: fotos na ordem e no
+// recorte do site, vídeo com pôster, destaque e "Saiba mais".
+function ProjectPreview({
+  project,
+  photos,
+  videos,
+}: {
+  project: ProjectEdit;
+  photos: MediaItemState[];
+  videos: MediaItemState[];
+}) {
+  const [published] = publishedProjects([{ ...project, visivel: true }]);
+  const title = project.titulo || 'Projeto sem título';
+  return (
+    <section
+      className={preview.frame}
+      aria-label={`Prévia de ${title} no site`}
+    >
+      <h3>Como fica no site</h3>
+      {!project.visivel && (
+        <p>Este projeto está fora do site; a prévia mostra como ele ficaria.</p>
+      )}
+      <CardGrid>
+        <ProjectCard
+          project={published}
+          photos={libraryPhotos(project.fotos, photos)}
+          video={libraryVideo(project.video, videos)}
+        />
+      </CardGrid>
+      <p>
+        Fotos e vídeos privados ou removidos da biblioteca não aparecem no site.
+      </p>
+    </section>
   );
 }
