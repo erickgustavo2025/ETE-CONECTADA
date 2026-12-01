@@ -2,7 +2,7 @@
 
 Para preparar acessos, recuperação e manutenção do servidor autorizado, consulte o [procedimento de operação da VPS](operacao/acessos-vps.md).
 
-Site e portal têm imagens separadas, construídas pelo `Dockerfile` da raiz. Elas usam Node 24 e o servidor standalone do Next.js. Não é preciso instalar dependências ao iniciar o container.
+Site e portal têm imagens separadas, construídas pelo `Dockerfile` da raiz. Elas usam Node 26 e o servidor standalone do Next.js. Não é preciso instalar dependências ao iniciar o container.
 
 O portal continua com cadastro, login e operações de produção bloqueados. Este empacotamento permite conferir a versão de produção com segurança; a liberação para alunos, o banco definitivo, o domínio e o deploy seguem suas etapas próprias. O healthcheck confirma que a página inicial responde, sem atestar conexão com banco ou autorização de uso real.
 
@@ -34,7 +34,7 @@ A base oficial é fixada por tag e digest. Mudanças devem passar novamente por 
 
 ## Testar sem dados reais
 
-Em Linux x64, com Node 24, Python 3, curl e Docker disponíveis:
+Em Linux x64, com Node 26, Python 3, curl e Docker disponíveis:
 
 ```bash
 npm ci --ignore-scripts
@@ -56,7 +56,7 @@ O ensaio Compose inclui uma [preparação de proxy e HTTPS](proxy-https-laborato
 
 ## Avaliação da base
 
-Em 23/10/2026, a conferência local encontrou um aviso de metadados ausentes para CVE-2026-107891. O resultado filtrado do scanner não bastava para declarar a imagem aprovada. A [base oficial do Alpine](https://secdb.alpinelinux.org/v3.24/main.json) associa a correção à revisão musl 1.2.6-r3. O Dockerfile usa Node 24.22.1 oficial fixado por digest, incluindo essa revisão no build e no runtime; os testes conferem ambas as versões dentro dos containers. A mesma versão do Node fica registrada em `.nvmrc` para desenvolvimento e CI, conforme a [atualização de segurança de 21/10](https://nodejs.org/en/blog/release/v24.22.1). O PostgreSQL do laboratório permanece 16.15, com o digest atualizado da imagem oficial. A [publicação do Alpine de 21/10](https://alpinelinux.org/posts/Alpine-3.21.9-3.22.7-3.23.7-3.24.3-released.html) descreve a atualização do sistema. A presença de uma biblioteca afetada não comprova um caminho de exploração pela aplicação.
+Em 23/10/2026, a conferência local encontrou um aviso de metadados ausentes para CVE-2026-107891. O resultado filtrado do scanner não bastava para declarar a imagem aprovada. A [base oficial do Alpine](https://secdb.alpinelinux.org/v3.24/main.json) associa a correção à revisão musl 1.2.6-r3. O Dockerfile usava Node 24.22.1 oficial fixado por digest, incluindo essa revisão no build e no runtime; os testes conferem ambas as versões dentro dos containers. Em 01/12/2026 a base passou para Node 26.13.1 (LTS ativa), com Alpine 3.24.4 e a mesma revisão musl 1.2.6-r3. A mesma versão do Node fica registrada em `.nvmrc` para desenvolvimento e CI, conforme a [atualização de segurança de 21/10](https://nodejs.org/en/blog/release/v24.22.1). O PostgreSQL do laboratório permanece 16.15, com o digest atualizado da imagem oficial. A [publicação do Alpine de 21/10](https://alpinelinux.org/posts/Alpine-3.21.9-3.22.7-3.23.7-3.24.3-released.html) descreve a atualização do sistema. A presença de uma biblioteca afetada não comprova um caminho de exploração pela aplicação.
 
 Na seleção de 18/10/2026, a base oficial Alpine apresentou menos pacotes e nenhum alerta alto/crítico do sistema operacional no scanner usado. As variantes Debian Bookworm e Trixie apresentaram alertas adicionais. A escolha exige conferir compatibilidade real com musl: o teste executa o Sharp dentro de cada imagem, além de conferir os arquivos usados pelo PDF e pelo XLS. A plataforma validada neste procedimento é Linux x64.
 

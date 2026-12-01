@@ -8,6 +8,11 @@ updates:
       time: '09:00'
       timezone: America/Fortaleza
     open-pull-requests-limit: 3
+    ignore:
+      # As definições do Node acompanham o runtime do .nvmrc; a versão maior
+      # muda junto com a troca do Node, num PR próprio.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
     groups:
       next:
         patterns:
