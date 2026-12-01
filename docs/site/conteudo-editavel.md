@@ -103,6 +103,34 @@ As prévias da Personalização usam os mesmos componentes do site, em `shared/s
 - No celular, o editor alterna entre **Editar** e **Prévia**. Links que apontam para o painel escondido trocam o painel sozinhos.
 - Sair do editor por qualquer link com alterações por salvar pede confirmação.
 
+## Prévia privada do site inteiro (EC-161)
+
+Em **Personalização do site**, **Salvar e abrir prévia** salva o que estiver por salvar e abre o site inteiro com o rascunho numa aba nova (`/previa` no site). A página inicial e as páginas dos espaços usam os mesmos componentes do site publicado (`components/home-page.tsx` e `components/space-page.tsx`), com os links internos dentro de `/previa`. Uma faixa amarela fixa avisa que é o rascunho e mostra até quando a prévia vale, com **Sair da prévia**.
+
+O site fica em outra origem e não recebe o cookie do portal. A ponte é um **passe** sem tabela nova no banco (`apps/portal/src/lib/site-preview-pass.ts`):
+
+```
+<referência>.<validade>.<assinatura>
+```
+
+- **Referência:** hash derivado do hash da sessão. O hash da sessão não sai do portal.
+- **Validade:** no máximo uma hora.
+- **Assinatura:** HMAC-SHA-256 com o hash da sessão como chave.
+
+O passe só vale enquanto a sessão da secretaria que o criou estiver ativa: sair do portal, a sessão vencer ou a conta deixar de ser da secretaria encerra a prévia.
+
+| Passo | Onde                               | O que acontece                                                                                                                                                                          |
+| ----- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `POST /api/secretaria/site/previa` | Só a secretaria, da mesma origem e dentro do limite de tentativas. Devolve o passe e `SITE_PUBLIC_URL` + `/previa/entrar#<passe>`.                                                      |
+| 2     | `/previa/entrar` (site)            | O passe vem no fragmento (`#`), que não vai a servidores nem a registros de acesso. A página envia o passe a `/previa/sessao` e tira o passe do endereço.                               |
+| 3     | `POST /previa/sessao` (site)       | Só da própria origem. Confere o passe com o portal e guarda num cookie `HttpOnly` e `SameSite=Strict` (`__Host-` e `Secure` em HTTPS) até o fim da validade. `DELETE` encerra a prévia. |
+| 4     | `GET /api/site/previa` (portal)    | O servidor do site pede o rascunho com `Authorization: Bearer <passe>` a cada página. Passe inválido ou sessão encerrada: 401.                                                          |
+
+- Sem prévia válida, `/previa` mostra um aviso: só para a Secretaria (visitante), prévia expirada ou portal fora do ar.
+- As fotos e vídeos do rascunho chegam pela rota pública do site (`/midia`), com o mesmo critério da publicação: só itens liberados e não removidos.
+- A prévia não entra em buscadores (`X-Robots-Tag` e `robots`) nem em cache (`private, no-store`) e continua disponível durante a manutenção do site.
+- Testes: `test:site-content` (passe, aluno, outra origem, adulteração e logout) e `site-preview.spec.ts` (de ponta a ponta com o portal e o site de teste).
+
 ## Serviço da secretaria
 
 `POST /api/secretaria/site`. Exige sessão da secretaria ativa e mesma origem. Toda resposta de sucesso devolve o estado completo do editor:
