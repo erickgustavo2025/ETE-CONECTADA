@@ -1,5 +1,8 @@
 # ETE Conectada
 
+> **Branch de demonstração para aulas do FAP. Não fazer merge na `main`.**
+> Ela recebe a `main` (`git merge origin/main`), nunca o contrário. Se o merge da `main` apagar `scripts/instalar-demo.sh` ou `docs/tutorial-fap.md`, mantenha as versões desta branch. Aula: [docs/tutorial-fap.md](docs/tutorial-fap.md).
+
 O ETE Conectada reúne o site institucional e o portal da ETE Advogado José David Gil Rodrigues. Pelo portal, o aluno solicita sua declaração de vínculo e acompanha o atendimento, enquanto a secretaria confere os dados e prepara o documento para retirada.
 
 O projeto está em desenvolvimento. Cadastro e login funcionam apenas nesse ambiente; a escola e a GRE ainda precisam validar o modelo e quem assina as declarações antes da emissão oficial.
