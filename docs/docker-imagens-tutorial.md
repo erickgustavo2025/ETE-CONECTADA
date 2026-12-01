@@ -16,13 +16,9 @@ docker pull ghcr.io/erickgustavo2025/ete-conectada-site:sha-9226d601289b
 docker pull ghcr.io/erickgustavo2025/ete-conectada-portal:sha-9226d601289b
 ```
 
-## Atalho: um comando só (imagens + banco local + logins)
+## Aula com um comando só
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/erickgustavo2025/ETE-CONECTADA/main/scripts/instalar-demo.sh | bash
-```
-
-Baixa as imagens do GHCR, cria o PostgreSQL local e deixa prontos os logins `aluno.demo@`, `secretaria.demo@` e `professor.demo@eteconectada.invalid`, todos com a senha `Demo@12345`. Não usa o Neon.
+A demonstração para aulas (contas prontas, sem certificado) fica na branch `demo-fap`, com o instalador e o tutorial próprios. Ela não entra na `main`.
 
 ## 2. Laboratório do FAP (tudo local, com banco e e-mails de teste)
 
