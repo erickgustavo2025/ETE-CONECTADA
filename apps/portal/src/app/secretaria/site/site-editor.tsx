@@ -118,6 +118,7 @@ export default function SiteEditor() {
   // Biblioteca com a versão atual de cada item, para a prévia mostrar as
   // mesmas fotos e vídeos do site.
   const [library, setLibrary] = useState<MediaItemState[]>([]);
+  const [previewLink, setPreviewLink] = useState<string | null>(null);
   const libraryImages = useMemo(
     () =>
       Object.fromEntries(
@@ -287,47 +288,109 @@ export default function SiteEditor() {
       setContent(result.draft.content);
       setConflict(false);
       setNotice(message);
+      return true;
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Não foi possível concluir.',
       );
       setConflict(cause instanceof EditorRequestError && cause.status === 409);
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  // Mesmas regras do portal, antes de enviar.
+  function normalizedContent(edited: SiteContent) {
+    const spaces =
+      edited.spaces &&
+      Object.fromEntries(
+        Object.entries(edited.spaces).map(([slug, edit]) => [
+          slug,
+          {
+            ...edit,
+            destaques: edit.destaques.filter((item) => item.trim()),
+          },
+        ]),
+      );
+    return parseSiteContent({ ...edited, spaces });
+  }
+
+  function showFieldError(cause: unknown) {
+    setNotice('');
+    setError(
+      cause instanceof Error ? cause.message : 'Confira os campos do rascunho.',
+    );
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!state || !content) return;
     try {
-      const spaces =
-        content.spaces &&
-        Object.fromEntries(
-          Object.entries(content.spaces).map(([slug, edit]) => [
-            slug,
-            {
-              ...edit,
-              destaques: edit.destaques.filter((item) => item.trim()),
-            },
-          ]),
-        );
-      const normalized = parseSiteContent({ ...content, spaces });
       void run(
         {
           operation: 'save',
           revision: state.draft.revision,
-          content: normalized,
+          content: normalizedContent(content),
         },
         'Rascunho salvo.',
       );
     } catch (cause) {
-      setNotice('');
+      showFieldError(cause);
+    }
+  }
+
+  // EC-161: salva o que estiver por salvar e abre o site inteiro com o
+  // rascunho numa aba nova. A aba abre já no clique, para o navegador não a
+  // bloquear; se bloquear, o link fica na tela.
+  async function saveAndPreview() {
+    if (!state || !content) return;
+    setPreviewLink(null);
+    let input: Operation | null = null;
+    if (dirty) {
+      try {
+        input = {
+          operation: 'save',
+          revision: state.draft.revision,
+          content: normalizedContent(content),
+        };
+      } catch (cause) {
+        showFieldError(cause);
+        return;
+      }
+    }
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    if (input && !(await run(input, 'Rascunho salvo.'))) {
+      tab?.close();
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch('/api/secretaria/site/previa', {
+        method: 'POST',
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        url?: string | null;
+        error?: string;
+      };
+      if (!response.ok || !data.url)
+        throw new Error(data.error ?? 'Não foi possível abrir a prévia.');
+      if (tab) {
+        tab.location.href = data.url;
+        setNotice('Prévia aberta em outra aba.');
+      } else {
+        setPreviewLink(data.url);
+      }
+    } catch (cause) {
+      tab?.close();
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Confira os campos do rascunho.',
+          : 'Não foi possível abrir a prévia.',
       );
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -1187,6 +1250,19 @@ export default function SiteEditor() {
                   : 'O site mostra o conteúdo inicial.'}
               </p>
               {dirty && <p>Salve o rascunho para publicar as alterações.</p>}
+              <button
+                type="button"
+                className="ete-button ete-button--secondary"
+                disabled={busy || conflict}
+                onClick={() => void saveAndPreview()}
+              >
+                {dirty ? 'Salvar e abrir prévia' : 'Abrir prévia do site'}
+              </button>
+              {previewLink && (
+                <a href={previewLink} target="_blank" rel="noopener">
+                  Abrir a prévia em nova aba
+                </a>
+              )}
               <button
                 type="button"
                 className="ete-button ete-button--primary"
