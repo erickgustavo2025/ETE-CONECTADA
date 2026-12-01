@@ -1,0 +1,4 @@
+Este arquivo marca a branch demo-fap (demonstração das aulas do FAP).
+Ele só existe nela. O CI da main reprova qualquer PR que o traga
+(check "Barrar branch de demonstração"). Não apague e não faça merge na main.
+Fluxo permitido: main -> demo-fap (git merge origin/main).
