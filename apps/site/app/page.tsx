@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { resolveIdentityMedia } from '../../../shared/site-content/site-identity';
+import { SchoolTimeline } from '../../../shared/site-content/school-timeline';
 import { mediaPoster, mediaSource } from '../../../shared/media/public-media';
 import { publishedMedia } from '../lib/media';
 import { visibleSpaces } from '../../../shared/site-content/site-spaces';
@@ -439,19 +440,7 @@ export default async function Home() {
               </div>
             </aside>
           </div>
-          {timeline.length > 0 && (
-            <ol className="timeline">
-              {timeline.map((item, index) => (
-                <li key={index}>
-                  <span className="timeline-mark">{item.date}</span>
-                  <div>
-                    <h3>{item.title}</h3>
-                    <p>{item.description}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          )}
+          <SchoolTimeline entries={timeline} />
         </section>
 
         <section id="cursos" className="band">

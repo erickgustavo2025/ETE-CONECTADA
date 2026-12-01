@@ -191,13 +191,35 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await entry.getByLabel('Data ou período').fill('29/11/2026');
     await entry.getByLabel('Título').fill('Marco fictício');
     await entry.getByLabel('Texto', { exact: true }).fill('Texto de teste.');
-    await page.getByRole('button', { name: 'Subir marco 5' }).click();
-    await expect(preview.getByRole('listitem').nth(3)).toContainText(
+    await page.getByRole('button', { name: 'Subir marco 5' }).press('Enter');
+    await page
+      .getByRole('link', { name: 'Ver prévia da linha do tempo' })
+      .click();
+    const timelinePreview = preview.getByRole('region', {
+      name: 'Linha do tempo no site',
+    });
+    await expect(timelinePreview.getByRole('listitem').nth(3)).toContainText(
       'Marco fictício',
     );
-    await expect(preview.getByRole('listitem').nth(4)).toContainText(
+    await expect(timelinePreview.getByRole('listitem').nth(4)).toContainText(
       'Cinco cursos',
     );
+    await expect(timelinePreview).toContainText('29/11/2026');
+    await page
+      .getByRole('link', { name: 'Voltar à edição da linha do tempo' })
+      .click();
+    await expect(
+      page.getByRole('group', { name: 'Marco 4' }).getByLabel('Título'),
+    ).toHaveValue('Marco fictício');
+    const cancelExit = page
+      .waitForEvent('dialog')
+      .then((dialog) => dialog.dismiss());
+    await Promise.all([
+      cancelExit,
+      page.getByRole('link', { name: 'Cursos do site' }).click(),
+    ]);
+    await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
+    await expect(page.getByText('Alterações por salvar')).toBeVisible();
     await expect(preview.getByText('Escola fictícia versão um')).toBeVisible();
     const location = page.getByRole('group', {
       name: 'Localização, contatos e rodapé',
