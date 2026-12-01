@@ -1,0 +1,169 @@
+/* Página de um espaço: usada pelo site e pela prévia da Personalização. O
+   layout segue a largura do bloco (container), então a prévia estreita do
+   editor mostra a composição do celular. */
+.detail {
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+}
+
+.hero {
+  background: var(--navy);
+  color: var(--white);
+}
+
+.heroInner {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 48px;
+  align-items: center;
+  padding-block: 56px 64px;
+}
+
+.tag {
+  display: block;
+  color: var(--yellow);
+  font: 700 12px var(--font-display);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.title {
+  font-family: var(--font-display);
+  line-height: 1.15;
+  letter-spacing: -0.045em;
+  font-size: clamp(38px, 5cqi, 60px);
+  margin: 12px 0 16px;
+  color: inherit;
+}
+
+.hero p {
+  margin: 0;
+  max-width: 520px;
+  color: #c2d2e9;
+  font-size: 19px;
+}
+
+/* Recorte da capa na página do espaço: 4:3, preenchendo o quadro. */
+.visual {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 26px;
+  overflow: hidden;
+  background: linear-gradient(135deg, #ffffff10, #ffffff04);
+  border: 1px solid #ffffff1f;
+  color: #99bfff;
+}
+
+.visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.visual svg {
+  width: 120px;
+  height: 120px;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: 1.2fr 0.8fr;
+  gap: 56px;
+  padding-block: 64px 40px;
+}
+
+.body h2,
+.body h4 {
+  font-family: var(--font-display);
+  letter-spacing: -0.045em;
+  font-size: 26px;
+  margin: 0 0 14px;
+}
+
+.body p {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.8;
+}
+
+.highlights {
+  padding: 26px 28px;
+  border-radius: 22px;
+  background: var(--white);
+  border: 1px solid var(--border);
+}
+
+.highlights ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.highlights li {
+  margin-bottom: 8px;
+}
+
+.media {
+  display: grid;
+  gap: 1rem;
+  padding-block: 1.5rem 3rem;
+}
+
+.media h2,
+.media h4 {
+  margin: 0;
+}
+
+.gallery p,
+.gallery figure,
+figure.gallery {
+  margin: 0;
+}
+
+/* Fotos e vídeo aparecem inteiros (sem recorte), no máximo 70% da tela. */
+.gallery img,
+.gallery video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 14px;
+  background: var(--pale);
+}
+
+.gallery figcaption {
+  margin-top: 0.5rem;
+  color: var(--muted);
+}
+
+.galleryControls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+}
+
+@container (max-width: 900px) {
+  .heroInner,
+  .body {
+    grid-template-columns: 1fr;
+    gap: 36px;
+  }
+
+  .visual {
+    max-width: 420px;
+  }
+}
+
+@container (max-width: 650px) {
+  .heroInner {
+    padding-block: 36px 44px;
+  }
+
+  .body {
+    padding-block: 44px 28px;
+  }
+}
