@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import { resolveIdentityMedia } from '../../../shared/site-content/site-identity';
+import { SchoolHero } from '../../../shared/site-content/school-hero';
 import { SchoolAbout } from '../../../shared/site-content/school-about';
 import { SchoolLocation } from '../../../shared/site-content/school-location';
 import { SchoolTimeline } from '../../../shared/site-content/school-timeline';
@@ -330,62 +331,53 @@ export default async function Home() {
     <div className="site-page">
       <SiteHeader portal={portal} identity={identity} />
       <main id="conteudo" tabIndex={-1}>
-        <div className="hero-background">
-          <HeroVideo
-            cover={cover}
-            poster={poster}
-            source={
-              identity.video
-                ? {
-                    src: mediaSource(identity.video),
-                    mime: identity.video.mime,
-                  }
-                : undefined
-            }
-          />
-          <div className="hero-shade" aria-hidden="true" />
-          <section className="hero container" aria-labelledby="intro-title">
-            <div className="hero-copy">
-              <p className="school-label">
-                {(content?.schoolName ?? escola.nome).toLocaleUpperCase(
-                  'pt-BR',
-                )}
-              </p>
-              <h1 id="intro-title">
-                {hero.headline}
-                <br />
-                {hero.headlineSecond}
-                <br />
-                <em>{hero.highlight}</em>
-              </h1>
-              <p className="hero-description">{hero.description}</p>
-              <div className="hero-actions">
-                <a className="primary-button ete-button" href="#cursos">
-                  {hero.coursesLabel} <span aria-hidden="true">→</span>
-                </a>
-                {portal && (
+        <SchoolHero
+          schoolName={content?.schoolName ?? escola.nome}
+          hero={hero}
+          titleId="intro-title"
+          sectionClassName="container"
+          background={
+            <HeroVideo
+              cover={cover}
+              poster={poster}
+              source={
+                identity.video
+                  ? {
+                      src: mediaSource(identity.video),
+                      mime: identity.video.mime,
+                    }
+                  : undefined
+              }
+            />
+          }
+          logo={
+            <BrandImage
+              item={identity.schoolLogo}
+              src="/images/ete-jose-david-gil-rodrigues-logo.png"
+              alt="Logo da escola"
+              width={657}
+              height={544}
+            />
+          }
+          coursesAction={(className) => (
+            <a className={className} href="#cursos">
+              {hero.coursesLabel} <span aria-hidden="true">→</span>
+            </a>
+          )}
+          portalAction={
+            portal
+              ? (className) => (
                   <CrossAppLink
-                    className="text-link"
+                    className={className}
                     href={portal.href}
                     developmentPort={portal.developmentPort}
                   >
                     {hero.portalLabel} <span aria-hidden="true">↗</span>
                   </CrossAppLink>
-                )}
-              </div>
-            </div>
-            <div className="stage-school">
-              <BrandImage
-                item={identity.schoolLogo}
-                src="/images/ete-jose-david-gil-rodrigues-logo.png"
-                alt="Logo da escola"
-                width={657}
-                height={544}
-              />
-              <p>{hero.caption}</p>
-            </div>
-          </section>
-        </div>
+                )
+              : undefined
+          }
+        />
 
         <section className="numbers" aria-label="A escola em números">
           <ul className="container numbers-grid">

@@ -174,11 +174,6 @@
   background-color: #f4f7fc;
 }
 
-.previewName {
-  font-size: 1.35rem;
-  font-weight: 700;
-}
-
 .editor label,
 .version {
   font-weight: 700;
@@ -289,6 +284,27 @@
 .portrait img {
   display: block;
   max-inline-size: 100%;
+  object-fit: cover;
+}
+
+/* A abertura ocupa o quadro inteiro, como a tela de um celular; a prévia
+   estreita (até 258 px em 320) precisa de toda a largura para o título. */
+.heroFrame {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Margem do texto da abertura na prévia (no site é o .container). */
+.heroPreview {
+  padding-inline: clamp(16px, 6cqi, 48px);
+}
+
+.heroImage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 

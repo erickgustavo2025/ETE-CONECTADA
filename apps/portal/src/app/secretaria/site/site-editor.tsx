@@ -9,6 +9,7 @@ import {
 } from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
+import { SchoolHero } from '../../../../../../shared/site-content/school-hero';
 import { SchoolAbout } from '../../../../../../shared/site-content/school-about';
 import { SchoolLocation } from '../../../../../../shared/site-content/school-location';
 import { SchoolTimeline } from '../../../../../../shared/site-content/school-timeline';
@@ -164,6 +165,13 @@ export default function SiteEditor() {
   }, [dirty]);
 
   const hero = content?.hero ?? initialHero;
+  const identityMedia = content?.identityMedia ?? {};
+  // Fundo da abertura na prévia: a capa ou o pôster escolhidos na biblioteca.
+  // O vídeo só toca no site; sem imagem, a prévia fica no azul da escola.
+  const heroImage =
+    (identityMedia.cover && libraryImages[identityMedia.cover]) ||
+    (identityMedia.poster && libraryImages[identityMedia.poster]) ||
+    undefined;
   const numeros = content?.numeros ?? initialNumbers;
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
@@ -872,22 +880,48 @@ export default function SiteEditor() {
                   </p>
                 )}
               </section>
-              <p className={styles.previewName}>
-                {content.schoolName || 'Nome da escola'}
-              </p>
-              <section aria-label="Prévia da abertura">
-                <h3>
-                  {hero.headline}
-                  <br />
-                  {hero.headlineSecond}
-                  <br />
-                  {hero.highlight}
-                </h3>
-                <p>{hero.description}</p>
-                <p>
-                  {hero.coursesLabel} · {hero.portalLabel}
-                </p>
-                <p>{hero.caption}</p>
+              <section
+                aria-label="Prévia da abertura"
+                className={`${styles.sitePreview} ${styles.heroFrame}`}
+              >
+                <SchoolHero
+                  schoolName={content.schoolName || 'Nome da escola'}
+                  hero={hero}
+                  heading="h3"
+                  titleId="editor-hero-preview"
+                  sectionClassName={styles.heroPreview}
+                  background={
+                    heroImage ? (
+                      <img
+                        className={styles.heroImage}
+                        src={heroImage}
+                        alt=""
+                      />
+                    ) : null
+                  }
+                  logo={
+                    <img
+                      src={
+                        (identityMedia.schoolLogo &&
+                          libraryImages[identityMedia.schoolLogo]) ||
+                        '/images/ete-jose-david-gil-rodrigues-logo.png'
+                      }
+                      alt="Logo da escola"
+                      width={657}
+                      height={544}
+                    />
+                  }
+                  coursesAction={(className) => (
+                    <span className={className}>
+                      {hero.coursesLabel} <span aria-hidden="true">→</span>
+                    </span>
+                  )}
+                  portalAction={(className) => (
+                    <span className={className}>
+                      {hero.portalLabel} <span aria-hidden="true">↗</span>
+                    </span>
+                  )}
+                />
               </section>
               <section
                 aria-label="Prévia da história e do patrono"
