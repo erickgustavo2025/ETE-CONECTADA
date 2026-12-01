@@ -10,6 +10,7 @@ import {
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import { SchoolAbout } from '../../../../../../shared/site-content/school-about';
+import { SchoolLocation } from '../../../../../../shared/site-content/school-location';
 import { SchoolTimeline } from '../../../../../../shared/site-content/school-timeline';
 import type { MediaItemState } from '@/lib/media-library';
 import {
@@ -27,6 +28,7 @@ import {
 } from '../../../../../../shared/site-content/site-content';
 import {
   contactLinks,
+  contactMap,
   initialSiteContact,
   siteContactFields,
   type ContactField,
@@ -910,24 +912,43 @@ export default function SiteEditor() {
                   }
                 />
               </section>
-              <section aria-label="Prévia de localização e contatos">
-                <h3>Localização e contatos</h3>
-                <p>
-                  {contact.address}
-                  <br />
-                  {contact.locality}
-                  <br />
-                  CEP {contact.postalCode}
-                </p>
-                {contact.reference && <p>{contact.reference}</p>}
-                <p>
-                  Mapa em {contact.latitude}, {contact.longitude}
-                </p>
-                {contact.routeUrl && <p>Rota {contact.routeUrl}</p>}
-                {contact.hours && <p>{contact.hours}</p>}
-                {contactLinks(contact).map(({ label }) => (
-                  <p key={label}>{label}</p>
-                ))}
+              <section
+                aria-label="Prévia de localização e contatos"
+                className={styles.sitePreview}
+              >
+                <SchoolLocation
+                  contact={contact}
+                  routeUrl={contactMap(contact).routeUrl}
+                  photo={
+                    contact.photoMediaId && libraryImages[contact.photoMediaId]
+                      ? {
+                          image: (
+                            <img
+                              src={libraryImages[contact.photoMediaId]}
+                              alt=""
+                              loading="lazy"
+                            />
+                          ),
+                        }
+                      : null
+                  }
+                  map={(className) => (
+                    <div className={`${className} ${styles.mapStandIn}`}>
+                      <p>
+                        O mapa aparece no site, centrado em {contact.latitude},{' '}
+                        {contact.longitude}.
+                      </p>
+                    </div>
+                  )}
+                />
+                {contactLinks(contact).length > 0 && (
+                  <p>
+                    No rodapé:{' '}
+                    {contactLinks(contact)
+                      .map(({ label }) => label)
+                      .join(' · ')}
+                  </p>
+                )}
                 {contact.footer && <p>{contact.footer}</p>}
               </section>
               <section aria-label="Prévia do espaço">

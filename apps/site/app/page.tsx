@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import { resolveIdentityMedia } from '../../../shared/site-content/site-identity';
 import { SchoolAbout } from '../../../shared/site-content/school-about';
+import { SchoolLocation } from '../../../shared/site-content/school-location';
 import { SchoolTimeline } from '../../../shared/site-content/school-timeline';
 import { mediaPoster, mediaSource } from '../../../shared/media/public-media';
 import { publishedMedia } from '../lib/media';
@@ -496,53 +497,34 @@ export default async function Home() {
         </section>
 
         <section id="localizacao" className="location container">
-          <div className="location-copy">
-            <span className="small-label">COMO CHEGAR</span>
-            <h2>Venha nos visitar</h2>
-            <p>
-              {contact.address}
-              <br />
-              {contact.locality}
-              <br />
-              CEP {contact.postalCode}
-            </p>
-            {contact.reference && (
-              <p className="location-hint">{contact.reference}</p>
+          <SchoolLocation
+            contact={contact}
+            routeUrl={routeUrl}
+            photo={
+              locationPhoto && {
+                image: (
+                  <img
+                    src={mediaSource(locationPhoto)}
+                    alt={locationPhoto.altText}
+                    width={locationPhoto.width ?? undefined}
+                    height={locationPhoto.height ?? undefined}
+                    loading="lazy"
+                  />
+                ),
+                caption: [locationPhoto.caption, locationPhoto.credit]
+                  .filter(Boolean)
+                  .join(' · '),
+              }
+            }
+            map={(className) => (
+              <iframe
+                className={className}
+                title="Mapa com a localização da escola"
+                src={mapSrc}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+              />
             )}
-            {contact.hours && <p>Atendimento {contact.hours}</p>}
-            <a
-              className="ete-button"
-              href={routeUrl}
-              target="_blank"
-              rel="noreferrer"
-            >
-              Traçar rota <span aria-hidden="true">↗</span>
-            </a>
-            {locationPhoto && (
-              <figure className="location-photo">
-                <img
-                  src={mediaSource(locationPhoto)}
-                  alt={locationPhoto.altText}
-                  width={locationPhoto.width ?? undefined}
-                  height={locationPhoto.height ?? undefined}
-                  loading="lazy"
-                />
-                {(locationPhoto.caption || locationPhoto.credit) && (
-                  <figcaption>
-                    {[locationPhoto.caption, locationPhoto.credit]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </figcaption>
-                )}
-              </figure>
-            )}
-          </div>
-          <iframe
-            className="location-map"
-            title="Mapa com a localização da escola"
-            src={mapSrc}
-            loading="lazy"
-            referrerPolicy="no-referrer"
           />
         </section>
 
