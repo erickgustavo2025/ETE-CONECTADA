@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MediaItemState } from '@/lib/media-library';
 import { prepareImage, toBase64 } from '@/components/image-upload';
+import { MediaCrops } from './media-crops';
 import styles from './media-library.module.css';
 
 // EC-142: biblioteca de imagens e vídeos que o site pode mostrar.
@@ -506,6 +507,9 @@ function EditDialog({
     >
       <h2 id="media-edit-title">Editar {item.title}</h2>
       <Preview item={item} />
+      {item.image && !item.removed && (
+        <MediaCrops src={fileUrl(item.versionId)} />
+      )}
       {error && (
         <p className={styles.error} role="alert">
           {error}
