@@ -56,6 +56,13 @@ export const initialHero: HeroContent = {
   caption: 'Da nossa ETE. Para a nossa comunidade.',
 };
 
+// Números da faixa "A escola em números" que não vêm do banco de matrículas.
+export type SiteNumbers = { classrooms: number; foundedYear: number };
+export const initialNumbers: SiteNumbers = {
+  classrooms: 12,
+  foundedYear: 2016,
+};
+
 export type SiteContent = {
   schemaVersion: 1;
   schoolName: string;
@@ -71,6 +78,8 @@ export type SiteContent = {
   cursos?: SiteCourses;
   // EC-150: a lista inteira de projetos. Ausente: o site usa a própria.
   projetos?: ProjectEdit[];
+  // Ausente: o site usa initialNumbers.
+  numeros?: SiteNumbers;
 };
 
 export const siteContentLimits = {
@@ -96,6 +105,7 @@ export class SiteContentError extends Error {
       | 'spaces'
       | 'cursos'
       | 'projetos'
+      | 'numeros'
       | 'content',
   ) {
     super(message);
@@ -130,6 +140,7 @@ export function parseSiteContent(value: unknown): SiteContent {
           'spaces',
           'cursos',
           'projetos',
+          'numeros',
         ].includes(k),
     ) ||
     input.schemaVersion !== 1
@@ -211,7 +222,40 @@ export function parseSiteContent(value: unknown): SiteContent {
   if (input.cursos !== undefined) result.cursos = parseCourses(input.cursos);
   if (input.projetos !== undefined)
     result.projetos = parseProjects(input.projetos);
+  if (input.numeros !== undefined) result.numeros = parseNumbers(input.numeros);
   return result;
+}
+
+function parseNumbers(value: unknown, now = new Date()): SiteNumbers {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    Array.isArray(value) ||
+    Object.keys(value).some((k) => k !== 'classrooms' && k !== 'foundedYear')
+  )
+    throw new SiteContentError('Confira os números da escola.', 'numeros');
+  const { classrooms, foundedYear } = value as Record<string, unknown>;
+  if (
+    typeof classrooms !== 'number' ||
+    !Number.isInteger(classrooms) ||
+    classrooms < 1 ||
+    classrooms > 500
+  )
+    throw new SiteContentError(
+      'Informe quantas salas de aula a escola tem (de 1 a 500).',
+      'numeros',
+    );
+  if (
+    typeof foundedYear !== 'number' ||
+    !Number.isInteger(foundedYear) ||
+    foundedYear < 1900 ||
+    foundedYear > now.getUTCFullYear()
+  )
+    throw new SiteContentError(
+      'Informe o ano de inauguração com quatro dígitos.',
+      'numeros',
+    );
+  return { classrooms, foundedYear };
 }
 
 function parseIdentityMedia(value: unknown): SiteIdentityMedia {
