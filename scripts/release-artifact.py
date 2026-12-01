@@ -10,7 +10,7 @@ import tarfile
 from pathlib import Path
 
 JOBS = {
-    "ci.yml": {"Validar workflows", "Build dos dois apps", "Migrações e integração em PostgreSQL descartável"},
+    "ci.yml": {"Validar workflows", "Build dos dois apps", "Migrações e integração em PostgreSQL descartável", "Jornadas em navegador (1/3)", "Jornadas em navegador (2/3)", "Jornadas em navegador (3/3)"},
     "security.yml": {"Código, configurações e histórico de segredos"},
 }
 

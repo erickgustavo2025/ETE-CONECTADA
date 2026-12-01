@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="ete-release-fixture-") as directory:
     run(["create", source, SHA, output, *ids], False)
     assert (output / "images.json").is_file()
     checks = {"repository": REPOSITORY, "sha": SHA, "branch": "feature/fixture", "checks": [
-        {"workflow": "ci.yml", "id": 10, "attempt": 1, "conclusion": "success", "jobs": ["Validar workflows", "Build dos dois apps", "Migrações e integração em PostgreSQL descartável"]},
+        {"workflow": "ci.yml", "id": 10, "attempt": 1, "conclusion": "success", "jobs": ["Validar workflows", "Build dos dois apps", "Migrações e integração em PostgreSQL descartável", "Jornadas em navegador (1/3)", "Jornadas em navegador (2/3)", "Jornadas em navegador (3/3)"]},
         {"workflow": "security.yml", "id": 11, "attempt": 1, "conclusion": "success", "jobs": ["Código, configurações e histórico de segredos"]},
     ]}
     (output / "checks.json").write_text(json.dumps(checks))
