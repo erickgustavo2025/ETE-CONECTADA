@@ -73,7 +73,7 @@ test('a secretaria publica cursos das duas modalidades com fotos, símbolo e eme
     await expect(page.getByText('Carregando os cursos…')).toBeHidden({
       timeout: 30_000,
     });
-    const first = page.locator('details').first();
+    const first = page.locator('form > details').first();
     await expect(first.getByLabel('Resumo')).toHaveValue(/Ensino Médio/);
     await first
       .getByLabel('Resumo')
@@ -98,9 +98,29 @@ test('a secretaria publica cursos das duas modalidades com fotos, símbolo e eme
     await first
       .getByLabel('Link HTTPS do documento oficial (opcional)')
       .fill('https://example.invalid/curso.pdf');
-    await page.getByText('Enfermagem', { exact: true }).click();
+    // A prévia usa o cartão do site: texto, foto liberada, símbolo e ementas.
+    const coursePreview = first.getByRole('region', {
+      name: 'Prévia de Administração no site',
+    });
+    await expect(coursePreview).toContainText(
+      'Resumo fictício do curso de Administração.',
+    );
+    await expect(
+      coursePreview
+        .getByRole('list', { name: 'Fotos de Administração' })
+        .getByRole('img', { name: 'Estudantes em aula prática' }),
+    ).toHaveCount(1);
+    await coursePreview.getByText('Ementas e documento oficial').click();
+    await expect(coursePreview).toContainText('Projeto integrador');
+    await expect(
+      coursePreview.getByRole('link', { name: 'Abrir documento oficial' }),
+    ).toHaveAttribute('href', 'https://example.invalid/curso.pdf');
+    await page
+      .locator('summary')
+      .getByText('Enfermagem', { exact: true })
+      .click();
     const nursing = page
-      .locator('details')
+      .locator('form > details')
       .filter({ hasText: 'Enfermagem' })
       .last();
     await nursing
