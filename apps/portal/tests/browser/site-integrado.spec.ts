@@ -280,6 +280,49 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
       ).toBeVisible({ timeout: 5_000 });
     });
 
+    // 2b. Estado vazio (aceite da EC-150): sem projetos visíveis do
+    // Subsequente, a aba mostra o aviso em vez de uma lista vazia.
+    const siteApi = env.base + '/api/secretaria/site';
+    const origin = { Origin: env.base };
+    let editor = await (
+      await page.request.post(siteApi, {
+        headers: origin,
+        data: { operation: 'read' },
+      })
+    ).json();
+    const integradoOnly = editor.draft.content.projetos.map(
+      (project: { modalidade: string }) => ({
+        ...project,
+        visivel: project.modalidade === 'INTEGRADO',
+      }),
+    );
+    editor = await (
+      await page.request.post(siteApi, {
+        headers: origin,
+        data: {
+          operation: 'save',
+          revision: editor.draft.revision,
+          content: { ...editor.draft.content, projetos: integradoOnly },
+        },
+      })
+    ).json();
+    expect(
+      (
+        await page.request.post(siteApi, {
+          headers: origin,
+          data: { operation: 'publish', revision: editor.draft.revision },
+        })
+      ).status(),
+    ).toBe(200);
+    await eventually(async () => {
+      await home.goto(site.base + '/');
+      const section = home.locator('#projetos');
+      await section.getByRole('tab', { name: 'Subsequente' }).click();
+      await expect(
+        section.getByText('Em breve, os projetos desta modalidade.'),
+      ).toBeVisible({ timeout: 5_000 });
+    });
+
     // 3a. Painéis: a secretaria liga e desliga as duas manutenções.
     await page.goto(env.base + '/secretaria/site');
     for (const [title, field, on, off] of [

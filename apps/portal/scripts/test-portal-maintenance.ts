@@ -112,6 +112,8 @@ async function main() {
     // Serviços de aluno param com o aviso.
     for (const [path, cookie, body] of [
       ['/api/declaracao/solicitacoes', pupilCookie, undefined],
+      // Criação de pedido pelo aluno (aceite do card EC-151).
+      ['/api/declaracao/solicitacoes', pupilCookie, { enrollmentId: 'x' }],
       ['/api/conta/senha', pupilCookie, {}],
       ['/api/registration/check', null, {}],
       ['/api/password-reset/request', null, {}],
@@ -166,6 +168,14 @@ async function main() {
     assert.equal(state.events.length, 2);
     assert.notEqual(
       (await call('/api/declaracao/solicitacoes', pupilCookie)).status,
+      503,
+    );
+    assert.notEqual(
+      (
+        await call('/api/declaracao/solicitacoes', pupilCookie, {
+          enrollmentId: 'x',
+        })
+      ).status,
       503,
     );
     assert.doesNotMatch(await page('/', pupilCookie), /Portal em manutenção/);
