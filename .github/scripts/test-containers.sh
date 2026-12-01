@@ -54,6 +54,7 @@ DOCKER
 docker build --file "$work/context-check.Dockerfile" --output "type=local,dest=$work/context-export" "$work/context"
 python3 - "$work/context-export" "$marker" <<'PY'
 from pathlib import Path
+import subprocess
 import sys
 root, marker = Path(sys.argv[1]), sys.argv[2].encode()
 files = [p for p in root.rglob('*') if p.is_file()]
@@ -61,6 +62,15 @@ assert files, 'Contexto exportado vazio; verificação inconclusiva.'
 leaked = [str(p.relative_to(root)) for p in files if marker in p.read_bytes()]
 assert not leaked, f'Canário fictício entrou no contexto de build: {leaked}'
 print('OK: env, planilha, backup e dump fictícios fora do contexto Docker.')
+# A .dockerignore é lista de inclusão: arquivo público novo precisa entrar nela.
+public = subprocess.run(
+    ['git', 'ls-files', '--', 'apps/site/public', 'apps/portal/public'],
+    check=True, capture_output=True, text=True,
+).stdout.split()
+assert public, 'Nenhum arquivo público versionado; verificação inconclusiva.'
+missing = [f for f in public if not (root / 'context' / f).is_file()]
+assert not missing, f'Arquivos públicos fora da .dockerignore: {missing}'
+print(f'OK: {len(public)} arquivos públicos no contexto Docker.')
 PY
 
 # Prova negativa real: apagar o arquivo em uma camada posterior não o protege.

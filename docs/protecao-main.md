@@ -27,16 +27,23 @@ No GitHub, abra Settings → Branches e configure uma regra para `main`, caso a 
 
 Checks do workflow CI, com origem GitHub Actions:
 
-| Check                                              | Cobertura                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------- |
-| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                           |
-| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                 |
-| `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build        |
-| `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza |
+| Check                                              | Cobertura                                                            |
+| -------------------------------------------------- | -------------------------------------------------------------------- |
+| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                            |
+| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                  |
+| `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build         |
+| `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza  |
+| `Barrar branch de demonstração`                    | Reprova PR que traz a branch `demo-fap` (direto ou por outra branch) |
 
 Os nomes foram conferidos nos checks da `main`; se forem renomeados no workflow, atualize a regra. Não selecione os jobs genéricos do Dependabot como substitutos destes checks. A auditoria periódica mantém alertas Prisma conhecidos para triagem; não foi configurada como gate desta regra.
 
 A [documentação do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) informa que proteção em repositório privado depende de plano elegível. O administrador deve conferir a disponibilidade na conta proprietária; não tornar o repositório público para contornar a limitação. O [guia de configuração](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule) detalha as opções e permissões necessárias.
+
+## Branch de demonstração (`demo-fap`)
+
+A `demo-fap` guarda a demonstração das aulas do FAP: instalador de um comando, modo aula em `http://` e tutorial próprio. Ela recebe a `main` (`git merge origin/main` quando sair imagem nova), mas **nunca volta para a `main`**. Não abra PR dela para a `main`.
+
+Para isso não acontecer por engano, ela tem o arquivo `.branch-demonstracao`, que só existe nela. O check `Barrar branch de demonstração` reprova qualquer PR para a `main` cujo merge contenha esse arquivo, inclusive quando a demonstração chega por outra branch. Ele vale como trava depois que o administrador o marcar como obrigatório na regra da `main`. A `demo-fap` não tem PR e não roda Actions.
 
 ## Enquanto a proteção não estiver disponível
 
