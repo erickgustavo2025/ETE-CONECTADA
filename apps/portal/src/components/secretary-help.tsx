@@ -90,6 +90,18 @@ const guides: {
     note: 'Matrícula, CPF e e-mail não são alterados pela secretaria no portal: a matrícula identifica o aluno, e CPF e e-mail são informados por ele no primeiro acesso.',
   },
   {
+    title: 'Mudar o site da escola e conferir antes de publicar',
+    intro:
+      'O que você muda fica num rascunho. O site só mostra depois de Publicar no site.',
+    steps: [
+      'Abra Site e escolha o que quer mudar: Identidade e conteúdo, Linha do tempo, Cursos do site, Projetos do site ou Imagens e vídeos do site.',
+      'Edite os campos. Ao lado (ou em Prévia, no celular), a prévia mostra o bloco como ele vai aparecer no site.',
+      'Clique em Salvar e abrir prévia para ver o site inteiro com o rascunho numa aba nova. A faixa amarela lembra que é só a prévia.',
+      'Se estiver tudo certo, volte ao portal e clique em Publicar no site.',
+    ],
+    note: 'A prévia vale por uma hora e só enquanto você estiver no portal. Na biblioteca de imagens, Editar mostra como cada foto é recortada no site.',
+  },
+  {
     title: 'Saber quem fez uma alteração',
     steps: [
       'Abra Histórico.',
