@@ -230,7 +230,7 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     const projects = home.locator('#projetos');
     await projects.scrollIntoViewIfNeeded();
     await expect(
-      projects.locator('.project-card').first().getByRole('heading'),
+      projects.getByRole('article').first().getByRole('heading'),
     ).toHaveText('Mostra integrada de ciências');
     const tabs = projects.getByRole('tab');
     await tabs.first().focus();

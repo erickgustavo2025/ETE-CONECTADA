@@ -4,6 +4,12 @@ import {
   SchoolNumber,
   SchoolNumbersBand,
 } from '../../../shared/site-content/school-numbers';
+import {
+  CardGrid,
+  CourseCard,
+  ProjectCard,
+  type CardPhoto,
+} from '../../../shared/site-content/site-cards';
 import { SchoolHero } from '../../../shared/site-content/school-hero';
 import { SchoolAbout } from '../../../shared/site-content/school-about';
 import { SchoolLocation } from '../../../shared/site-content/school-location';
@@ -41,17 +47,14 @@ import {
   schoolNumbers,
 } from '../lib/portal';
 import type { PublicMediaItem } from '../../../shared/media/public-media';
-import {
-  courseStageLabel,
-  publishedCourses,
-} from '../../../shared/site-content/site-courses';
+import { publishedCourses } from '../../../shared/site-content/site-courses';
 import {
   publishedProjects,
   type ProjectEdit,
 } from '../../../shared/site-content/site-projects';
 import type { SiteCourses } from '../../../shared/site-content/site-courses';
 
-type CourseCard = ReturnType<typeof publishedCourses>[number] & {
+type CourseCardData = ReturnType<typeof publishedCourses>[number] & {
   imagens: PublicMediaItem[];
   simbolo?: PublicMediaItem;
 };
@@ -61,7 +64,7 @@ type CourseCard = ReturnType<typeof publishedCourses>[number] & {
 function courseCards(
   edits: SiteCourses | undefined,
   media: PublicMediaItem[],
-): CourseCard[] {
+): CourseCardData[] {
   const images = new Map(
     media.filter((m) => m.kind === 'IMAGE').map((m) => [m.id, m]),
   );
@@ -74,114 +77,51 @@ function courseCards(
   }));
 }
 
+function photosOf(images: PublicMediaItem[]): CardPhoto[] {
+  return images.map((foto) => ({
+    id: foto.id,
+    src: mediaSource(foto),
+    alt: foto.altText,
+    width: foto.width,
+    height: foto.height,
+  }));
+}
+
 function CourseList({
   mode,
   courses,
 }: {
   mode: Modalidade;
-  courses: CourseCard[];
+  courses: CourseCardData[];
 }) {
   return (
-    <div className="course-grid">
+    <CardGrid>
       {courses
         .filter((curso) => curso.modalidade === mode)
         .map((curso) => (
-          <article key={curso.slug} className="course-card">
-            <div className="course-head">
-              <span className="course-badge">
-                {curso.simbolo ? (
-                  <img
-                    src={mediaSource(curso.simbolo)}
-                    alt={curso.simbolo.altText}
-                  />
-                ) : simbolos[curso.sigla] ? (
-                  <img src={simbolos[curso.sigla]} alt="" />
-                ) : (
-                  curso.sigla
-                )}
-              </span>
-              <div>
-                <h3>{curso.nome}</h3>
-                <p className="muted">{curso.resumo}</p>
-              </div>
-            </div>
-            {curso.imagens.length > 0 && (
-              <ul
-                className="course-photos"
-                aria-label={`Fotos de ${curso.nome}`}
-              >
-                {curso.imagens.map((foto) => (
-                  <li key={foto.id}>
-                    <img
-                      src={mediaSource(foto)}
-                      alt={foto.altText}
-                      width={foto.width ?? undefined}
-                      height={foto.height ?? undefined}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-            <dl className="course-facts">
-              <div>
-                <dt>Turno</dt>
-                <dd>{curso.turno}</dd>
-              </div>
-              <div>
-                <dt>Horário</dt>
-                <dd>{curso.horario}</dd>
-              </div>
-              <div>
-                <dt>Duração</dt>
-                <dd>{curso.duracao}</dd>
-              </div>
-              {curso.vagas && (
-                <div>
-                  <dt>Vagas</dt>
-                  <dd>{curso.vagas}</dd>
-                </div>
-              )}
-            </dl>
-            <details className="course-more">
-              <summary>O que você aprende</summary>
-              <ul>
-                {curso.aprende.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-              <p>
-                <strong>Onde atuar:</strong> {curso.atuacao}
-              </p>
-            </details>
-            {(curso.ementas?.some(Boolean) || curso.documentoUrl) && (
-              <details className="course-more">
-                <summary>Ementas e documento oficial</summary>
-                <dl className="course-syllabus">
-                  {curso.ementas?.map((syllabus, index) =>
-                    syllabus ? (
-                      <div key={index}>
-                        <dt>{courseStageLabel(mode, index + 1)}</dt>
-                        <dd>{syllabus}</dd>
-                      </div>
-                    ) : null,
-                  )}
-                </dl>
-                {curso.documentoUrl && (
-                  <a href={curso.documentoUrl} rel="noreferrer">
-                    Abrir documento oficial
-                  </a>
-                )}
-              </details>
-            )}
-          </article>
+          <CourseCard
+            key={curso.slug}
+            course={curso}
+            photos={photosOf(curso.imagens)}
+            symbol={
+              curso.simbolo ? (
+                <img
+                  src={mediaSource(curso.simbolo)}
+                  alt={curso.simbolo.altText}
+                />
+              ) : simbolos[curso.sigla] ? (
+                <img src={simbolos[curso.sigla]} alt="" />
+              ) : (
+                curso.sigla
+              )
+            }
+          />
         ))}
-    </div>
+    </CardGrid>
   );
 }
 
-type ProjectCard = ReturnType<typeof publishedProjects>[number] & {
+type ProjectCardData = ReturnType<typeof publishedProjects>[number] & {
   imagens: PublicMediaItem[];
   filme: PublicMediaItem | undefined;
 };
@@ -190,7 +130,7 @@ type ProjectCard = ReturnType<typeof publishedProjects>[number] & {
 function projectCards(
   edits: ProjectEdit[] | undefined,
   media: PublicMediaItem[],
-): ProjectCard[] {
+): ProjectCardData[] {
   const images = new Map(
     media.filter((m) => m.kind === 'IMAGE').map((m) => [m.id, m]),
   );
@@ -209,68 +149,30 @@ function ProjectList({
   projects,
 }: {
   mode: Modalidade;
-  projects: ProjectCard[];
+  projects: ProjectCardData[];
 }) {
   const list = projects.filter((projeto) => projeto.modalidade === mode);
   if (!list.length)
     return <p className="muted">Em breve, os projetos desta modalidade.</p>;
   return (
-    <div className="project-grid">
+    <CardGrid>
       {list.map((projeto) => (
-        <article key={projeto.id} className="project-card">
-          {projeto.imagens.length > 0 && (
-            <ul
-              className="course-photos"
-              aria-label={`Fotos de ${projeto.titulo}`}
-            >
-              {projeto.imagens.map((foto) => (
-                <li key={foto.id}>
-                  <img
-                    src={mediaSource(foto)}
-                    alt={foto.altText}
-                    width={foto.width ?? undefined}
-                    height={foto.height ?? undefined}
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-          {projeto.filme && (
-            <video
-              className="project-video"
-              src={mediaSource(projeto.filme)}
-              poster={
-                projeto.filme.poster ? mediaPoster(projeto.filme) : undefined
-              }
-              controls
-              preload="none"
-              aria-label={projeto.filme.altText}
-            />
-          )}
-          <span className="project-meta">
-            {projeto.destaque && (
-              <strong className="project-highlight">Destaque · </strong>
-            )}
-            {projeto.ano} · {projeto.cursos}
-          </span>
-          <h3>{projeto.titulo}</h3>
-          <p>{projeto.resumo}</p>
-          {projeto.descricao && (
-            <details className="course-more">
-              <summary>Saiba mais</summary>
-              <p>{projeto.descricao}</p>
-            </details>
-          )}
-          {projeto.link && (
-            <a href={projeto.link} rel="noreferrer">
-              Ler mais <span aria-hidden="true">↗</span>
-            </a>
-          )}
-        </article>
+        <ProjectCard
+          key={projeto.id}
+          project={projeto}
+          photos={photosOf(projeto.imagens)}
+          video={
+            projeto.filme && {
+              src: mediaSource(projeto.filme),
+              poster: projeto.filme.poster
+                ? mediaPoster(projeto.filme)
+                : undefined,
+              alt: projeto.filme.altText,
+            }
+          }
+        />
       ))}
-    </div>
+    </CardGrid>
   );
 }
 
