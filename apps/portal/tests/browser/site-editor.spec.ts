@@ -192,6 +192,14 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await entry.getByLabel('Título').fill('Marco fictício');
     await entry.getByLabel('Texto', { exact: true }).fill('Texto de teste.');
     await page.getByRole('button', { name: 'Subir marco 5' }).press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'Subir marco 4' }),
+    ).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByRole('button', { name: 'Subir marco 3' }),
+    ).toBeFocused();
+    await page.getByRole('button', { name: 'Descer marco 3' }).press('Enter');
     await page
       .getByRole('link', { name: 'Ver prévia da linha do tempo' })
       .click();

@@ -1,6 +1,12 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
 import { SchoolTimeline } from '../../../../../../shared/site-content/school-timeline';
@@ -82,6 +88,7 @@ export default function SiteEditor() {
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [spaceIndex, setSpaceIndex] = useState(0);
+  const timelineFocus = useRef<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -124,6 +131,13 @@ export default function SiteEditor() {
   const space = estrutura[spaceIndex];
   const spaceEdit = content?.spaces?.[space.slug] ?? initialSpace(space);
 
+  useLayoutEffect(() => {
+    if (timelineFocus.current !== null) {
+      document.getElementById(timelineFocus.current)?.focus();
+      timelineFocus.current = null;
+    }
+  }, [timeline]);
+
   function updateSpace(fields: Partial<SpaceEdit>) {
     setContent(
       (current) =>
@@ -142,6 +156,11 @@ export default function SiteEditor() {
     const entries = [...timeline];
     const target = index + offset;
     [entries[index], entries[target]] = [entries[target], entries[index]];
+    const canMoveAgain =
+      target + offset >= 0 && target + offset < entries.length;
+    timelineFocus.current = canMoveAgain
+      ? `editor-move-${target}-${offset}`
+      : `editor-entry-${target}`;
     setContent({ ...content, timeline: entries });
   }
 
@@ -314,6 +333,8 @@ export default function SiteEditor() {
               {timeline.map((entry, index) => (
                 <fieldset
                   key={index}
+                  id={`editor-entry-${index}`}
+                  tabIndex={-1}
                   className={`${styles.paragraph} ${styles.timelineEntry}`}
                 >
                   <legend>Marco {index + 1}</legend>
@@ -361,6 +382,7 @@ export default function SiteEditor() {
                       type="button"
                       className="ete-button ete-button--secondary"
                       aria-label={`Subir marco ${index + 1}`}
+                      id={`editor-move-${index}--1`}
                       disabled={editingDisabled || index === 0}
                       onClick={() => moveEntry(index, -1)}
                     >
@@ -370,6 +392,7 @@ export default function SiteEditor() {
                       type="button"
                       className="ete-button ete-button--secondary"
                       aria-label={`Descer marco ${index + 1}`}
+                      id={`editor-move-${index}-1`}
                       disabled={
                         editingDisabled || index === timeline.length - 1
                       }
