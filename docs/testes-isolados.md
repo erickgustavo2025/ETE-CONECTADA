@@ -78,6 +78,10 @@ Após a integração, `test:cleanup` confere que as tabelas de dados estão vazi
 
 A remoção do contêiner segue com `always()`, independentemente do resultado da conferência de limpeza. Registros residuais são sinalizados, não apagados para disfarçar a falha. PDFs sintéticos temporários e processos restantes em encerramentos abruptos são descartados junto com a VM hospedada. As saídas dos testes ficam nos logs do Actions, sem tokens, senhas ou connection strings; não se publicam PDFs como artifacts. O job não depende de servidor, seed, e-mail ou banco da escola.
 
+## Navegador no GitHub Actions
+
+As jornadas em navegador (`npm run test:browser`) rodam no job **Jornadas em navegador**, dividido em 3 partes paralelas pelo `--shard` do Playwright. Cada parte prepara o próprio banco descartável, aplica as migrações, roda os specs da sua parte, confere a limpeza com `test:cleanup` e remove o banco. Um spec novo entra sozinho em alguma das partes. Para repetir uma parte localmente, passe o mesmo argumento: `npm run test:browser --workspace @ete-conectada/portal -- --shard=2/3`.
+
 ## Acessos fixos para demonstração local
 
 Para explorar as telas, use um banco local separado dos testes automáticos e dos dados da escola. Prepare um banco novo e identificado como acima. Execute os comandos na raiz. Crie e configure um papel dedicado para a demonstração conforme o [guia do banco](../apps/portal/prisma/README.md).

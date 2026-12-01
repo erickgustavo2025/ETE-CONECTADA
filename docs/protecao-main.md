@@ -6,6 +6,7 @@ Antes do merge, o outro dev revisa o PR e os checks aplicáveis precisam passar 
 
 - **Só documentação.** Se todo o diff do PR modificar apenas arquivos Markdown regulares em `docs/` ou o `README.md` da raiz, o GitHub confere formatação, espaços no diff, workflows e análise de segurança. Na revisão, confira os links e as instruções alteradas.
 - **Código ou PR misto.** Mudanças fora desse conjunto, inclusive scripts, dados ou arquivos de configuração em `docs/`, disparam a bateria completa. Mover um arquivo para `docs/` também conta como alteração no caminho original.
+- **Imagens Docker em PR.** O workflow de imagens não roda quando o PR só altera documentação, testes dos apps (`apps/*/tests/`, `apps/portal/scripts/test-*`) ou workflows e scripts usados apenas pelo CI. Qualquer outro arquivo mantém as imagens rodando. A lista fica em `.github/scripts/classify-pr.py`.
 - **Main e execução manual.** A bateria completa permanece nesses eventos. A publicação de imagens exige CI e segurança aprovados para o mesmo commit na `main`.
 
 ## Situação conferida em 12/10/2026
@@ -27,13 +28,14 @@ No GitHub, abra Settings → Branches e configure uma regra para `main`, caso a 
 
 Checks do workflow CI, com origem GitHub Actions:
 
-| Check                                              | Cobertura                                                            |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                            |
-| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                  |
-| `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build         |
-| `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza  |
-| `Barrar branch de demonstração`                    | Reprova PR que traz a branch `demo-fap` (direto ou por outra branch) |
+| Check                                              | Cobertura                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `Escopo do CI / Classificar alterações`            | Verifica o escopo no merge de teste do PR                                      |
+| `Formatação da documentação`                       | Formatação e espaços em PRs somente de documentação                            |
+| `Build dos dois apps`                              | Tipos, lint, formatação alterada, unitários, guardas e build                   |
+| `Migrações e integração em PostgreSQL descartável` | Migrações/schema/reexecução, cadastro, declarações, banco e limpeza            |
+| `Jornadas em navegador (1/3)`, `(2/3)` e `(3/3)`   | Specs de navegador divididos em 3 partes paralelas, cada uma com banco próprio |
+| `Barrar branch de demonstração`                    | Reprova PR que traz a branch `demo-fap` (direto ou por outra branch)           |
 
 Os nomes foram conferidos nos checks da `main`; se forem renomeados no workflow, atualize a regra. Não selecione os jobs genéricos do Dependabot como substitutos destes checks. A auditoria periódica mantém alertas Prisma conhecidos para triagem; não foi configurada como gate desta regra.
 

@@ -6,6 +6,9 @@ on:
       docs_only:
         description: PR que altera apenas Markdown de documentação
         value: ${{ jobs.classify.outputs.docs_only }}
+      images_unaffected:
+        description: PR que não altera nada usado pelas imagens nem pelo workflow delas
+        value: ${{ jobs.classify.outputs.images_unaffected }}
 
 permissions: {}
 
@@ -18,6 +21,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
+      images_unaffected: ${{ steps.scope.outputs.images_unaffected }}
     steps:
       - name: Obter merge de teste e seus pais
         if: github.event_name == 'pull_request'
@@ -35,11 +39,20 @@ jobs:
         run: |
           set -euo pipefail
           docs_only=false
+          images_unaffected=false
           if [[ "$EVENT_NAME" == pull_request ]] &&
             git cat-file -e 'HEAD^1:.github/scripts/classify-pr.py' 2>/dev/null; then
             # A versão da base avalia o PR, inclusive mudanças no classificador.
-            docs_only=$(git show 'HEAD^1:.github/scripts/classify-pr.py' | python3 - "$PR_BASE" "$PR_HEAD")
+            classifier=$(git show 'HEAD^1:.github/scripts/classify-pr.py')
+            docs_only=$(python3 - "$PR_BASE" "$PR_HEAD" <<<"$classifier")
+            # Base sem o modo de imagens: as imagens rodam como antes.
+            if grep -q '^def images_unaffected' <<<"$classifier"; then
+              images_unaffected=$(python3 - images "$PR_BASE" "$PR_HEAD" <<<"$classifier")
+            fi
           fi
           [[ "$docs_only" == true || "$docs_only" == false ]]
+          [[ "$images_unaffected" == true || "$images_unaffected" == false ]]
           printf 'docs_only=%s\n' "$docs_only" >> "$GITHUB_OUTPUT"
+          printf 'images_unaffected=%s\n' "$images_unaffected" >> "$GITHUB_OUTPUT"
           printf 'Somente documentação: %s\n' "$docs_only"
+          printf 'Sem efeito nas imagens: %s\n' "$images_unaffected"
