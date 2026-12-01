@@ -4,7 +4,7 @@ Seed, `test:db`, `test:registration`, `test:declarations`, `test:session` e `tes
 
 ## Preparar o banco
 
-Use Node.js 24, `npm ci` e um PostgreSQL **novo e descartável**, acessível exclusivamente em loopback. Para execução local, a instalação do PostgreSQL é uma pré-condição. O exemplo usa porta 55432 e um usuário local de teste. Adapte somente para a sua instância descartável. O CI provisiona sua própria instância, conforme a seção abaixo; não provisiona VPS nem produção.
+Use Node.js 26, `npm ci` e um PostgreSQL **novo e descartável**, acessível exclusivamente em loopback. Para execução local, a instalação do PostgreSQL é uma pré-condição. O exemplo usa porta 55432 e um usuário local de teste. Adapte somente para a sua instância descartável. O CI provisiona sua própria instância, conforme a seção abaixo; não provisiona VPS nem produção.
 
 Crie o banco e uma identidade própria (UUID gerado, por exemplo, com `node -e 'console.log(require("node:crypto").randomUUID())'`). Em `psql`, conectado ao PostgreSQL descartável:
 

@@ -9,7 +9,7 @@ assert.ok(['site', 'portal'].includes(app));
 assert.equal(process.env.NODE_ENV, 'production');
 assert.equal(
   process.versions.node,
-  '24.22.1',
+  '26.13.1',
   'Runtime Node fora da revisão conferida.',
 );
 assert.notEqual(
