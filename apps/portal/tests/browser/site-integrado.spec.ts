@@ -176,11 +176,12 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     await page
       .getByLabel('Resumo do espaço')
       .fill('Resumo integrado das salas, versão 1.');
+    // O resumo aparece no cartão do carrossel e na página do espaço.
     await expect(
       page
         .getByRole('region', { name: 'Prévia do espaço' })
         .getByText('Resumo integrado das salas, versão 1.'),
-    ).toBeVisible();
+    ).toHaveCount(2);
     await page.getByRole('button', { name: 'Salvar rascunho' }).first().click();
     await expect(page.getByText(/Rascunho salvo/).first()).toBeVisible();
 

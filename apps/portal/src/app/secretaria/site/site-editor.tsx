@@ -3,6 +3,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -15,6 +16,9 @@ import {
   SchoolNumber,
   SchoolNumbersBand,
 } from '../../../../../../shared/site-content/school-numbers';
+import { SpaceCard } from '../../../../../../shared/site-content/space-card';
+import { SpaceDetail } from '../../../../../../shared/site-content/space-detail';
+import { StructureIcon } from '../../../../../../shared/site-content/structure-icons';
 import { SchoolHero } from '../../../../../../shared/site-content/school-hero';
 import { SchoolAbout } from '../../../../../../shared/site-content/school-about';
 import { SchoolLocation } from '../../../../../../shared/site-content/school-location';
@@ -52,6 +56,7 @@ import SiteMaintenancePanel from './site-maintenance-panel';
 import LibraryImagePicker from './portrait-picker';
 import IdentityMediaFields from './identity-media-fields';
 import SpaceMediaFields from './space-media-fields';
+import { libraryFile, libraryPhotos, libraryVideo } from './library-preview';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -110,9 +115,19 @@ export default function SiteEditor() {
   const scrollAfterSwitch = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   const previewRef = useRef<HTMLElement>(null);
-  // Versão atual de cada imagem da biblioteca, para a prévia mostrar a mesma foto do site.
-  const [libraryImages, setLibraryImages] = useState<Record<string, string>>(
-    {},
+  // Biblioteca com a versão atual de cada item, para a prévia mostrar as
+  // mesmas fotos e vídeos do site.
+  const [library, setLibrary] = useState<MediaItemState[]>([]);
+  const libraryImages = useMemo(
+    () =>
+      Object.fromEntries(
+        library
+          .filter(
+            (item) => item.kind === 'IMAGE' && item.public && !item.removed,
+          )
+          .map((item) => [item.id, libraryFile(item)]),
+      ),
+    [library],
   );
 
   useEffect(() => {
@@ -126,18 +141,7 @@ export default function SiteEditor() {
       .then((response) => (response.ok ? response.json() : { items: [] }))
       .then(({ items }: { items?: MediaItemState[] }) => {
         if (controller.signal.aborted || !Array.isArray(items)) return;
-        setLibraryImages(
-          Object.fromEntries(
-            items
-              .filter(
-                (item) => item.kind === 'IMAGE' && item.public && !item.removed,
-              )
-              .map((item) => [
-                item.id,
-                `/api/secretaria/midia/${item.versionId}`,
-              ]),
-          ),
-        );
+        setLibrary(items);
       })
       .catch(() => {
         // Sem a lista, a prévia mostra a marca no lugar da foto.
@@ -236,6 +240,9 @@ export default function SiteEditor() {
   const editingDisabled = busy || conflict;
   const space = estrutura[spaceIndex];
   const spaceEdit = content?.spaces?.[space.slug] ?? initialSpace(space);
+  const spaceCover = spaceEdit.midia?.capa
+    ? libraryPhotos([spaceEdit.midia.capa], library)[0]
+    : undefined;
 
   useLayoutEffect(() => {
     if (timelineFocus.current !== null) {
@@ -1133,23 +1140,46 @@ export default function SiteEditor() {
                 )}
                 {contact.footer && <p>{contact.footer}</p>}
               </section>
-              <section aria-label="Prévia do espaço">
-                <h3>{spaceEdit.nome}</h3>
-                {!spaceEdit.visivel && <p>Oculto no site</p>}
-                <p>{spaceEdit.resumo}</p>
-                <p>{spaceEdit.descricao}</p>
-                {spaceEdit.capacidade && (
-                  <p>Capacidade para {spaceEdit.capacidade} pessoas</p>
+              <section
+                aria-label="Prévia do espaço"
+                className={`${styles.sitePreview} ${styles.fullFrame}`}
+              >
+                {!spaceEdit.visivel && (
+                  <p className={styles.numbersNote}>
+                    Oculto no site: o espaço não aparece no carrossel nem tem
+                    página. A prévia mostra como ele ficaria.
+                  </p>
                 )}
-                {spaceEdit.destaques.some((item) => item.trim()) && (
-                  <ul>
-                    {spaceEdit.destaques
-                      .filter((item) => item.trim())
-                      .map((item, index) => (
-                        <li key={index}>{item}</li>
-                      ))}
-                  </ul>
-                )}
+                <div className={styles.spaceCardPreview}>
+                  <SpaceCard
+                    space={{ ...space, ...spaceEdit }}
+                    image={spaceCover?.src}
+                    link={(className, children) => (
+                      <div className={className}>{children}</div>
+                    )}
+                  />
+                </div>
+                <SpaceDetail
+                  level={3}
+                  space={{
+                    ...space,
+                    ...spaceEdit,
+                    destaques: spaceEdit.destaques.filter((item) =>
+                      item.trim(),
+                    ),
+                  }}
+                  capacity={spaceEdit.capacidade}
+                  containerClassName={styles.heroPreview}
+                  visual={
+                    spaceCover ? (
+                      <img src={spaceCover.src} alt={spaceCover.alt} />
+                    ) : (
+                      <StructureIcon name={space.icone} />
+                    )
+                  }
+                  photos={libraryPhotos(spaceEdit.midia?.fotos ?? [], library)}
+                  video={libraryVideo(spaceEdit.midia?.video, library)}
+                />
               </section>
               <p className={styles.version}>
                 {state.published

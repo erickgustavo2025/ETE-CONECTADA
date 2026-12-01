@@ -357,6 +357,12 @@
   font-size: 0.875rem;
 }
 
+/* Cartão do espaço no carrossel: no site ele tem cerca de 280 px. */
+.spaceCardPreview {
+  max-width: 18rem;
+  padding: clamp(16px, 4vw, 24px);
+}
+
 /* Margem do texto da abertura na prévia (no site é o .container). */
 .heroPreview {
   padding-inline: clamp(16px, 6cqi, 48px);
