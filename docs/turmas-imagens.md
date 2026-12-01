@@ -4,6 +4,12 @@ O código da turma vem da planilha (1A DS, 3A DS…) e não muda. Além dele, a 
 
 Em **Alunos**, cada turma aparece num cartão com capa. Sem imagem enviada, a capa usa a arte do curso (`apps/portal/public/images/cursos`). A secretaria troca ou remove a imagem pelo botão da capa.
 
+## Turma inteira sem a planilha do sistema
+
+Quando a turma não vem pela exportação XLS, a secretaria usa **Cadastrar turma** (código, curso, série ou módulo e ano). Logo depois de salvar, **Editar turma** abre para dar nome e foto, que são opcionais.
+
+No cartão da turma, **Importar lista de alunos** recebe as linhas coladas da planilha (Excel ou Google Planilhas): matrícula, nome, nascimento e até duas filiações. A linha de títulos é ignorada. A prévia (`previewStudents` em `POST /api/secretaria/alunos/administracao`) não grava nada e mostra o que acontece com cada linha. A confirmação (`confirmStudents`) inclui a lista inteira numa transação, pelas mesmas regras do cadastro individual, com um registro de cadastro manual por aluno. Até 80 alunos por vez. Se uma linha tiver problema, nenhum aluno entra e o erro informa a linha e a matrícula. As matrículas entram como "a conferir", como no cadastro individual.
+
 ## Envio
 
 - Tipos aceitos: JPG, PNG e WebP, conferidos pelos primeiros bytes do arquivo. Extensão e tipo informados pelo navegador não contam.

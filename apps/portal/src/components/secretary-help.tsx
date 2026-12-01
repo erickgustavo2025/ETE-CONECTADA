@@ -51,6 +51,17 @@ const guides: {
     ],
   },
   {
+    title: 'Colocar uma turma inteira de uma vez, sem a planilha do sistema',
+    steps: [
+      'Abra Alunos. Se a turma ainda não existe, clique em Cadastrar turma: informe o código, o curso, a série ou módulo e o ano. Em seguida, dê um nome e uma foto à turma, se quiser.',
+      'No cartão da turma, clique em Importar lista de alunos.',
+      'Na sua planilha (Excel ou Google Planilhas), selecione as colunas matrícula, nome, nascimento e, se tiver, pai ou mãe e outro responsável, nessa ordem. Copie e cole na caixa. A linha de títulos pode vir junto.',
+      'Clique em Conferir lista. Nada é gravado nesse passo: o portal mostra o que acontece com cada aluno e aponta as linhas com problema.',
+      'Clique em Incluir alunos na turma e depois confirme as matrículas, como no passo a passo acima.',
+    ],
+    note: 'Até 80 alunos por vez. Se uma linha tiver problema, nenhum aluno é incluído: corrija e confira de novo.',
+  },
+  {
     title: 'Bloquear ou liberar um aluno',
     intro:
       'Bloquear o acesso desconecta o aluno do portal. Bloquear novas declarações mantém o acesso e os downloads antigos. Nenhum bloqueio cancela documento já emitido.',
