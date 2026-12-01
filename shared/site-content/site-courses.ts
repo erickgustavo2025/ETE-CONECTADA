@@ -121,6 +121,14 @@ export const cursos: Curso[] = [
 ];
 
 // O que a secretaria edita de cada curso. Fotos são ids da biblioteca.
+// Símbolos originais por sigla. Os dois apps servem os mesmos arquivos em
+// /images/cursos, então o site e a prévia do editor mostram o mesmo desenho.
+export const courseSymbols: Record<string, string> = {
+  ADM: '/images/cursos/adm.svg',
+  DS: '/images/cursos/ds.svg',
+  ENF: '/images/cursos/enfermagem.svg',
+};
+
 export type CourseEdit = {
   nome: string;
   resumo: string;

@@ -30,11 +30,7 @@ export const patrono = {
 };
 
 // Símbolos das profissões usados nos cartões dos cursos.
-export const simbolos: Record<string, string> = {
-  ADM: '/images/cursos/adm.svg',
-  DS: '/images/cursos/ds.svg',
-  ENF: '/images/cursos/enfermagem.svg',
-};
+export { courseSymbols as simbolos } from '../../../shared/site-content/site-courses';
 
 export { cursos } from '../../../shared/site-content/site-courses';
 export type { Curso } from '../../../shared/site-content/site-courses';
