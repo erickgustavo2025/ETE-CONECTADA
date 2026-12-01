@@ -5,13 +5,7 @@ import type { Modalidade } from '../../../shared/site-content/site-courses';
 import { patronName } from '../../../shared/site-content/site-content';
 export type { Modalidade };
 
-// Matrículas distintas com situação Matriculado nas listas da secretaria de outubro de 2026.
-export const matriculasDeReferencia = {
-  integrado: 503,
-  subsequente: 308,
-  total: 811,
-  periodo: 'out/2026',
-};
+export { matriculasDeReferencia } from '../../../shared/site-content/site-content';
 
 export const escola = {
   nome: 'ETE Advogado José David Gil Rodrigues',

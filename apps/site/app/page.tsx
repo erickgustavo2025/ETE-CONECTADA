@@ -1,5 +1,9 @@
 import Image from 'next/image';
 import { resolveIdentityMedia } from '../../../shared/site-content/site-identity';
+import {
+  SchoolNumber,
+  SchoolNumbersBand,
+} from '../../../shared/site-content/school-numbers';
 import { SchoolHero } from '../../../shared/site-content/school-hero';
 import { SchoolAbout } from '../../../shared/site-content/school-about';
 import { SchoolLocation } from '../../../shared/site-content/school-location';
@@ -379,21 +383,17 @@ export default async function Home() {
           }
         />
 
-        <section className="numbers" aria-label="A escola em números">
-          <ul className="container numbers-grid">
-            <EnrollmentNumbers initial={liveNumbers} live={showLiveNumbers} />
-            <li>
-              <strong>
-                <CountUp value={numeros.classrooms} />
-              </strong>
-              <span>salas de aula</span>
-            </li>
-            <li>
-              <strong>{numeros.foundedYear}</strong>
-              <span>ano de inauguração</span>
-            </li>
-          </ul>
-        </section>
+        <SchoolNumbersBand listClassName="container">
+          <EnrollmentNumbers initial={liveNumbers} live={showLiveNumbers} />
+          <SchoolNumber
+            value={<CountUp value={numeros.classrooms} />}
+            label="salas de aula"
+          />
+          <SchoolNumber
+            value={numeros.foundedYear}
+            label="ano de inauguração"
+          />
+        </SchoolNumbersBand>
 
         <section id="sobre" className="about container">
           <div className="about-intro">

@@ -9,6 +9,10 @@ import {
 } from 'react';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
+import {
+  SchoolNumber,
+  SchoolNumbersBand,
+} from '../../../../../../shared/site-content/school-numbers';
 import { SchoolHero } from '../../../../../../shared/site-content/school-hero';
 import { SchoolAbout } from '../../../../../../shared/site-content/school-about';
 import { SchoolLocation } from '../../../../../../shared/site-content/school-location';
@@ -17,6 +21,7 @@ import type { MediaItemState } from '@/lib/media-library';
 import {
   heroFields,
   initialNumbers,
+  matriculasDeReferencia,
   patronName,
   initialHero,
   initialPatron,
@@ -882,7 +887,7 @@ export default function SiteEditor() {
               </section>
               <section
                 aria-label="Prévia da abertura"
-                className={`${styles.sitePreview} ${styles.heroFrame}`}
+                className={`${styles.sitePreview} ${styles.fullFrame}`}
               >
                 <SchoolHero
                   schoolName={content.schoolName || 'Nome da escola'}
@@ -922,6 +927,50 @@ export default function SiteEditor() {
                     </span>
                   )}
                 />
+              </section>
+              <section
+                aria-label="Prévia dos números da escola"
+                className={`${styles.sitePreview} ${styles.fullFrame}`}
+              >
+                <SchoolNumbersBand listClassName={styles.numbersPreview}>
+                  <SchoolNumber
+                    main
+                    value={matriculasDeReferencia.total.toLocaleString('pt-BR')}
+                    label={`matrículas em ${matriculasDeReferencia.periodo}`}
+                  />
+                  <SchoolNumber
+                    value={matriculasDeReferencia.integrado.toLocaleString(
+                      'pt-BR',
+                    )}
+                    label="no Integrado"
+                  />
+                  <SchoolNumber
+                    value={matriculasDeReferencia.subsequente.toLocaleString(
+                      'pt-BR',
+                    )}
+                    label="no Subsequente"
+                  />
+                  <SchoolNumber
+                    value={
+                      Number.isFinite(numeros.classrooms)
+                        ? numeros.classrooms.toLocaleString('pt-BR')
+                        : '—'
+                    }
+                    label="salas de aula"
+                  />
+                  <SchoolNumber
+                    value={
+                      Number.isFinite(numeros.foundedYear)
+                        ? numeros.foundedYear
+                        : '—'
+                    }
+                    label="ano de inauguração"
+                  />
+                </SchoolNumbersBand>
+                <p className={styles.numbersNote}>
+                  Os totais de alunos são de referência; com os números ao vivo
+                  ligados, o site mostra as matrículas atuais.
+                </p>
               </section>
               <section
                 aria-label="Prévia da história e do patrono"

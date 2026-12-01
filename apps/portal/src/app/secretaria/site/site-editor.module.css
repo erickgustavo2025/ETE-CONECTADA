@@ -287,11 +287,23 @@
   object-fit: cover;
 }
 
-/* A abertura ocupa o quadro inteiro, como a tela de um celular; a prévia
+/* Abertura e números ocupam o quadro inteiro, como na tela do site; a prévia
    estreita (até 258 px em 320) precisa de toda a largura para o título. */
-.heroFrame {
+.fullFrame {
   padding: 0;
   overflow: hidden;
+}
+
+/* Margem dos números na prévia (no site é o .container). */
+.numbersPreview {
+  padding-inline: clamp(16px, 6cqi, 48px);
+}
+
+.numbersNote {
+  margin: 0;
+  padding: 0.75rem clamp(16px, 4vw, 24px);
+  color: var(--muted);
+  font-size: 0.875rem;
 }
 
 /* Margem do texto da abertura na prévia (no site é o .container). */

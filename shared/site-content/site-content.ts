@@ -56,6 +56,16 @@ export const initialHero: HeroContent = {
   caption: 'Da nossa ETE. Para a nossa comunidade.',
 };
 
+// Matrículas distintas com situação Matriculado nas listas da secretaria de outubro de 2026.
+// O site mostra estes totais enquanto os números ao vivo estão desligados, e a
+// prévia da Personalização também.
+export const matriculasDeReferencia = {
+  integrado: 503,
+  subsequente: 308,
+  total: 811,
+  periodo: 'out/2026',
+};
+
 // Números da faixa "A escola em números" que não vêm do banco de matrículas.
 export type SiteNumbers = { classrooms: number; foundedYear: number };
 export const initialNumbers: SiteNumbers = {

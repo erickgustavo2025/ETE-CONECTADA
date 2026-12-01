@@ -261,39 +261,6 @@ main {
   font-size: 13px;
 }
 
-/* Números */
-.numbers {
-  background: var(--white);
-  border-bottom: 1px solid var(--border);
-}
-.numbers-grid {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 24px 32px;
-  margin-block: 0;
-  padding: 36px 0;
-  list-style: none;
-}
-.numbers-grid li {
-  display: flex;
-  flex-direction: column;
-  min-width: 120px;
-}
-.numbers-grid strong {
-  font: 800 clamp(32px, 3.4vw, 44px) / 1.1 var(--font-display);
-  letter-spacing: -0.04em;
-  color: var(--navy);
-  font-variant-numeric: tabular-nums;
-}
-.numbers-grid .number-main strong {
-  color: var(--blue);
-}
-.numbers-grid li > span {
-  color: var(--muted);
-  font-size: 15px;
-}
-
 /* Seções */
 .section-head {
   max-width: 640px;
@@ -889,14 +856,6 @@ figure.space-gallery {
   .hero-video-toggle {
     right: 16px;
     bottom: 16px;
-  }
-  .numbers-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    padding-block: 28px;
-  }
-  .numbers-grid li {
-    min-width: 0;
   }
   .band,
   .structure {
