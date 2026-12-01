@@ -274,6 +274,18 @@ jobs:
         env:
           BROWSERS_CACHED: ${{ steps.browsers.outputs.cache-hit }}
 
+      - name: Restaurar cache de compilação do Next
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/portal/.next/dev/cache
+            apps/portal/.next/cache/webpack
+            apps/site/.next/dev/cache
+            apps/site/.next/cache/webpack
+          key: next-tests-${{ matrix.shard }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
+          restore-keys: |
+            next-tests-${{ matrix.shard }}-${{ hashFiles('package-lock.json') }}-
+
       - name: Testar jornadas em navegador com dados sintéticos
         run: npm run test:browser --workspace @ete-conectada/portal -- --shard=${{ matrix.shard }}/3 --global-timeout=900000
         env:
@@ -289,6 +301,17 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Guardar cache de compilação do Next
+        if: github.event_name == 'push'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            apps/portal/.next/dev/cache
+            apps/portal/.next/cache/webpack
+            apps/site/.next/dev/cache
+            apps/site/.next/cache/webpack
+          key: next-tests-${{ matrix.shard }}-${{ hashFiles('package-lock.json') }}-${{ github.sha }}
 
       - name: Remover somente o banco desta execução
         if: always()
