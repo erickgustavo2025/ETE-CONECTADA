@@ -14,12 +14,12 @@ import { escola } from '../content/escola';
 
 type Portal = { href: string; developmentPort?: number } | null;
 
-const links = [
-  { href: '/#sobre', label: 'A escola' },
-  { href: '/#cursos', label: 'Cursos' },
-  { href: '/#estrutura', label: 'Estrutura' },
-  { href: '/#projetos', label: 'Projetos' },
-  { href: '/#localizacao', label: 'Como chegar' },
+const sections = [
+  { hash: '#sobre', label: 'A escola' },
+  { hash: '#cursos', label: 'Cursos' },
+  { hash: '#estrutura', label: 'Estrutura' },
+  { hash: '#projetos', label: 'Projetos' },
+  { hash: '#localizacao', label: 'Como chegar' },
 ];
 
 export function BrandImage({
@@ -72,13 +72,20 @@ function StateMarks({ identity }: { identity?: PublishedIdentityMedia }) {
   );
 }
 
+// home: '/' no site publicado; '/previa' na prévia da secretaria (EC-161).
 export function SiteHeader({
   portal,
   identity,
+  home = '/',
 }: {
   portal: Portal;
   identity?: PublishedIdentityMedia;
+  home?: string;
 }) {
+  const links = sections.map((section) => ({
+    href: home + section.hash,
+    label: section.label,
+  }));
   return (
     <>
       <a className="skip-link" href="#conteudo">
@@ -102,7 +109,7 @@ export function SiteHeader({
         <div className="container header-inner">
           <a
             className="brand"
-            href="/"
+            href={home}
             aria-label="ETE Conectada, página inicial"
           >
             <BrandImage

@@ -21,7 +21,13 @@ function Chevron({ direction }: { direction: 'left' | 'right' }) {
   );
 }
 
-export default function StructureCarousel({ items }: { items: Estrutura[] }) {
+export default function StructureCarousel({
+  items,
+  basePath = '/estrutura',
+}: {
+  items: Estrutura[];
+  basePath?: string;
+}) {
   const track = useRef<HTMLUListElement>(null);
   const [state, setState] = useState({
     start: true,
@@ -120,7 +126,7 @@ export default function StructureCarousel({ items }: { items: Estrutura[] }) {
               space={item}
               image={item.imagem}
               link={(className, children) => (
-                <Link className={className} href={`/estrutura/${item.slug}`}>
+                <Link className={className} href={`${basePath}/${item.slug}`}>
                   {children}
                 </Link>
               )}
