@@ -4,7 +4,7 @@ Use este caminho para editar o projeto e experimentar o primeiro acesso, o paine
 
 ## Primeira vez
 
-Instale o Node.js 24 da versão indicada em [`.nvmrc`](../.nvmrc) e inicie o Docker com Compose V2. No Windows, use Bash no WSL com a integração do Docker Desktop ativa.
+Instale o Node.js 26 da versão indicada em [`.nvmrc`](../.nvmrc) e inicie o Docker com Compose V2. No Windows, use Bash no WSL com a integração do Docker Desktop ativa.
 
 Na raiz do clone, rode:
 
