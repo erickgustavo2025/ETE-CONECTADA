@@ -8,6 +8,7 @@ import type {
 } from '@/lib/student-administration-types';
 import cards from './class-cards.module.css';
 import ClassImageDialog from './class-image-dialog';
+import ClassListImport from './class-list-import';
 import { ClassCover, courseNames } from './class-cover';
 export default function SchoolClassList({
   onSelect,
@@ -30,12 +31,18 @@ export default function SchoolClassList({
   const [editing, setEditing] = useState<'class' | SchoolClassSummary | null>(
     null,
   );
+  const [importing, setImporting] = useState<SchoolClassSummary | null>(null);
   const [notice, setNotice] = useState('');
-  function saved(message: string) {
+  function saved(
+    message: string,
+    created?: SchoolClassSummary & { periodLabel: string },
+  ) {
     setNotice(message);
     setEditing(null);
+    setImporting(null);
     setCursor(null);
     setRefresh((n) => n + 1);
+    if (created) setPicture(created);
   }
   useEffect(() => {
     const c = new AbortController();
@@ -321,6 +328,7 @@ export default function SchoolClassList({
                         className={'ete-button ' + cards.linkButton}
                         onClick={() => {
                           setEditing(row);
+                          setImporting(null);
                           setNotice('');
                         }}
                         aria-label={`Adicionar aluno à turma ${row.className}`}
@@ -328,7 +336,31 @@ export default function SchoolClassList({
                         + Adicionar aluno
                       </button>
                     )}
+                    {row.periodLabel && row.stage && (
+                      <button
+                        type="button"
+                        className={'ete-button ' + cards.linkButton}
+                        onClick={() => {
+                          setImporting(row);
+                          setEditing(null);
+                          setNotice('');
+                        }}
+                        aria-label={`Importar lista de alunos para a turma ${row.className}`}
+                      >
+                        Importar lista de alunos
+                      </button>
+                    )}
                   </div>
+                  {importing === row && (
+                    <div className={cards.form}>
+                      <ClassListImport
+                        mode={mode}
+                        target={row}
+                        onClose={() => setImporting(null)}
+                        onSaved={saved}
+                      />
+                    </div>
+                  )}
                   {editing === row && (
                     <div className={cards.form}>
                       <ManualSchoolForm

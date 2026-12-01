@@ -46,6 +46,11 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
     await create
       .getByRole('button', { name: 'Salvar turma', exact: true })
       .click();
+    // A turma nova abre direto em Editar turma (nome e foto são opcionais).
+    const naming = page.getByRole('dialog', { name: 'Editar turma' });
+    await expect(naming.getByText('TDS1IN-Z')).toBeVisible();
+    await naming.getByRole('button', { name: 'Voltar', exact: true }).click();
+    await expect(naming).toBeHidden();
     const row = classes.getByRole('listitem').filter({ hasText: 'TDS1IN-Z' });
     await expect(row.getByText('0 alunos', { exact: false })).toBeVisible();
     await row
@@ -102,6 +107,40 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
         where: { className: 'TDS1IN-Z', status: 'ACTIVE' },
       }),
     ).toBe(1);
+    // Turma inteira colada da planilha: confere sem gravar e inclui tudo de uma vez.
+    await row
+      .getByRole('button', {
+        name: 'Importar lista de alunos para a turma TDS1IN-Z',
+        exact: true,
+      })
+      .click();
+    const list = row.getByRole('form', {
+      name: 'Importar lista de alunos',
+      exact: true,
+    });
+    await list
+      .getByRole('textbox', { name: 'Lista de alunos', exact: true })
+      .fill(
+        'Matrícula\tNome\tNascimento\n' +
+          '00300901\tPessoa Fictícia Colada Um\t05/03/2009\n' +
+          '00300902\tPessoa Fictícia Colada Dois\t2009-04-07',
+      );
+    await list
+      .getByRole('button', { name: 'Conferir lista', exact: true })
+      .click();
+    await expect(list.getByText('2 alunos conferidos.')).toBeVisible();
+    expect(
+      await env.db.enrollment.count({ where: { className: 'TDS1IN-Z' } }),
+    ).toBe(1);
+    await list
+      .getByRole('button', { name: 'Incluir 2 alunos na turma', exact: true })
+      .click();
+    await expect(
+      classes.getByText('2 alunos incluídos na turma TDS1IN-Z.'),
+    ).toBeVisible();
+    expect(
+      await env.db.enrollment.count({ where: { className: 'TDS1IN-Z' } }),
+    ).toBe(3);
     await row
       .getByRole('button', { name: /Ver alunos da turma TDS1IN-Z/ })
       .click();
