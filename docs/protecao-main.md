@@ -6,6 +6,7 @@ Antes do merge, o outro dev revisa o PR e os checks aplicáveis precisam passar 
 
 - **Só documentação.** Se todo o diff do PR modificar apenas arquivos Markdown regulares em `docs/` ou o `README.md` da raiz, o GitHub confere formatação, espaços no diff, workflows e análise de segurança. Na revisão, confira os links e as instruções alteradas.
 - **Código ou PR misto.** Mudanças fora desse conjunto, inclusive scripts, dados ou arquivos de configuração em `docs/`, disparam a bateria completa. Mover um arquivo para `docs/` também conta como alteração no caminho original.
+- **Imagens Docker em PR.** O workflow de imagens não roda quando o PR só altera documentação, testes dos apps (`apps/*/tests/`, `apps/portal/scripts/test-*`) ou workflows e scripts usados apenas pelo CI. Qualquer outro arquivo mantém as imagens rodando. A lista fica em `.github/scripts/classify-pr.py`.
 - **Main e execução manual.** A bateria completa permanece nesses eventos. A publicação de imagens exige CI e segurança aprovados para o mesmo commit na `main`.
 
 ## Situação conferida em 12/10/2026
