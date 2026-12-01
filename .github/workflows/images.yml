@@ -23,7 +23,7 @@ jobs:
   fap:
     name: Testar laboratório FAP com as imagens publicadas
     needs: scope
-    if: needs.scope.outputs.docs_only == 'false'
+    if: needs.scope.outputs.docs_only == 'false' && needs.scope.outputs.images_unaffected != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -46,7 +46,7 @@ jobs:
   images:
     name: Construir e testar site e portal
     needs: scope
-    if: needs.scope.outputs.docs_only == 'false'
+    if: needs.scope.outputs.docs_only == 'false' && needs.scope.outputs.images_unaffected != 'true'
     runs-on: ubuntu-24.04
     permissions:
       contents: read

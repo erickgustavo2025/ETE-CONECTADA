@@ -62,7 +62,7 @@ services:
       mail:
         condition: service_started
   site:
-    image: ghcr.io/erickgustavo2025/ete-conectada-site@sha256:4992550f4e7b24c45e1ec1620ab6d34825801a0bc3b3cb36a08d52d1ed0ceae3
+    image: ghcr.io/erickgustavo2025/ete-conectada-site@sha256:e39cbd28f25aa9267a8995988e8bde1327314ca2fce2945cf393dcd9f8b49380
     platform: linux/amd64
     environment:
       SITE_PUBLIC_URL: https://site.ete.localhost:3443
@@ -70,7 +70,7 @@ services:
       PORTAL_INTERNAL_URL: http://portal:3000
     mem_limit: 512m
   portal:
-    image: ghcr.io/erickgustavo2025/ete-conectada-portal@sha256:9e8e8ac988fa9ff82709593cee875101ddb423b6f848d559b484233f80895495
+    image: ghcr.io/erickgustavo2025/ete-conectada-portal@sha256:b0a260b3ccac9a3885c7e266cc3b1ef48bc8c10a81b74dc4df44b82567bb3a1d
     platform: linux/amd64
     environment:
       <<: *local-mail
