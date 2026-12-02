@@ -24,6 +24,10 @@ RUN node scripts/check-standalone.mjs portal
 
 FROM node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS runtime
 WORKDIR /app
+# Pacotes corrigidos que a imagem oficial fixada ainda não traz: OpenSSL
+# (CVE-2026-124709, 3.5.9-r2 ou mais nova) e BusyBox (CVE-2026-140044, 1.37.0-r32
+# ou mais nova). Tirar esta linha quando a base fixada já vier com eles.
+RUN apk upgrade --no-cache libssl3 libcrypto3 busybox busybox-binsh ssl_client
 # Standalone não instala pacotes ao iniciar. Não distribuir os CLIs do build.
 RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v1.22.22 \
     && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack
