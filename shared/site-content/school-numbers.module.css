@@ -1,0 +1,51 @@
+/* Faixa "A escola em números": usada pelo site e pela prévia da
+   Personalização. O layout segue a largura da própria faixa (container). */
+.band {
+  container-type: inline-size;
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 24px 32px;
+  margin-block: 0;
+  padding: 36px 0;
+  list-style: none;
+}
+
+.grid li {
+  display: flex;
+  flex-direction: column;
+  min-width: 120px;
+}
+
+.grid strong {
+  font: 800 clamp(32px, 3.4cqi, 44px) / 1.1 var(--font-display);
+  letter-spacing: -0.04em;
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.grid .main strong {
+  color: var(--blue);
+}
+
+.grid li > span {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+@container (max-width: 650px) {
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    padding-block: 28px;
+  }
+
+  .grid li {
+    min-width: 0;
+  }
+}

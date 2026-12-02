@@ -3,15 +3,32 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type FormEvent,
+  type MouseEvent,
 } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import type { siteContentOperation } from '@/lib/site-content';
+import {
+  SchoolNumber,
+  SchoolNumbersBand,
+} from '../../../../../../shared/site-content/school-numbers';
+import { SpaceCard } from '../../../../../../shared/site-content/space-card';
+import { SpaceDetail } from '../../../../../../shared/site-content/space-detail';
+import { StructureIcon } from '../../../../../../shared/site-content/structure-icons';
+import { SchoolHero } from '../../../../../../shared/site-content/school-hero';
+import { SchoolAbout } from '../../../../../../shared/site-content/school-about';
+import { SchoolLocation } from '../../../../../../shared/site-content/school-location';
 import { SchoolTimeline } from '../../../../../../shared/site-content/school-timeline';
+import type { MediaItemState } from '@/lib/media-library';
 import {
   heroFields,
+  initialNumbers,
+  matriculasDeReferencia,
+  patronName,
   initialHero,
   initialPatron,
   initialTimeline,
@@ -23,6 +40,7 @@ import {
 } from '../../../../../../shared/site-content/site-content';
 import {
   contactLinks,
+  contactMap,
   initialSiteContact,
   siteContactFields,
   type ContactField,
@@ -38,6 +56,7 @@ import SiteMaintenancePanel from './site-maintenance-panel';
 import LibraryImagePicker from './portrait-picker';
 import IdentityMediaFields from './identity-media-fields';
 import SpaceMediaFields from './space-media-fields';
+import { libraryFile, libraryPhotos, libraryVideo } from './library-preview';
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -89,6 +108,47 @@ export default function SiteEditor() {
   const [conflict, setConflict] = useState(false);
   const [spaceIndex, setSpaceIndex] = useState(0);
   const timelineFocus = useRef<string | null>(null);
+  // No celular, formulário e prévia se alternam; em tela larga ficam lado a lado.
+  const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const viewSwitchRef = useRef<HTMLDivElement>(null);
+  const scrollAfterSwitch = useRef(false);
+  const formRef = useRef<HTMLFormElement>(null);
+  const previewRef = useRef<HTMLElement>(null);
+  // Biblioteca com a versão atual de cada item, para a prévia mostrar as
+  // mesmas fotos e vídeos do site.
+  const [library, setLibrary] = useState<MediaItemState[]>([]);
+  const [previewLink, setPreviewLink] = useState<string | null>(null);
+  const libraryImages = useMemo(
+    () =>
+      Object.fromEntries(
+        library
+          .filter(
+            (item) => item.kind === 'IMAGE' && item.public && !item.removed,
+          )
+          .map((item) => [item.id, libraryFile(item)]),
+      ),
+    [library],
+  );
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/secretaria/midia', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation: 'list' }),
+      signal: controller.signal,
+    })
+      .then((response) => (response.ok ? response.json() : { items: [] }))
+      .then(({ items }: { items?: MediaItemState[] }) => {
+        if (controller.signal.aborted || !Array.isArray(items)) return;
+        setLibrary(items);
+      })
+      .catch(() => {
+        // Sem a lista, a prévia mostra a marca no lugar da foto.
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -113,9 +173,12 @@ export default function SiteEditor() {
     content &&
     state &&
     JSON.stringify(content) !== JSON.stringify(state.draft.content);
+  // Saída já confirmada por um link: o aviso do navegador não repete a pergunta.
+  const leaveConfirmed = useRef(false);
   useEffect(() => {
     if (!dirty) return;
     function warnBeforeLeaving(event: BeforeUnloadEvent) {
+      if (leaveConfirmed.current) return;
       event.preventDefault();
       event.returnValue = '';
     }
@@ -123,13 +186,64 @@ export default function SiteEditor() {
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
   }, [dirty]);
 
+  // Qualquer link que saia do editor (menu da secretaria, "Página inicial",
+  // atalhos do topo) pede confirmação enquanto houver alterações por salvar.
+  // O beforeunload só cobre recarregar ou fechar a aba; a navegação interna
+  // do Next.js não passa por ele.
+  useEffect(() => {
+    if (!dirty) return;
+    function confirmLeaving(event: globalThis.MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return;
+      const link = (event.target as Element | null)?.closest?.('a[href]');
+      if (!(link instanceof HTMLAnchorElement)) return;
+      if (link.target && link.target !== '_self') return;
+      if (link.hasAttribute('download')) return;
+      const destination = new URL(link.href, location.href);
+      if (
+        destination.origin === location.origin &&
+        destination.pathname === location.pathname &&
+        destination.search === location.search
+      )
+        return;
+      if (
+        window.confirm('Sair do editor e descartar as alterações por salvar?')
+      ) {
+        leaveConfirmed.current = true;
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    window.addEventListener('click', confirmLeaving, true);
+    return () => window.removeEventListener('click', confirmLeaving, true);
+  }, [dirty]);
+
   const hero = content?.hero ?? initialHero;
+  const identityMedia = content?.identityMedia ?? {};
+  // Fundo da abertura na prévia: a capa ou o pôster escolhidos na biblioteca.
+  // O vídeo só toca no site; sem imagem, a prévia fica no azul da escola.
+  const heroImage =
+    (identityMedia.cover && libraryImages[identityMedia.cover]) ||
+    (identityMedia.poster && libraryImages[identityMedia.poster]) ||
+    undefined;
+  const numeros = content?.numeros ?? initialNumbers;
   const patron = content?.patron ?? initialPatron;
   const timeline = content?.timeline ?? initialTimeline;
   const contact = content?.contact ?? initialSiteContact;
   const editingDisabled = busy || conflict;
   const space = estrutura[spaceIndex];
   const spaceEdit = content?.spaces?.[space.slug] ?? initialSpace(space);
+  const spaceCover = spaceEdit.midia?.capa
+    ? libraryPhotos([spaceEdit.midia.capa], library)[0]
+    : undefined;
 
   useLayoutEffect(() => {
     if (timelineFocus.current !== null) {
@@ -174,57 +288,152 @@ export default function SiteEditor() {
       setContent(result.draft.content);
       setConflict(false);
       setNotice(message);
+      return true;
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Não foi possível concluir.',
       );
       setConflict(cause instanceof EditorRequestError && cause.status === 409);
+      return false;
     } finally {
       setBusy(false);
     }
+  }
+
+  // Mesmas regras do portal, antes de enviar.
+  function normalizedContent(edited: SiteContent) {
+    const spaces =
+      edited.spaces &&
+      Object.fromEntries(
+        Object.entries(edited.spaces).map(([slug, edit]) => [
+          slug,
+          {
+            ...edit,
+            destaques: edit.destaques.filter((item) => item.trim()),
+          },
+        ]),
+      );
+    return parseSiteContent({ ...edited, spaces });
+  }
+
+  function showFieldError(cause: unknown) {
+    setNotice('');
+    setError(
+      cause instanceof Error ? cause.message : 'Confira os campos do rascunho.',
+    );
   }
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!state || !content) return;
     try {
-      const spaces =
-        content.spaces &&
-        Object.fromEntries(
-          Object.entries(content.spaces).map(([slug, edit]) => [
-            slug,
-            {
-              ...edit,
-              destaques: edit.destaques.filter((item) => item.trim()),
-            },
-          ]),
-        );
-      const normalized = parseSiteContent({ ...content, spaces });
       void run(
         {
           operation: 'save',
           revision: state.draft.revision,
-          content: normalized,
+          content: normalizedContent(content),
         },
         'Rascunho salvo.',
       );
     } catch (cause) {
-      setNotice('');
+      showFieldError(cause);
+    }
+  }
+
+  // EC-161: salva o que estiver por salvar e abre o site inteiro com o
+  // rascunho numa aba nova. A aba abre já no clique, para o navegador não a
+  // bloquear; se bloquear, o link fica na tela.
+  async function saveAndPreview() {
+    if (!state || !content) return;
+    setPreviewLink(null);
+    let input: Operation | null = null;
+    if (dirty) {
+      try {
+        input = {
+          operation: 'save',
+          revision: state.draft.revision,
+          content: normalizedContent(content),
+        };
+      } catch (cause) {
+        showFieldError(cause);
+        return;
+      }
+    }
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    if (input && !(await run(input, 'Rascunho salvo.'))) {
+      tab?.close();
+      return;
+    }
+    setBusy(true);
+    try {
+      const response = await fetch('/api/secretaria/site/previa', {
+        method: 'POST',
+      });
+      const data = (await response.json().catch(() => ({}))) as {
+        url?: string | null;
+        error?: string;
+      };
+      if (!response.ok || !data.url)
+        throw new Error(data.error ?? 'Não foi possível abrir a prévia.');
+      if (tab) {
+        tab.location.href = data.url;
+        setNotice('Prévia aberta em outra aba.');
+      } else {
+        setPreviewLink(data.url);
+      }
+    } catch (cause) {
+      tab?.close();
       setError(
         cause instanceof Error
           ? cause.message
-          : 'Confira os campos do rascunho.',
+          : 'Não foi possível abrir a prévia.',
       );
+    } finally {
+      setBusy(false);
     }
   }
 
   const paragraphLimit = siteContentLimits.paragraphs;
+
+  function showMobileView(view: 'edit' | 'preview') {
+    scrollAfterSwitch.current = true;
+    setMobileView(view);
+  }
+
+  // Depois da troca, o painel começa logo abaixo da barra Editar / Prévia,
+  // e não no meio da página onde estava o outro painel.
+  useLayoutEffect(() => {
+    if (!scrollAfterSwitch.current) return;
+    scrollAfterSwitch.current = false;
+    const columns = columnsRef.current;
+    const bar = viewSwitchRef.current?.getBoundingClientRect().height ?? 0;
+    const top = columns?.getBoundingClientRect().top;
+    if (top !== undefined && top < bar)
+      window.scrollTo({ top: window.scrollY + top - bar - 8 });
+  }, [mobileView]);
+
+  // Um link para o painel escondido (atalhos do topo, "Ver prévia da linha do
+  // tempo", "Voltar à edição") troca o painel antes de o navegador rolar até ele.
+  function revealLinkTarget(event: MouseEvent<HTMLElement>) {
+    const link = (event.target as Element).closest('a[href^="#"]');
+    const id = link?.getAttribute('href')?.slice(1);
+    const target = id ? document.getElementById(id) : null;
+    if (!target) return;
+    const view = previewRef.current?.contains(target)
+      ? 'preview'
+      : formRef.current?.contains(target)
+        ? 'edit'
+        : null;
+    if (view && view !== mobileView) flushSync(() => setMobileView(view));
+  }
 
   return (
     <section
       className={styles.editor}
       aria-labelledby="site-editor-title"
       aria-busy={busy}
+      onClickCapture={revealLinkTarget}
     >
       <header className={styles.dashboardHeader}>
         <div>
@@ -266,19 +475,7 @@ export default function SiteEditor() {
           ['/secretaria/site/projetos', 'Projetos do site'],
           ['/secretaria/site/midia', 'Imagens e vídeos do site'],
         ].map(([href, label]) => (
-          <Link
-            key={href}
-            href={href}
-            onNavigate={(event) => {
-              if (
-                dirty &&
-                !window.confirm(
-                  'Sair do editor e descartar as alterações por salvar?',
-                )
-              )
-                event.preventDefault();
-            }}
-          >
+          <Link key={href} href={href}>
             {label}
           </Link>
         ))}
@@ -320,8 +517,33 @@ export default function SiteEditor() {
         !error && <p role="status">Carregando conteúdo…</p>
       ) : (
         <>
-          <div className={styles.columns}>
-            <form onSubmit={save} className={styles.form}>
+          <div
+            ref={viewSwitchRef}
+            className={styles.viewSwitch}
+            role="group"
+            aria-label="Mostrar no celular"
+          >
+            <button
+              type="button"
+              aria-pressed={mobileView === 'edit'}
+              onClick={() => showMobileView('edit')}
+            >
+              Editar
+            </button>
+            <button
+              type="button"
+              aria-pressed={mobileView === 'preview'}
+              onClick={() => showMobileView('preview')}
+            >
+              Prévia
+            </button>
+          </div>
+          <div
+            ref={columnsRef}
+            className={styles.columns}
+            data-mobile-view={mobileView}
+          >
+            <form ref={formRef} onSubmit={save} className={styles.form}>
               <div className={styles.timelineHeader}>
                 <h2 id="editor-timeline" tabIndex={-1}>
                   Linha do tempo
@@ -485,6 +707,63 @@ export default function SiteEditor() {
                     </label>
                   );
                 })}
+              </fieldset>
+              <fieldset className={styles.paragraph}>
+                <legend>A escola em números</legend>
+                <p>
+                  Os totais de alunos vêm das matrículas. Aqui ficam os outros
+                  números da faixa da página inicial.
+                </p>
+                <label>
+                  Salas de aula
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={500}
+                    required
+                    disabled={editingDisabled}
+                    value={
+                      Number.isFinite(numeros.classrooms)
+                        ? numeros.classrooms
+                        : ''
+                    }
+                    onChange={(event) =>
+                      setContent({
+                        ...content,
+                        numeros: {
+                          ...numeros,
+                          classrooms: event.target.valueAsNumber,
+                        },
+                      })
+                    }
+                  />
+                </label>
+                <label>
+                  Ano de inauguração
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1900}
+                    max={new Date().getFullYear()}
+                    required
+                    disabled={editingDisabled}
+                    value={
+                      Number.isFinite(numeros.foundedYear)
+                        ? numeros.foundedYear
+                        : ''
+                    }
+                    onChange={(event) =>
+                      setContent({
+                        ...content,
+                        numeros: {
+                          ...numeros,
+                          foundedYear: event.target.valueAsNumber,
+                        },
+                      })
+                    }
+                  />
+                </label>
               </fieldset>
               <IdentityMediaFields
                 value={content.identityMedia ?? {}}
@@ -754,6 +1033,7 @@ export default function SiteEditor() {
               </div>
             </form>
             <section
+              ref={previewRef}
               className={styles.preview}
               aria-labelledby="editor-preview"
             >
@@ -774,68 +1054,195 @@ export default function SiteEditor() {
                   </p>
                 )}
               </section>
-              <p className={styles.previewName}>
-                {content.schoolName || 'Nome da escola'}
-              </p>
-              <section aria-label="Prévia da abertura">
-                <h3>
-                  {hero.headline}
-                  <br />
-                  {hero.headlineSecond}
-                  <br />
-                  {hero.highlight}
-                </h3>
-                <p>{hero.description}</p>
-                <p>
-                  {hero.coursesLabel} · {hero.portalLabel}
-                </p>
-                <p>{hero.caption}</p>
+              <section
+                aria-label="Prévia da abertura"
+                className={`${styles.sitePreview} ${styles.fullFrame}`}
+              >
+                <SchoolHero
+                  schoolName={content.schoolName || 'Nome da escola'}
+                  hero={hero}
+                  heading="h3"
+                  titleId="editor-hero-preview"
+                  sectionClassName={styles.heroPreview}
+                  background={
+                    heroImage ? (
+                      <img
+                        className={styles.heroImage}
+                        src={heroImage}
+                        alt=""
+                      />
+                    ) : null
+                  }
+                  logo={
+                    <img
+                      src={
+                        (identityMedia.schoolLogo &&
+                          libraryImages[identityMedia.schoolLogo]) ||
+                        '/images/ete-jose-david-gil-rodrigues-logo.png'
+                      }
+                      alt="Logo da escola"
+                      width={657}
+                      height={544}
+                    />
+                  }
+                  coursesAction={(className) => (
+                    <span className={className}>
+                      {hero.coursesLabel} <span aria-hidden="true">→</span>
+                    </span>
+                  )}
+                  portalAction={(className) => (
+                    <span className={className}>
+                      {hero.portalLabel} <span aria-hidden="true">↗</span>
+                    </span>
+                  )}
+                />
               </section>
-              {content.history
-                .filter((paragraph) => paragraph.trim())
-                .map((paragraph, index) => (
-                  <p key={index}>{paragraph}</p>
-                ))}
-              <h3>Patrono</h3>
-              <p>{patron.biography}</p>
-              {patron.caption && <p>{patron.caption}</p>}
-              <section aria-label="Prévia de localização e contatos">
-                <h3>Localização e contatos</h3>
-                <p>
-                  {contact.address}
-                  <br />
-                  {contact.locality}
-                  <br />
-                  CEP {contact.postalCode}
+              <section
+                aria-label="Prévia dos números da escola"
+                className={`${styles.sitePreview} ${styles.fullFrame}`}
+              >
+                <SchoolNumbersBand listClassName={styles.numbersPreview}>
+                  <SchoolNumber
+                    main
+                    value={matriculasDeReferencia.total.toLocaleString('pt-BR')}
+                    label={`matrículas em ${matriculasDeReferencia.periodo}`}
+                  />
+                  <SchoolNumber
+                    value={matriculasDeReferencia.integrado.toLocaleString(
+                      'pt-BR',
+                    )}
+                    label="no Integrado"
+                  />
+                  <SchoolNumber
+                    value={matriculasDeReferencia.subsequente.toLocaleString(
+                      'pt-BR',
+                    )}
+                    label="no Subsequente"
+                  />
+                  <SchoolNumber
+                    value={
+                      Number.isFinite(numeros.classrooms)
+                        ? numeros.classrooms.toLocaleString('pt-BR')
+                        : '—'
+                    }
+                    label="salas de aula"
+                  />
+                  <SchoolNumber
+                    value={
+                      Number.isFinite(numeros.foundedYear)
+                        ? numeros.foundedYear
+                        : '—'
+                    }
+                    label="ano de inauguração"
+                  />
+                </SchoolNumbersBand>
+                <p className={styles.numbersNote}>
+                  Os totais de alunos são de referência; com os números ao vivo
+                  ligados, o site mostra as matrículas atuais.
                 </p>
-                {contact.reference && <p>{contact.reference}</p>}
-                <p>
-                  Mapa em {contact.latitude}, {contact.longitude}
-                </p>
-                {contact.routeUrl && <p>Rota {contact.routeUrl}</p>}
-                {contact.hours && <p>{contact.hours}</p>}
-                {contactLinks(contact).map(({ label }) => (
-                  <p key={label}>{label}</p>
-                ))}
+              </section>
+              <section
+                aria-label="Prévia da história e do patrono"
+                className={styles.sitePreview}
+              >
+                <SchoolAbout
+                  history={content.history}
+                  patronName={patronName}
+                  biography={patron.biography}
+                  caption={patron.caption}
+                  mark="JD"
+                  photo={
+                    content.portraitMediaId &&
+                    libraryImages[content.portraitMediaId] ? (
+                      <img
+                        src={libraryImages[content.portraitMediaId]}
+                        alt={patron.alt}
+                        width={200}
+                        height={200}
+                      />
+                    ) : null
+                  }
+                />
+              </section>
+              <section
+                aria-label="Prévia de localização e contatos"
+                className={styles.sitePreview}
+              >
+                <SchoolLocation
+                  contact={contact}
+                  routeUrl={contactMap(contact).routeUrl}
+                  photo={
+                    contact.photoMediaId && libraryImages[contact.photoMediaId]
+                      ? {
+                          image: (
+                            <img
+                              src={libraryImages[contact.photoMediaId]}
+                              alt=""
+                              loading="lazy"
+                            />
+                          ),
+                        }
+                      : null
+                  }
+                  map={(className) => (
+                    <div className={`${className} ${styles.mapStandIn}`}>
+                      <p>
+                        O mapa aparece no site, centrado em {contact.latitude},{' '}
+                        {contact.longitude}.
+                      </p>
+                    </div>
+                  )}
+                />
+                {contactLinks(contact).length > 0 && (
+                  <p>
+                    No rodapé:{' '}
+                    {contactLinks(contact)
+                      .map(({ label }) => label)
+                      .join(' · ')}
+                  </p>
+                )}
                 {contact.footer && <p>{contact.footer}</p>}
               </section>
-              <section aria-label="Prévia do espaço">
-                <h3>{spaceEdit.nome}</h3>
-                {!spaceEdit.visivel && <p>Oculto no site</p>}
-                <p>{spaceEdit.resumo}</p>
-                <p>{spaceEdit.descricao}</p>
-                {spaceEdit.capacidade && (
-                  <p>Capacidade para {spaceEdit.capacidade} pessoas</p>
+              <section
+                aria-label="Prévia do espaço"
+                className={`${styles.sitePreview} ${styles.fullFrame}`}
+              >
+                {!spaceEdit.visivel && (
+                  <p className={styles.numbersNote}>
+                    Oculto no site: o espaço não aparece no carrossel nem tem
+                    página. A prévia mostra como ele ficaria.
+                  </p>
                 )}
-                {spaceEdit.destaques.some((item) => item.trim()) && (
-                  <ul>
-                    {spaceEdit.destaques
-                      .filter((item) => item.trim())
-                      .map((item, index) => (
-                        <li key={index}>{item}</li>
-                      ))}
-                  </ul>
-                )}
+                <div className={styles.spaceCardPreview}>
+                  <SpaceCard
+                    space={{ ...space, ...spaceEdit }}
+                    image={spaceCover?.src}
+                    link={(className, children) => (
+                      <div className={className}>{children}</div>
+                    )}
+                  />
+                </div>
+                <SpaceDetail
+                  level={3}
+                  space={{
+                    ...space,
+                    ...spaceEdit,
+                    destaques: spaceEdit.destaques.filter((item) =>
+                      item.trim(),
+                    ),
+                  }}
+                  capacity={spaceEdit.capacidade}
+                  containerClassName={styles.heroPreview}
+                  visual={
+                    spaceCover ? (
+                      <img src={spaceCover.src} alt={spaceCover.alt} />
+                    ) : (
+                      <StructureIcon name={space.icone} />
+                    )
+                  }
+                  photos={libraryPhotos(spaceEdit.midia?.fotos ?? [], library)}
+                  video={libraryVideo(spaceEdit.midia?.video, library)}
+                />
               </section>
               <p className={styles.version}>
                 {state.published
@@ -843,6 +1250,19 @@ export default function SiteEditor() {
                   : 'O site mostra o conteúdo inicial.'}
               </p>
               {dirty && <p>Salve o rascunho para publicar as alterações.</p>}
+              <button
+                type="button"
+                className="ete-button ete-button--secondary"
+                disabled={busy || conflict}
+                onClick={() => void saveAndPreview()}
+              >
+                {dirty ? 'Salvar e abrir prévia' : 'Abrir prévia do site'}
+              </button>
+              {previewLink && (
+                <a href={previewLink} target="_blank" rel="noopener">
+                  Abrir a prévia em nova aba
+                </a>
+              )}
               <button
                 type="button"
                 className="ete-button ete-button--primary"

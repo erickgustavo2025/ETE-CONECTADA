@@ -431,6 +431,63 @@ async function main() {
       ),
     );
 
+    // EC-161: prévia privada do site inteiro, com o rascunho salvo.
+    const previewPass = (cookie: string | null, origin = base) =>
+      fetch(base + '/api/secretaria/site/previa', {
+        method: 'POST',
+        headers: { Origin: origin, ...(cookie ? { Cookie: cookie } : {}) },
+      });
+    const readPreview = (pass: string | null) =>
+      fetch(base + '/api/site/previa', {
+        headers: pass ? { Authorization: `Bearer ${pass}` } : {},
+      });
+    // Conta própria: Ana já usou o limite de alterações neste teste.
+    const cida = await staff('Secretaria fictícia Cida');
+    const cidaCookie = await login(cida.email);
+    assert.equal((await previewPass(null)).status, 401);
+    assert.equal((await previewPass(pupilCookie)).status, 403);
+    assert.equal(
+      (await previewPass(cidaCookie, 'https://outra.example.invalid')).status,
+      403,
+    );
+    state = await ok(cidaCookie, { operation: 'read' });
+    state = await ok(cidaCookie, {
+      operation: 'save',
+      revision: state.draft.revision,
+      content: {
+        ...state.draft.content,
+        schoolName: 'Escola fictícia só no rascunho',
+      },
+    });
+    const created = await previewPass(cidaCookie);
+    assert.equal(created.status, 200);
+    assert.equal(created.headers.get('cache-control'), 'private, no-store');
+    const { pass } = await created.json();
+    assert.match(pass, /^[0-9a-f]{64}\.[0-9]{10}\.[A-Za-z0-9_-]{43}$/);
+    const draftPreview = await readPreview(pass);
+    assert.equal(draftPreview.status, 200);
+    assert.equal(
+      draftPreview.headers.get('cache-control'),
+      'private, no-store',
+    );
+    assert.equal(
+      (await draftPreview.json()).content.schoolName,
+      'Escola fictícia só no rascunho',
+    );
+    assert.notEqual(
+      (await publicContent())?.content.schoolName,
+      'Escola fictícia só no rascunho',
+    );
+    assert.equal((await readPreview(null)).status, 401);
+    const tampered = pass.slice(0, -1) + (pass.endsWith('A') ? 'B' : 'A');
+    assert.equal((await readPreview(tampered)).status, 401);
+    // Sair do portal encerra a prévia aberta com aquele passe.
+    await fetch(base + '/api/logout', {
+      method: 'POST',
+      headers: { Origin: base, Cookie: cidaCookie },
+    });
+    assert.equal((await readPreview(pass)).status, 401);
+
     // Histórico de publicações não pode ser alterado nem apagado.
     await assert.rejects(
       db.$executeRaw`UPDATE site_content_versions SET kind='PUBLISH' WHERE number=3`,

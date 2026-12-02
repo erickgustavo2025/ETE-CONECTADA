@@ -51,6 +51,17 @@ const guides: {
     ],
   },
   {
+    title: 'Colocar uma turma inteira de uma vez, sem a planilha do sistema',
+    steps: [
+      'Abra Alunos. Se a turma ainda não existe, clique em Cadastrar turma: informe o código, o curso, a série ou módulo e o ano. Em seguida, dê um nome e uma foto à turma, se quiser.',
+      'No cartão da turma, clique em Importar lista de alunos.',
+      'Na sua planilha (Excel ou Google Planilhas), selecione as colunas matrícula, nome, nascimento e, se tiver, pai ou mãe e outro responsável, nessa ordem. Copie e cole na caixa. A linha de títulos pode vir junto.',
+      'Clique em Conferir lista. Nada é gravado nesse passo: o portal mostra o que acontece com cada aluno e aponta as linhas com problema.',
+      'Clique em Incluir alunos na turma e depois confirme as matrículas, como no passo a passo acima.',
+    ],
+    note: 'Até 80 alunos por vez. Se uma linha tiver problema, nenhum aluno é incluído: corrija e confira de novo.',
+  },
+  {
     title: 'Bloquear ou liberar um aluno',
     intro:
       'Bloquear o acesso desconecta o aluno do portal. Bloquear novas declarações mantém o acesso e os downloads antigos. Nenhum bloqueio cancela documento já emitido.',
@@ -77,6 +88,18 @@ const guides: {
       'Confira as mudanças de identidade e aplique a importação.',
     ],
     note: 'Matrícula, CPF e e-mail não são alterados pela secretaria no portal: a matrícula identifica o aluno, e CPF e e-mail são informados por ele no primeiro acesso.',
+  },
+  {
+    title: 'Mudar o site da escola e conferir antes de publicar',
+    intro:
+      'O que você muda fica num rascunho. O site só mostra depois de Publicar no site.',
+    steps: [
+      'Abra Site e escolha o que quer mudar: Identidade e conteúdo, Linha do tempo, Cursos do site, Projetos do site ou Imagens e vídeos do site.',
+      'Edite os campos. Ao lado (ou em Prévia, no celular), a prévia mostra o bloco como ele vai aparecer no site.',
+      'Clique em Salvar e abrir prévia para ver o site inteiro com o rascunho numa aba nova. A faixa amarela lembra que é só a prévia.',
+      'Se estiver tudo certo, volte ao portal e clique em Publicar no site.',
+    ],
+    note: 'A prévia vale por uma hora e só enquanto você estiver no portal. Na biblioteca de imagens, Editar mostra como cada foto é recortada no site.',
   },
   {
     title: 'Saber quem fez uma alteração',

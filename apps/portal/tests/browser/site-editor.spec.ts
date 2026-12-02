@@ -104,6 +104,15 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     const preview = page.getByRole('region', { name: 'Prévia' });
     const save = page.getByRole('button', { name: 'Salvar rascunho' });
     const publish = page.getByRole('button', { name: 'Publicar no site' });
+    // Em 320 px o formulário e a prévia se alternam.
+    const viewSwitch = page.getByRole('group', { name: 'Mostrar no celular' });
+    const previewButton = viewSwitch.getByRole('button', {
+      name: 'Prévia',
+      exact: true,
+    });
+    const showPreview = () => previewButton.click();
+    const showEditor = () =>
+      viewSwitch.getByRole('button', { name: 'Editar', exact: true }).click();
     const publicContent = () =>
       page.request.get(base + '/api/publico/conteudo');
 
@@ -166,16 +175,24 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
         .getByLabel('Vídeo de fundo da abertura')
         .getByRole('option', { name: 'Foto fictícia um' }),
     ).toHaveCount(0);
+    await expect(previewButton).toHaveAttribute('aria-pressed', 'false');
+    await expect(preview).toBeHidden();
+    await showPreview();
+    await expect(previewButton).toHaveAttribute('aria-pressed', 'true');
+    await expect(name).toBeHidden();
     await expect(publish).toBeDisabled();
+    await showEditor();
     await name.fill('Escola fictícia versão um');
     const opening = page.getByRole('group', { name: 'Abertura do site' });
     await opening
       .getByLabel('Primeira linha do título')
       .fill('Abertura fictícia');
     await opening.getByLabel('Botão de cursos').fill('Ver cursos técnicos');
+    await showPreview();
     await expect(
       preview.getByRole('region', { name: 'Prévia da abertura' }),
     ).toContainText('Abertura fictícia');
+    await showEditor();
 
     await page.getByRole('button', { name: 'Adicionar parágrafo' }).click();
     await expect(page.getByLabel('Parágrafo 4')).toBeVisible();
@@ -203,6 +220,8 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await page
       .getByRole('link', { name: 'Ver prévia da linha do tempo' })
       .click();
+    // O link troca para a prévia sozinho.
+    await expect(previewButton).toHaveAttribute('aria-pressed', 'true');
     const timelinePreview = preview.getByRole('region', {
       name: 'Linha do tempo no site',
     });
@@ -228,7 +247,19 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     ]);
     await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
     await expect(page.getByText('Alterações por salvar')).toBeVisible();
+    // O link do cabeçalho recarrega a página inteira; também pergunta antes.
+    const cancelHome = page
+      .waitForEvent('dialog')
+      .then((dialog) => dialog.dismiss());
+    await Promise.all([
+      cancelHome,
+      page.getByRole('link', { name: 'Página inicial', exact: true }).click(),
+    ]);
+    await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
+    await expect(page.getByText('Alterações por salvar')).toBeVisible();
+    await showPreview();
     await expect(preview.getByText('Escola fictícia versão um')).toBeVisible();
+    await showEditor();
     const location = page.getByRole('group', {
       name: 'Localização, contatos e rodapé',
     });
@@ -256,7 +287,9 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
         `img[src="/api/secretaria/midia/${secondPortrait.versionId}"]`,
       ),
     ).toBeVisible();
+    await showPreview();
     await expect(preview.getByText('contato@example.invalid')).toBeVisible();
+    await showEditor();
     const spaces = page.getByRole('group', { name: 'Espaços da escola' });
     await spaces
       .getByLabel('Espaço a editar')
@@ -314,12 +347,15 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     const spacePreview = preview.getByRole('region', {
       name: 'Prévia do espaço',
     });
+    await showPreview();
     await expect(
       spacePreview.getByText('Capacidade para 24 pessoas'),
     ).toBeVisible();
+    await showEditor();
     await save.click();
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     expect((await publicContent()).status()).toBe(204);
+    await showPreview();
     await confirmWithKeyboard(page, publish);
     await expect(page.getByRole('status')).toHaveText(
       'Conteúdo publicado no site.',
@@ -328,16 +364,20 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       'Escola fictícia versão um',
     );
 
+    await showEditor();
     await name.fill('Escola fictícia versão dois');
     await portraits.selectOption(secondPortrait.id);
     await logo.selectOption(secondPortrait.id);
     await spaces.getByLabel('Mostrar o espaço no site').uncheck();
+    await showPreview();
     await expect(spacePreview.getByText('Oculto no site')).toBeVisible();
+    await showEditor();
     await opening.getByLabel('Primeira linha do título').fill('Outra abertura');
     await location.getByLabel('Texto do rodapé').fill('Segundo rodapé');
     await locationPhoto.selectOption('');
     await page.getByRole('button', { name: 'Remover marco 4' }).click();
     await save.click();
+    await showPreview();
     await expect(publish).toBeEnabled();
     await confirmWithKeyboard(page, publish);
     await expect(preview.getByText('Versão 2 no site')).toBeVisible();
@@ -453,6 +493,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       },
     });
     expect(savedByAnotherTab.ok()).toBe(true);
+    await showEditor();
     await name.fill('Edição local ainda não salva');
     await save.click();
     await expect(

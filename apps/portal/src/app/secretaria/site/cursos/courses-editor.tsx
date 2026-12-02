@@ -10,12 +10,20 @@ import {
   courseStageCount,
   courseStageLabel,
   cursos,
+  courseSymbols,
   initialCourse,
+  publishedCourses,
   type Curso,
   type CourseEdit,
   type SiteCourses,
 } from '../../../../../../../shared/site-content/site-courses';
+import {
+  CardGrid,
+  CourseCard,
+} from '../../../../../../../shared/site-content/site-cards';
 import styles from '../midia/media-library.module.css';
+import preview from '../site-preview.module.css';
+import { libraryImage, libraryPhotos } from '../library-preview';
 import { PhotoPicker } from '../photo-picker';
 
 // EC-148: a secretaria edita o texto dos cinco cursos e escolhe fotos da
@@ -207,6 +215,11 @@ export default function CoursesEditor() {
                 photos={photos}
                 disabled={busy || stale}
                 onChange={(change) => update(curso.slug, change)}
+              />
+              <CoursePreview
+                definition={curso}
+                course={courses[curso.slug]}
+                photos={photos}
               />
             </details>
           ))}
@@ -401,5 +414,50 @@ function CourseFields({
         </label>
       </fieldset>
     </div>
+  );
+}
+
+// O curso como o site vai mostrar, com o mesmo cartão: fotos na ordem
+// escolhida e com o mesmo recorte, símbolo, ementas e documento.
+function CoursePreview({
+  definition,
+  course,
+  photos,
+}: {
+  definition: Curso;
+  course: CourseEdit;
+  photos: MediaItemState[];
+}) {
+  const published = publishedCourses({
+    [definition.slug]: {
+      ...course,
+      aprende: course.aprende.map((item) => item.trim()).filter(Boolean),
+    },
+  }).find((item) => item.slug === definition.slug)!;
+  const logo = libraryImage(course.simboloMediaId, photos);
+  const original = courseSymbols[definition.sigla];
+  return (
+    <section
+      className={preview.frame}
+      aria-label={`Prévia de ${course.nome || definition.nome} no site`}
+    >
+      <h3>Como fica no site</h3>
+      <CardGrid>
+        <CourseCard
+          course={published}
+          photos={libraryPhotos(course.fotos, photos)}
+          symbol={
+            logo ? (
+              <img src={logo.src} alt={logo.alt} />
+            ) : original ? (
+              <img src={original} alt="" />
+            ) : (
+              definition.sigla
+            )
+          }
+        />
+      </CardGrid>
+      <p>Fotos privadas ou removidas da biblioteca não aparecem no site.</p>
+    </section>
   );
 }

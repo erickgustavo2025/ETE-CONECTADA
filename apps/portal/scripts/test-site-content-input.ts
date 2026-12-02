@@ -365,3 +365,27 @@ for (const identityMedia of [
   );
 }
 console.log('OK: referências opcionais e tipos de campos da identidade.');
+
+// Números da escola: opcionais, inteiros e dentro dos limites.
+assert.deepEqual(
+  parseSiteContent({ ...valid, numeros: { classrooms: 14, foundedYear: 2016 } })
+    .numeros,
+  { classrooms: 14, foundedYear: 2016 },
+);
+assert.equal(parseSiteContent(valid).numeros, undefined);
+for (const numeros of [
+  { classrooms: 0, foundedYear: 2016 },
+  { classrooms: 12.5, foundedYear: 2016 },
+  { classrooms: '12', foundedYear: 2016 },
+  { classrooms: 12, foundedYear: 1899 },
+  { classrooms: 12, foundedYear: new Date().getUTCFullYear() + 1 },
+  { classrooms: 12 },
+  { classrooms: 12, foundedYear: 2016, extra: 1 },
+  null,
+]) {
+  assert.throws(
+    () => parseSiteContent({ ...valid, numeros }),
+    (error) => error instanceof SiteContentError && error.field === 'numeros',
+  );
+}
+console.log('OK: números da escola (salas e inauguração) validados.');

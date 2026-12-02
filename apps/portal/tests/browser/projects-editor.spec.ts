@@ -73,11 +73,11 @@ test('a secretaria cria, oculta e publica projetos com foto da biblioteca', asyn
       timeout: 30_000,
     });
     await page.setViewportSize({ width: 320, height: 850 });
-    await expect(page.locator('details')).toHaveCount(3);
+    await expect(page.locator('form > details')).toHaveCount(3);
 
     // Projeto novo começa fora do site e aberto para edição.
     await page.getByRole('button', { name: 'Adicionar projeto' }).click();
-    const added = page.locator('details').last();
+    const added = page.locator('form > details').last();
     await expect(added).toHaveAttribute('open', '');
     await added.getByLabel('Título').fill('Feira fictícia de saúde');
     await added
@@ -89,10 +89,22 @@ test('a secretaria cria, oculta e publica projetos com foto da biblioteca', asyn
       added.getByRole('checkbox', { name: 'Foto sem autorização' }),
     ).toBeDisabled();
     await added.getByRole('checkbox', { name: 'Aula de gestão' }).check();
+    // A prévia usa o cartão do site e avisa enquanto o projeto está fora dele.
+    const projectPreview = added.getByRole('region', {
+      name: 'Prévia de Feira fictícia de saúde no site',
+    });
+    await expect(projectPreview).toContainText('fora do site');
+    await expect(projectPreview).toContainText('Resumo fictício da feira.');
+    await expect(
+      projectPreview
+        .getByRole('list', { name: 'Fotos de Feira fictícia de saúde' })
+        .getByRole('img'),
+    ).toHaveCount(1);
     await added.getByLabel(/Mostrar no site/).check();
+    await expect(projectPreview).not.toContainText('fora do site');
 
     // O primeiro projeto sai do site.
-    const first = page.locator('details').first();
+    const first = page.locator('form > details').first();
     await first.locator('summary').click();
     await first.getByLabel(/Mostrar no site/).uncheck();
 

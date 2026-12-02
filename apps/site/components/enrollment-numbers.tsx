@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { parseEnrollmentTotals } from '../../../shared/enrollment-totals.mjs';
+import { SchoolNumber } from '../../../shared/site-content/school-numbers';
 import { matriculasDeReferencia } from '../content/escola';
 import type { SchoolNumbers } from '../lib/portal';
 
@@ -54,22 +55,23 @@ export default function EnrollmentNumbers({
   const numbers = current ?? matriculasDeReferencia;
   return (
     <>
-      <li className="number-main">
-        <strong>{numbers.total.toLocaleString('pt-BR')}</strong>
-        <span>
-          {current
+      <SchoolNumber
+        main
+        value={numbers.total.toLocaleString('pt-BR')}
+        label={
+          current
             ? 'estudantes matriculados'
-            : `matrículas em ${matriculasDeReferencia.periodo}`}
-        </span>
-      </li>
-      <li>
-        <strong>{numbers.integrado.toLocaleString('pt-BR')}</strong>
-        <span>no Integrado</span>
-      </li>
-      <li>
-        <strong>{numbers.subsequente.toLocaleString('pt-BR')}</strong>
-        <span>no Subsequente</span>
-      </li>
+            : `matrículas em ${matriculasDeReferencia.periodo}`
+        }
+      />
+      <SchoolNumber
+        value={numbers.integrado.toLocaleString('pt-BR')}
+        label="no Integrado"
+      />
+      <SchoolNumber
+        value={numbers.subsequente.toLocaleString('pt-BR')}
+        label="no Subsequente"
+      />
     </>
   );
 }

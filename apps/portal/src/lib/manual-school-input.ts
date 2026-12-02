@@ -47,10 +47,42 @@ export function manualClassInput(body: Record<string, unknown>) {
   return { mode, courseLabel, stage, className, periodLabel } as const;
 }
 export type ManualClass = ReturnType<typeof manualClassInput>;
-export function manualStudentInput(
-  target: ManualClass,
+// Uma lista colada pela secretaria cabe numa turma; o limite segura o corpo da requisição.
+export const manualListLimit = 80;
+
+function manualContext(target: ManualClass): SheetContext {
+  const scopeId = schoolClassScope(
+    target.mode,
+    target.courseLabel,
+    target.className,
+    target.periodLabel,
+  );
+  return {
+    ...target,
+    sheetName: target.className,
+    scopeId,
+    bindings: {},
+    header: {
+      classCode: target.className,
+      schoolYear: Number(target.periodLabel.slice(0, 4)),
+      useExisting: false,
+      reference:
+        target.mode === 'SUBSEQUENTE'
+          ? estimateSubsequentReference(
+              target.courseLabel,
+              target.stage,
+              target.periodLabel,
+            )
+          : null,
+    },
+  };
+}
+
+function manualRow(
   body: Record<string, unknown>,
-): SheetInput {
+  line: number,
+  context: SheetContext,
+) {
   const registration =
     typeof body.registration === 'string'
       ? normalizeSchoolRegistration(body.registration)
@@ -70,48 +102,84 @@ export function manualStudentInput(
   const parents = [body.parentOne, body.parentTwo]
     .filter((value) => value !== undefined && value !== '')
     .map((value) => field(value, 180, 'a filiação'));
-  const scopeId = schoolClassScope(
-    target.mode,
-    target.courseLabel,
-    target.className,
-    target.periodLabel,
-  );
-  const context: SheetContext = {
-    ...target,
-    sheetName: target.className,
-    scopeId,
-    bindings: {},
-    header: {
-      classCode: target.className,
-      schoolYear: Number(target.periodLabel.slice(0, 4)),
-      useExisting: false,
-      reference:
-        target.mode === 'SUBSEQUENTE'
-          ? estimateSubsequentReference(
-              target.courseLabel,
-              target.stage,
-              target.periodLabel,
-            )
-          : null,
-    },
-  };
-  const row = {
+  return {
     sheet: 1,
-    line: 1,
+    line,
     schoolRegistration: registration,
     fullName,
     birthDate,
     parentOne: parents[0],
     parentTwo: parents[1],
     context,
-    key: 'school:' + scopeId + ':' + registration,
+    key: 'school:' + context.scopeId + ':' + registration,
     enrollmentId: 'new',
   };
+}
+
+export function manualStudentInput(
+  target: ManualClass,
+  body: Record<string, unknown>,
+): SheetInput {
+  const context = manualContext(target);
+  const row = manualRow(body, 1, context);
   return {
     manual: true,
     mode: target.mode,
     contexts: [context],
     rows: [row],
     inputHash: digest(['manual-v1', target, row]),
+  };
+}
+
+const listFields = [
+  'registration',
+  'fullName',
+  'birthDate',
+  'parentOne',
+  'parentTwo',
+];
+// Vários alunos para uma turma escolhida. Cada linha passa pelas mesmas regras
+// do cadastro individual; o erro informa a linha para a secretaria corrigir.
+export function manualStudentsInput(
+  target: ManualClass,
+  list: unknown,
+): SheetInput {
+  if (!Array.isArray(list) || !list.length)
+    throw new SheetImportError('Cole pelo menos um aluno na lista.');
+  if (list.length > manualListLimit)
+    throw new SheetImportError(
+      `Envie até ${manualListLimit} alunos por vez. Divida a lista e repita.`,
+    );
+  const context = manualContext(target);
+  const seen = new Set<string>();
+  const rows = list.map((item, index) => {
+    const line = index + 1;
+    if (
+      typeof item !== 'object' ||
+      item === null ||
+      Array.isArray(item) ||
+      Object.keys(item).some((key) => !listFields.includes(key))
+    )
+      throw new SheetImportError(`Linha ${line}: confira os campos.`);
+    try {
+      const row = manualRow(item as Record<string, unknown>, line, context);
+      if (seen.has(row.schoolRegistration))
+        throw new SheetImportError(
+          'esta matrícula aparece mais de uma vez na lista.',
+        );
+      seen.add(row.schoolRegistration);
+      return row;
+    } catch (error) {
+      if (error instanceof SheetImportError)
+        throw new SheetImportError(`Linha ${line}: ${error.message}`);
+      throw error;
+    }
+  });
+  return {
+    manual: true,
+    mode: target.mode,
+    contexts: [context],
+    rows,
+    inputHash: digest(['manual-list-v1', target, rows]),
   };
 }

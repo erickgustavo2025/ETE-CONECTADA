@@ -1,0 +1,28 @@
+/* Quadro das prévias nos editores de cursos e de projetos: o mesmo fundo
+   da coluna de prévia do editor do site. */
+.frame {
+  display: grid;
+  gap: 0.75rem;
+  padding: clamp(0.75rem, 3vw, 1.25rem);
+  border: 1px solid #cbd8ec;
+  border-radius: 12px;
+  background-color: #f4f7fc;
+}
+
+.frame > h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.frame > p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* No site os cartões ficam dois por linha (cerca de 600 px cada); a prévia de
+   um só cartão não estica além disso. A grade continua com a largura do quadro,
+   para escolher o mesmo estilo do site (computador ou celular). */
+.frame article {
+  max-width: 37.5rem;
+}

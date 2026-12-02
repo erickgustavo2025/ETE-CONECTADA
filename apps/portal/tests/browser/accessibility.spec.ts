@@ -378,6 +378,23 @@ test('teclado, contraste e reflow preservam acesso, menu e declarações', async
         ).toBeEnabled();
         await page.unroute('**/api/declaracao/solicitacoes');
       }
+      // EC-162: as telas do site da secretaria, carregadas, nas cinco larguras.
+      if (role === 'secretary')
+        for (const [path, heading] of [
+          ['/secretaria/site', 'Personalização do site'],
+          ['/secretaria/site/cursos', 'Cursos do site'],
+          ['/secretaria/site/projetos', 'Projetos do site'],
+          ['/secretaria/site/midia', 'Imagens e vídeos do site'],
+        ] as const) {
+          await page.goto(base + path);
+          await expect(
+            page.getByRole('heading', { name: heading, level: 1 }),
+          ).toBeVisible({ timeout: 30_000 });
+          await expect(page.getByText(/^Carregando/)).toHaveCount(0, {
+            timeout: 30_000,
+          });
+          await reflow(page);
+        }
       await page.goto(`${base}/`);
       await expect(
         page.getByRole('button', { name: 'Abrir menu de serviços' }),

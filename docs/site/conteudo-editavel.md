@@ -59,7 +59,7 @@ O conteúdo guarda só os cursos editados, por `slug`:
 - `publishedCourses()` junta o texto publicado ao do site, curso a curso. Curso sem edição aparece como está.
 - Versões publicadas antes da EC-148 não têm `cursos` e continuam válidas.
 - **Publicar** confere se cada foto existe na biblioteca, está liberada para o site e não foi removida. Se não estiver, a resposta é 422 com o nome do curso. Restaurar não confere: o site já omite foto que saiu do catálogo.
-- O site mostra as fotos com `mediaSource()` (ver a biblioteca). O ícone da sigla continua vindo do site.
+- O site mostra as fotos com `mediaSource()` (ver a biblioteca). Sem símbolo escolhido, o curso usa o desenho original da sigla (`courseSymbols`, em `site-courses.ts`), servido pelos dois apps em `/images/cursos`.
 
 ## Projetos (EC-150)
 
@@ -81,6 +81,55 @@ A tela fica em **Site → Projetos do site** (`/secretaria/site/projetos`). Os p
 | `visivel`          | Projeto novo começa fora do site; só os visíveis aparecem.       |
 
 **Publicar** confere fotos e vídeo com o mesmo critério dos cursos e do retrato: item da biblioteca, do tipo certo, liberado para o site e não removido.
+
+## Prévias fiéis ao site (EC-159 e EC-160)
+
+As prévias da Personalização usam os mesmos componentes do site, em `shared/site-content/`. O que a secretaria vê no editor é o que o visitante verá, inclusive no celular: o layout de cada bloco segue a largura do próprio bloco (container queries), então a coluna estreita da prévia mostra a composição do site no celular.
+
+| Bloco do site                 | Componente                              | Onde aparece a prévia                       |
+| ----------------------------- | --------------------------------------- | ------------------------------------------- |
+| Abertura, logo e legenda      | `school-hero.tsx`                       | Personalização do site                      |
+| A escola em números           | `school-numbers.tsx`                    | Personalização do site                      |
+| História e patrono            | `school-about.tsx`                      | Personalização do site                      |
+| Linha do tempo                | `school-timeline.tsx`                   | Personalização do site                      |
+| Localização e contatos        | `school-location.tsx`                   | Personalização do site (sem o mapa externo) |
+| Cartão do curso               | `site-cards.tsx` (`CourseCard`)         | Cursos do site, em cada curso               |
+| Cartão do projeto             | `site-cards.tsx` (`ProjectCard`)        | Projetos do site, em cada projeto           |
+| Cartão do espaço no carrossel | `space-card.tsx`                        | Personalização do site, espaço em edição    |
+| Página do espaço e galeria    | `space-detail.tsx`, `space-gallery.tsx` | Personalização do site, espaço em edição    |
+
+- Cada app resolve os endereços das mídias. O site usa `/midia/<id>`; as prévias usam a versão atual pela rota autenticada da secretaria (`library-preview.ts`), com o mesmo critério do site: só itens públicos e não removidos, na ordem escolhida.
+- Na prévia, os botões e links do site aparecem, mas não navegam. O vídeo de fundo só toca no site; a prévia mostra a capa ou o pôster.
+- No celular, o editor alterna entre **Editar** e **Prévia**. Links que apontam para o painel escondido trocam o painel sozinhos.
+- Sair do editor por qualquer link com alterações por salvar pede confirmação.
+
+## Prévia privada do site inteiro (EC-161)
+
+Em **Personalização do site**, **Salvar e abrir prévia** salva o que estiver por salvar e abre o site inteiro com o rascunho numa aba nova (`/previa` no site). A página inicial e as páginas dos espaços usam os mesmos componentes do site publicado (`components/home-page.tsx` e `components/space-page.tsx`), com os links internos dentro de `/previa`. Uma faixa amarela fixa avisa que é o rascunho e mostra até quando a prévia vale, com **Sair da prévia**.
+
+O site fica em outra origem e não recebe o cookie do portal. A ponte é um **passe** sem tabela nova no banco (`apps/portal/src/lib/site-preview-pass.ts`):
+
+```
+<referência>.<validade>.<assinatura>
+```
+
+- **Referência:** hash derivado do hash da sessão. O hash da sessão não sai do portal.
+- **Validade:** no máximo uma hora.
+- **Assinatura:** HMAC-SHA-256 com o hash da sessão como chave.
+
+O passe só vale enquanto a sessão da secretaria que o criou estiver ativa: sair do portal, a sessão vencer ou a conta deixar de ser da secretaria encerra a prévia.
+
+| Passo | Onde                               | O que acontece                                                                                                                                                                          |
+| ----- | ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1     | `POST /api/secretaria/site/previa` | Só a secretaria, da mesma origem e dentro do limite de tentativas. Devolve o passe e `SITE_PUBLIC_URL` + `/previa/entrar#<passe>`.                                                      |
+| 2     | `/previa/entrar` (site)            | O passe vem no fragmento (`#`), que não vai a servidores nem a registros de acesso. A página envia o passe a `/previa/sessao` e tira o passe do endereço.                               |
+| 3     | `POST /previa/sessao` (site)       | Só da própria origem. Confere o passe com o portal e guarda num cookie `HttpOnly` e `SameSite=Strict` (`__Host-` e `Secure` em HTTPS) até o fim da validade. `DELETE` encerra a prévia. |
+| 4     | `GET /api/site/previa` (portal)    | O servidor do site pede o rascunho com `Authorization: Bearer <passe>` a cada página. Passe inválido ou sessão encerrada: 401.                                                          |
+
+- Sem prévia válida, `/previa` mostra um aviso: só para a Secretaria (visitante), prévia expirada ou portal fora do ar.
+- As fotos e vídeos do rascunho chegam pela rota pública do site (`/midia`), com o mesmo critério da publicação: só itens liberados e não removidos.
+- A prévia não entra em buscadores (`X-Robots-Tag` e `robots`) nem em cache (`private, no-store`) e continua disponível durante a manutenção do site.
+- Testes: `test:site-content` (passe, aluno, outra origem, adulteração e logout) e `site-preview.spec.ts` (de ponta a ponta com o portal e o site de teste).
 
 ## Serviço da secretaria
 
@@ -160,4 +209,4 @@ Para publicar a versão que inclui esta migração, aplique `20261129120000_site
 
 - `node --import tsx scripts/test-site-content-input.ts` (no `test:unit`): contrato e cópia inicial.
 - `npm run test:site-content` (no `test:integration`): fluxo completo pelo HTTP do portal em banco descartável. Cobre rascunho fora do site, publicação, publicação repetida, edição concorrente, restauração, autorização, conta sem acesso, histórico imutável e cursos com foto não liberada (422) e depois liberada.
-- Playwright: `site-editor.spec.ts` e `courses-editor.spec.ts` (curso com foto da biblioteca, em 320 px).
+- Playwright: `site-editor.spec.ts` (prévias, alternância Editar / Prévia e aviso ao sair, em 320 px), `courses-editor.spec.ts` e `projects-editor.spec.ts` (cartão na prévia com foto da biblioteca, em 320 px) e `site-integrado.spec.ts` (de ponta a ponta).

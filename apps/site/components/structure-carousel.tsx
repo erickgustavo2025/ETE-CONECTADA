@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Estrutura } from '../content/escola';
-import { StructureIcon } from './icons';
+import { SpaceCard } from '../../../shared/site-content/space-card';
 
 function Chevron({ direction }: { direction: 'left' | 'right' }) {
   return (
@@ -21,7 +21,13 @@ function Chevron({ direction }: { direction: 'left' | 'right' }) {
   );
 }
 
-export default function StructureCarousel({ items }: { items: Estrutura[] }) {
+export default function StructureCarousel({
+  items,
+  basePath = '/estrutura',
+}: {
+  items: Estrutura[];
+  basePath?: string;
+}) {
   const track = useRef<HTMLUListElement>(null);
   const [state, setState] = useState({
     start: true,
@@ -116,23 +122,15 @@ export default function StructureCarousel({ items }: { items: Estrutura[] }) {
       <ul className="carousel-track" ref={track} onScroll={update}>
         {items.map((item) => (
           <li key={item.slug}>
-            <Link className="structure-card" href={`/estrutura/${item.slug}`}>
-              <span className="structure-visual">
-                {item.imagem ? (
-                  <img src={item.imagem} alt="" />
-                ) : (
-                  <StructureIcon name={item.icone} className="structure-icon" />
-                )}
-                <span className="structure-tag">{item.categoria}</span>
-              </span>
-              <span className="structure-body">
-                <strong>{item.nome}</strong>
-                <span>{item.resumo}</span>
-                <span className="structure-more">
-                  Conhecer <span aria-hidden="true">→</span>
-                </span>
-              </span>
-            </Link>
+            <SpaceCard
+              space={item}
+              image={item.imagem}
+              link={(className, children) => (
+                <Link className={className} href={`${basePath}/${item.slug}`}>
+                  {children}
+                </Link>
+              )}
+            />
           </li>
         ))}
       </ul>

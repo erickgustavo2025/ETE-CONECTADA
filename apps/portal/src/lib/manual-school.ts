@@ -1,5 +1,9 @@
 import { getDb } from './db';
-import { manualClassInput, manualStudentInput } from './manual-school-input';
+import {
+  manualClassInput,
+  manualStudentInput,
+  manualStudentsInput,
+} from './manual-school-input';
 import { schoolClassScope, SheetImportError } from './sheet-import-input';
 import {
   authorizeSchoolImport,
@@ -13,8 +17,12 @@ export async function manualSchoolOperation(
   body: Record<string, unknown>,
 ) {
   const isClass = body.operation === 'createClass';
+  const isList =
+    body.operation === 'previewStudents' ||
+    body.operation === 'confirmStudents';
   if (
     !isClass &&
+    !isList &&
     body.operation !== 'previewStudent' &&
     body.operation !== 'confirmStudent'
   )
@@ -28,8 +36,13 @@ export async function manualSchoolOperation(
     'stage',
     ...(isClass
       ? []
-      : ['fullName', 'registration', 'birthDate', 'parentOne', 'parentTwo']),
-    ...(body.operation === 'confirmStudent' ? ['token'] : []),
+      : isList
+        ? ['students']
+        : ['fullName', 'registration', 'birthDate', 'parentOne', 'parentTwo']),
+    ...(body.operation === 'confirmStudent' ||
+    body.operation === 'confirmStudents'
+      ? ['token']
+      : []),
   ];
   if (Object.keys(body).some((k) => !allowed.includes(k)))
     throw new SheetImportError('Confira os campos enviados.', 400);
@@ -57,6 +70,32 @@ export async function manualSchoolOperation(
       });
       return { created: true };
     });
+  }
+  if (isList) {
+    const list = manualStudentsInput(target, body.students);
+    if (body.operation === 'confirmStudents') {
+      await confirmSheetImport(db, actorId, list, body.token, true);
+      return { confirmed: true, students: list.rows.length };
+    }
+    const preview = await previewSheetImport(db, actorId, list);
+    // Sem token enquanto houver linha com conflito ou dados diferentes do cadastro:
+    // a lista entra inteira ou não entra.
+    const rows = preview.entries.map((entry) => ({
+      line: entry.line,
+      registration: entry.incoming.schoolRegistration,
+      fullName: entry.incoming.fullName,
+      action: entry.action,
+      problem:
+        entry.action === 'conflict'
+          ? entry.conflictReason
+          : entry.identityChange
+            ? 'Essa matrícula já possui dados diferentes. Confira o cadastro do aluno ou a opção de transferência.'
+            : null,
+    }));
+    return {
+      token: rows.some((row) => row.problem) ? null : preview.token,
+      rows,
+    };
   }
   const input = manualStudentInput(target, body);
   if (body.operation === 'previewStudent') {

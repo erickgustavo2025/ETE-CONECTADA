@@ -6,7 +6,11 @@ import styles from './document-registry.module.css';
 type Props = {
   mode: SchoolClassSummary['mode'];
   target?: SchoolClassSummary;
-  onSaved: (message: string) => void;
+  // Turma recém-cadastrada segue para nome e foto (opcionais).
+  onSaved: (
+    message: string,
+    created?: SchoolClassSummary & { periodLabel: string },
+  ) => void;
   onClose: () => void;
 };
 export default function ManualSchoolForm({
@@ -64,8 +68,24 @@ export default function ManualSchoolForm({
       if (!target)
         onSaved(
           data.created
-            ? 'Turma cadastrada. Ela já pode receber alunos.'
+            ? 'Turma cadastrada. Ela já pode receber alunos. Se quiser, dê um nome e uma foto para ela.'
             : 'Esta turma já está cadastrada.',
+          data.created
+            ? {
+                mode,
+                className: String(fields.className)
+                  .trim()
+                  .replace(/\s+/g, ' ')
+                  .toLocaleUpperCase('pt-BR'),
+                courseLabel: String(fields.courseLabel),
+                stage: Number(fields.stage),
+                periodLabel: String(fields.periodLabel).trim(),
+                students: 0,
+                imageable: true,
+                imageId: null,
+                nickname: null,
+              }
+            : undefined,
         );
       else if (preview)
         onSaved('Cadastro conferido. O aluno está na lista da turma.');

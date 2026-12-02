@@ -30,11 +30,74 @@ export async function authorizeSchoolImport(tx: Tx, actorId: string) {
   // Importações de operadores distintos não disputam ofertas/cadastros simultaneamente.
   await tx.$queryRaw`SELECT pg_advisory_xact_lock(774056)::text`;
 }
+// Cada linha do cadastro manual: mesma conferência do cadastro individual.
+// Com várias linhas, a mensagem identifica a linha e a matrícula.
+async function manualRowState(
+  tx: Tx,
+  input: SheetInput,
+  row: SheetInput['rows'][number],
+  numbered: boolean,
+) {
+  const c = row.context;
+  const fail = (message: string): never => {
+    throw new SheetImportError(
+      numbered
+        ? `Linha ${row.line} (${row.schoolRegistration}): ${message}`
+        : message,
+      409,
+    );
+  };
+  const student = await tx.student.findUnique({
+    where: { schoolRegistration: row.schoolRegistration },
+    select: {
+      account: { select: { role: true } },
+      enrollments: {
+        where: {
+          mode: input.mode,
+          courseLabel: c.courseLabel,
+          status: { not: 'ENDED' },
+        },
+        select: {
+          className: true,
+          periodLabel: true,
+          schoolImportKey: true,
+          id: true,
+        },
+      },
+    },
+  });
+  if (
+    await tx.enrollment.findFirst({
+      where: { schoolImportKey: row.key, status: 'ENDED' },
+      select: { id: true },
+    })
+  )
+    fail(
+      'O vínculo anterior com esta turma já foi encerrado. Confira o histórico da matrícula.',
+    );
+  if (student?.account && student.account.role !== 'student')
+    fail('Confira a matrícula escolar.');
+  if (student?.enrollments.length) {
+    const current = student.enrollments;
+    if (
+      current.length !== 1 ||
+      current[0].className !== c.className ||
+      current[0].periodLabel !== c.periodLabel
+    )
+      fail(
+        'O aluno já tem matrícula aberta neste curso. Consulte a turma ou use a transferência.',
+      );
+    if (!current[0].schoolImportKey) row.enrollmentId = current[0].id;
+    else if (current[0].schoolImportKey !== row.key)
+      fail('O aluno já está vinculado a essa turma por outra lista.');
+  }
+}
 async function state(tx: Tx, input: SheetInput) {
   if (input.manual) {
-    const row = input.rows[0],
-      c = row.context;
+    // Cadastro individual ou lista colada: uma turma só, conferida antes das linhas.
+    const c = input.rows[0].context;
     if (
+      input.rows.some((row) => row.context.scopeId !== c.scopeId) ||
       !(await matchingManualClass(tx, {
         mode: input.mode,
         courseLabel: c.courseLabel,
@@ -44,55 +107,8 @@ async function state(tx: Tx, input: SheetInput) {
       }))
     )
       throw new SheetImportError('Escolha uma turma cadastrada na lista.', 409);
-    const student = await tx.student.findUnique({
-      where: { schoolRegistration: row.schoolRegistration },
-      select: {
-        account: { select: { role: true } },
-        enrollments: {
-          where: {
-            mode: input.mode,
-            courseLabel: c.courseLabel,
-            status: { not: 'ENDED' },
-          },
-          select: {
-            className: true,
-            periodLabel: true,
-            schoolImportKey: true,
-            id: true,
-          },
-        },
-      },
-    });
-    if (
-      await tx.enrollment.findFirst({
-        where: { schoolImportKey: row.key, status: 'ENDED' },
-        select: { id: true },
-      })
-    )
-      throw new SheetImportError(
-        'O vínculo anterior com esta turma já foi encerrado. Confira o histórico da matrícula.',
-        409,
-      );
-    if (student?.account && student.account.role !== 'student')
-      throw new SheetImportError('Confira a matrícula escolar.', 409);
-    if (student?.enrollments.length) {
-      const current = student.enrollments;
-      if (
-        current.length !== 1 ||
-        current[0].className !== c.className ||
-        current[0].periodLabel !== c.periodLabel
-      )
-        throw new SheetImportError(
-          'O aluno já tem matrícula aberta neste curso. Consulte a turma ou use a transferência.',
-          409,
-        );
-      if (!current[0].schoolImportKey) row.enrollmentId = current[0].id;
-      else if (current[0].schoolImportKey !== row.key)
-        throw new SheetImportError(
-          'O aluno já está vinculado a essa turma por outra lista.',
-          409,
-        );
-    }
+    for (const row of input.rows)
+      await manualRowState(tx, input, row, input.rows.length > 1);
   }
   const students = await tx.student.findMany({
     where: {
@@ -942,12 +958,11 @@ export async function confirmSheetImport(
             },
           });
       }
-      if (
-        input.manual &&
-        (prepared.counts.createdEnrollments ||
-          prepared.counts.updatedEnrollments)
-      ) {
-        const row = input.rows[0],
+      // Registro do cadastro manual para cada vínculo criado ou alterado (individual ou lista).
+      for (const entry of input.manual ? prepared.entries : []) {
+        if (entry.blocked || (entry.enrollment && !entry.enrollmentChanged))
+          continue;
+        const row = entry.row,
           c = row.context;
         const saved = await tx.enrollment.findUniqueOrThrow({
           where: { schoolImportKey: row.key },

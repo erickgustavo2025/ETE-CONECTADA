@@ -132,7 +132,7 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     await expect(page.getByText('Carregando os cursos…')).toBeHidden({
       timeout: 30_000,
     });
-    const course = page.locator('details').first();
+    const course = page.locator('form > details').first();
     await course
       .getByLabel('Resumo')
       .fill('Resumo integrado do curso de Administração.');
@@ -152,7 +152,7 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
       ['Feira integrada de saúde', 'SUBSEQUENTE', false],
     ] as const) {
       await page.getByRole('button', { name: 'Adicionar projeto' }).click();
-      const project = page.locator('details').last();
+      const project = page.locator('form > details').last();
       await project.getByLabel('Título').fill(title);
       await project
         .getByLabel('Modalidade', { exact: true })
@@ -176,11 +176,12 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     await page
       .getByLabel('Resumo do espaço')
       .fill('Resumo integrado das salas, versão 1.');
+    // O resumo aparece no cartão do carrossel e na página do espaço.
     await expect(
       page
         .getByRole('region', { name: 'Prévia do espaço' })
         .getByText('Resumo integrado das salas, versão 1.'),
-    ).toBeVisible();
+    ).toHaveCount(2);
     await page.getByRole('button', { name: 'Salvar rascunho' }).first().click();
     await expect(page.getByText(/Rascunho salvo/).first()).toBeVisible();
 
@@ -230,7 +231,7 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     const projects = home.locator('#projetos');
     await projects.scrollIntoViewIfNeeded();
     await expect(
-      projects.locator('.project-card').first().getByRole('heading'),
+      projects.getByRole('article').first().getByRole('heading'),
     ).toHaveText('Mostra integrada de ciências');
     const tabs = projects.getByRole('tab');
     await tabs.first().focus();

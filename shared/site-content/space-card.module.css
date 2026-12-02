@@ -1,0 +1,80 @@
+/* Cartão de um espaço no carrossel do site e na prévia da Personalização. */
+.card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-radius: 22px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  background: var(--white);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+a.card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 18px 40px #0a203f1a;
+}
+
+/* Recorte da capa no cartão: 170 px de altura, preenchendo o quadro. */
+.visual {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 170px;
+  background: linear-gradient(135deg, var(--navy) 0%, var(--blue) 100%);
+  color: #cfe0ff;
+}
+
+.visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.icon {
+  width: 72px;
+  height: 72px;
+}
+
+.tag {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0a203fb3;
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 22px 22px;
+  flex: 1;
+}
+
+.body strong {
+  font: 750 19px var(--font-display);
+  letter-spacing: -0.02em;
+}
+
+.body > span:not(.more) {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+.more {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--blue);
+  font-weight: 700;
+  font-size: 15px;
+}

@@ -134,7 +134,8 @@
   font-weight: 700;
 }
 
-.timelinePreview {
+.timelinePreview,
+.sitePreview {
   padding: clamp(0.75rem, 3vw, 1.25rem);
   border: 1px solid var(--border);
   border-radius: var(--radius-control);
@@ -171,11 +172,6 @@
 
 .preview {
   background-color: #f4f7fc;
-}
-
-.previewName {
-  font-size: 1.35rem;
-  font-weight: 700;
 }
 
 .editor label,
@@ -245,7 +241,58 @@
   padding-block: 0.75rem;
 }
 
+/* Alternância Editar / Prévia: só aparece quando as colunas viram uma só. */
+.viewSwitch {
+  display: none;
+}
+
 @media (max-width: 760px) {
+  .viewSwitch {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.25rem;
+    padding: 0.25rem;
+    border: 1px solid #cbd8ec;
+    border-radius: 12px;
+    background: var(--white);
+    box-shadow: var(--shadow-control);
+  }
+
+  .viewSwitch button {
+    min-height: 44px;
+    justify-self: stretch;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--navy);
+    font: inherit;
+    font-weight: 700;
+  }
+
+  .viewSwitch button[aria-pressed='true'] {
+    background: var(--navy);
+    color: var(--white);
+  }
+
+  .viewSwitch button:focus-visible {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* Quando um painel some, o navegador não tenta manter a posição de um
+     elemento dele; quem decide onde a tela fica é a troca de painel. */
+  .columns {
+    overflow-anchor: none;
+  }
+
+  .columns[data-mobile-view='edit'] > .preview,
+  .columns[data-mobile-view='preview'] > .form {
+    display: none;
+  }
+
   .editor .dashboardHeader,
   .columns,
   .maintenance {
@@ -289,4 +336,51 @@
   display: block;
   max-inline-size: 100%;
   object-fit: cover;
+}
+
+/* Abertura e números ocupam o quadro inteiro, como na tela do site; a prévia
+   estreita (até 258 px em 320) precisa de toda a largura para o título. */
+.fullFrame {
+  padding: 0;
+  overflow: hidden;
+}
+
+/* Margem dos números na prévia (no site é o .container). */
+.numbersPreview {
+  padding-inline: clamp(16px, 6cqi, 48px);
+}
+
+.numbersNote {
+  margin: 0;
+  padding: 0.75rem clamp(16px, 4vw, 24px);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
+/* Cartão do espaço no carrossel: no site ele tem cerca de 280 px. */
+.spaceCardPreview {
+  max-width: 18rem;
+  padding: clamp(16px, 4vw, 24px);
+}
+
+/* Margem do texto da abertura na prévia (no site é o .container). */
+.heroPreview {
+  padding-inline: clamp(16px, 6cqi, 48px);
+}
+
+.heroImage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.mapStandIn {
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  text-align: center;
+  color: var(--muted);
 }

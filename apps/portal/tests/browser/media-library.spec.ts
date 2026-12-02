@@ -124,6 +124,12 @@ test('a secretaria adiciona, edita, remove e restaura uma foto', async ({
     const dialog = page.getByRole('dialog', {
       name: 'Editar Fachada fictícia',
     });
+    // Recortes da foto nos lugares do site.
+    const crops = dialog.getByRole('region', {
+      name: 'Como a foto aparece no site',
+    });
+    await expect(crops.getByRole('listitem')).toHaveCount(5);
+    await expect(crops).toContainText('Retrato do patrono');
     await dialog.getByLabel('Legenda (opcional)').fill('Entrada da escola');
     await dialog.getByRole('button', { name: 'Salvar alterações' }).click();
     await expect(page.getByText('Alterações salvas.')).toBeVisible();

@@ -2,15 +2,10 @@
 // Na fase 2 este arquivo passa a ser o valor inicial do painel da secretaria.
 
 import type { Modalidade } from '../../../shared/site-content/site-courses';
+import { patronName } from '../../../shared/site-content/site-content';
 export type { Modalidade };
 
-// Matrículas distintas com situação Matriculado nas listas da secretaria de outubro de 2026.
-export const matriculasDeReferencia = {
-  integrado: 503,
-  subsequente: 308,
-  total: 811,
-  periodo: 'out/2026',
-};
+export { matriculasDeReferencia } from '../../../shared/site-content/site-content';
 
 export const escola = {
   nome: 'ETE Advogado José David Gil Rodrigues',
@@ -29,17 +24,13 @@ export const historia = [
 ];
 
 export const patrono = {
-  nome: 'Advogado José David Gil Rodrigues',
+  nome: patronName,
   // Retrato da árvore do FamilySearch (ver docs/site/fontes.md). Trocar por foto cedida pela escola ou família.
   foto: '/images/patrono.jpg' as string | undefined,
 };
 
 // Símbolos das profissões usados nos cartões dos cursos.
-export const simbolos: Record<string, string> = {
-  ADM: '/images/cursos/adm.svg',
-  DS: '/images/cursos/ds.svg',
-  ENF: '/images/cursos/enfermagem.svg',
-};
+export { courseSymbols as simbolos } from '../../../shared/site-content/site-courses';
 
 export { cursos } from '../../../shared/site-content/site-courses';
 export type { Curso } from '../../../shared/site-content/site-courses';
