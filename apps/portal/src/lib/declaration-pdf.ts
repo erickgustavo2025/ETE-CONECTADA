@@ -1,11 +1,26 @@
-import { PDFDocument, rgb, type PDFFont, type PDFPage } from 'pdf-lib';
+import {
+  PDFDocument,
+  rgb,
+  type PDFFont,
+  type PDFImage,
+  type PDFPage,
+} from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { drawDeclarationQr, type PdfVerification } from './declaration-qr';
 import {
-  declarationBody,
+  declarationPage,
+  fillDeclarationModel,
+  modelBlocks,
+  type DeclarationBodyParts,
+  type DeclarationModelLayout,
+  type ModelBlock,
+  type ModelImageKey,
+} from './declaration-model-layout';
+import {
+  declarationBodyParts,
   DeclarationValidationError,
   type DeclarationStudent,
   type DeclarationFields,
@@ -70,13 +85,212 @@ function centered(
   });
 }
 
+export type DeclarationModelForPdf = {
+  layout: DeclarationModelLayout;
+  images: Record<ModelImageKey, Uint8Array | null>;
+};
+
+async function drawConfiguredModel(
+  pdf: PDFDocument,
+  page: PDFPage,
+  font: PDFFont,
+  heading: PDFFont,
+  logo: PDFImage,
+  model: DeclarationModelForPdf,
+  body: DeclarationBodyParts,
+  socialName: string,
+  verification: PdfVerification,
+) {
+  const { blocks, text } = model.layout;
+  const top = (key: ModelBlock) => declarationPage.height - blocks[key][1];
+  function blockText(
+    key: ModelBlock,
+    rows: { text: string; font: PDFFont; size: number }[],
+    { offset = 0, start = 0, center = false } = {},
+  ) {
+    const [x, , width, height] = blocks[key];
+    let depth = offset + 4;
+    for (const row of rows) {
+      for (const paragraph of row.text.split('\n')) {
+        const wrapped = paragraph
+          ? lines(paragraph, row.font, row.size, width - start - 8)
+          : [''];
+        for (const line of wrapped) {
+          depth += row.size;
+          if (depth + 3 > height)
+            throw new DeclarationValidationError(
+              `O texto de “${modelBlocks[key].label}” não cabe no espaço. Aumente o bloco ou reduza o texto.`,
+            );
+          const y = top(key) - depth;
+          if (line && center)
+            centered(page, line, y, row.font, row.size, x + width / 2);
+          else if (line)
+            page.drawText(line, {
+              x: x + start + 4,
+              y,
+              font: row.font,
+              size: row.size,
+            });
+          depth += 4;
+        }
+      }
+    }
+  }
+  const [headerX, , headerWidth, headerHeight] = blocks.header;
+  const logoSize = Math.min(
+    142,
+    headerHeight - 8,
+    Math.floor(headerWidth * 0.29),
+  );
+  page.drawImage(logo, {
+    x: headerX + 4,
+    y: top('header') - 4 - logoSize,
+    width: logoSize,
+    height: logoSize,
+  });
+  blockText('header', [{ text: text.header, font: heading, size: 11 }], {
+    offset: 28,
+    start: logoSize + 10,
+  });
+  blockText('title', [{ text: text.title, font: heading, size: 15 }], {
+    center: true,
+  });
+  blockText('body', [
+    ...(socialName
+      ? [{ text: `Nome social: ${socialName}`, font: heading, size: 11 }]
+      : []),
+    { text: fillDeclarationModel(text.body, body), font, size: 11 },
+  ]);
+  const date = new Intl.DateTimeFormat('pt-BR', {
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'America/Recife',
+  }).format(new Date());
+  blockText('date', [{ text: `${text.city}, ${date}.`, font, size: 10 }], {
+    center: true,
+  });
+  for (const key of ['secretary', 'director'] as const) {
+    const [x, , width] = blocks[key];
+    const anchor = top(key) - 37;
+    const signature = model.images[key];
+    if (signature) {
+      const image = await pdf.embedPng(signature);
+      const size = image.scaleToFit(width - 16, 33);
+      page.drawImage(image, {
+        x: x + (width - size.width) / 2,
+        y: anchor + 2,
+        ...size,
+      });
+    }
+    page.drawLine({
+      start: { x: x + 4, y: anchor },
+      end: { x: x + width - 4, y: anchor },
+      thickness: 0.65,
+    });
+    blockText(
+      key,
+      [
+        {
+          text: text[`${key}Name`] || 'Nome e carimbo do(a) responsável',
+          font,
+          size: 8,
+        },
+        { text: text[`${key}Role`], font: heading, size: 8 },
+        ...(text[`${key}Registration`]
+          ? [{ text: text[`${key}Registration`], font, size: 7 }]
+          : []),
+      ],
+      { offset: 37, center: true },
+    );
+  }
+  const qrX = blocks.qr[0];
+  drawDeclarationQr(page, verification, qrX + 4, top('qr') - 58, 54);
+  blockText(
+    'qr',
+    [
+      {
+        text:
+          verification.purpose === 'SCHOOL'
+            ? 'Verificação:'
+            : 'Verificação de teste:',
+        font: heading,
+        size: 7,
+      },
+      { text: verification.url, font, size: 6 },
+      { text: `Código: ${verification.code}`, font, size: 7 },
+    ],
+    { start: 64 },
+  );
+  blockText('footer', [{ text: text.footer, font, size: 8 }]);
+}
+
+function drawModelWatermark(page: PDFPage, font: PDFFont, label: string) {
+  page.drawText(label, {
+    x: 32,
+    y: 812,
+    font,
+    size: 8,
+    color: rgb(0.35, 0.35, 0.35),
+  });
+}
+
+export async function createDeclarationModelPreview(
+  mode: 'INTEGRADO' | 'SUBSEQUENTE',
+  model: DeclarationModelForPdf,
+) {
+  const [regular, bold, government] = await loadAssets();
+  const pdf = await PDFDocument.create();
+  pdf.registerFontkit(fontkit);
+  const font = await pdf.embedFont(regular, { subset: true });
+  const heading = await pdf.embedFont(bold, { subset: true });
+  const logo = await pdf.embedPng(government);
+  const page = pdf.addPage([declarationPage.width, declarationPage.height]);
+  drawModelWatermark(
+    page,
+    heading,
+    'PRÉVIA DO MODELO • DADOS FICTÍCIOS • SEM VALIDADE OFICIAL',
+  );
+  const course =
+    mode === 'INTEGRADO'
+      ? 'segundo ano do Ensino Médio Integrado ao Curso Técnico em Desenvolvimento de Sistemas'
+      : 'segundo módulo do Curso Técnico em Enfermagem, na modalidade Subsequente';
+  const aluno =
+    'Estudante Fictício de Teste, nascido(a) em 01/01/2008, natural de Jaboatão dos Guararapes/PE, filho(a) de Primeira Filiação Fictícia e Segunda Filiação Fictícia';
+  const matricula = `está regularmente matriculado(a) e cursando o ${course}, no período letivo de referência, nesta unidade escolar.`;
+  const atividades =
+    'As atividades escolares ocorrem de segunda a sexta-feira.';
+  const body = {
+    aluno,
+    matricula,
+    atividades,
+    vinculo: `Declaramos, para os devidos fins de comprovação, que ${aluno}, ${matricula} ${atividades}`,
+  };
+  await drawConfiguredModel(
+    pdf,
+    page,
+    font,
+    heading,
+    logo,
+    model,
+    body,
+    'Nome Social Fictício',
+    {
+      code: 'A'.repeat(43),
+      url: `https://portal.exemplo.invalid/validar/${'A'.repeat(43)}`,
+    },
+  );
+  return pdf.save();
+}
+
 // Modelos de teste sem assinatura; QR opcional na emissão individual registrada.
 export async function createDeclarationPdf(
   student: DeclarationStudent,
   fields: DeclarationFields,
   verification?: PdfVerification,
+  model?: DeclarationModelForPdf,
 ) {
-  return createDeclarationsPdf([{ student, fields, verification }]);
+  return createDeclarationsPdf([{ student, fields, verification, model }]);
 }
 
 export async function createDeclarationsPdf(
@@ -84,6 +298,7 @@ export async function createDeclarationsPdf(
     student: DeclarationStudent;
     fields: DeclarationFields;
     verification?: PdfVerification;
+    model?: DeclarationModelForPdf;
   }[],
 ) {
   if (!items.length || items.length > 100)
@@ -92,7 +307,7 @@ export async function createDeclarationsPdf(
     );
   const bodies = items.map((item, index) => {
     try {
-      return declarationBody(item.student, item.fields);
+      return declarationBodyParts(item.student, item.fields);
     } catch (error) {
       if (error instanceof DeclarationValidationError) error.itemIndex = index;
       throw error;
@@ -125,6 +340,27 @@ export async function createDeclarationsPdf(
     const body = bodies[index];
     const page = pdf.addPage([595.28, 841.89]);
     try {
+      const { model, verification: configuredVerification } = items[index];
+      if (model && configuredVerification) {
+        if (configuredVerification.purpose !== 'SCHOOL')
+          drawModelWatermark(
+            page,
+            heading,
+            'DOCUMENTO DE TESTE - SEM VALIDADE OFICIAL',
+          );
+        await drawConfiguredModel(
+          pdf,
+          page,
+          font,
+          heading,
+          logo,
+          model,
+          body,
+          fields.socialName,
+          configuredVerification,
+        );
+        continue;
+      }
       if (items[index].verification?.purpose !== 'SCHOOL')
         page.drawText(
           items[index].verification
@@ -179,7 +415,7 @@ export async function createDeclarationsPdf(
       ]
         .map((option) => ({
           ...option,
-          rows: lines(body, font, option.size, width),
+          rows: lines(body.vinculo, font, option.size, width),
         }))
         .find(
           (option) =>

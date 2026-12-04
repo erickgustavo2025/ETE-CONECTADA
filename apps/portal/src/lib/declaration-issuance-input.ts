@@ -1,7 +1,7 @@
 import type { DeclarationMode } from './declaration-configuration';
 import {
   declarationDefaults,
-  declarationBody,
+  declarationBodyParts,
   studentView,
   validateDeclarationFields,
   DeclarationValidationError,
@@ -87,6 +87,7 @@ export function issuanceContent(
     // não significa conferência humana nem aprovação da secretaria.
     reviewed: true,
   });
+  const body = declarationBodyParts(selected, fields);
   const snapshot = {
     type: 'DECLARACAO_VINCULO',
     testOnly: mode !== 'SCHOOL',
@@ -100,7 +101,7 @@ export function issuanceContent(
     courseName: fields.courseName,
     grade: enrollment.grade,
     moduleNumber: enrollment.moduleNumber,
-    body: declarationBody(selected, fields),
+    body: body.vinculo,
     secretaryName: fields.secretaryName,
     secretaryRegistration: fields.secretaryRegistration,
     directorName: fields.directorName,
@@ -109,6 +110,7 @@ export function issuanceContent(
   return {
     student: selected,
     fields,
+    body,
     snapshot,
     fingerprint: JSON.stringify(selected),
   };

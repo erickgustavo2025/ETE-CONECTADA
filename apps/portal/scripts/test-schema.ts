@@ -10,6 +10,8 @@ import {
 
 // Contrato do banco migrado, incluindo arquivo histórico e regras fora do Prisma.
 const columns: Record<string, string> = {
+  declaration_model_versions:
+    'mode version layout secretary_png director_png created_by_id created_at',
   school_academic_events:
     'id enrollment_id actor_id operation_key kind revision before_state after_state effective_on created_at reason',
   student_access_changes:
@@ -343,6 +345,7 @@ async function main() {
       ['course_calendar_versions', 'course_calendar_versions_immutable'],
       ['declaration_documents', 'declaration_documents_immutable'],
       ['declaration_pdf_archives', 'declaration_pdf_archives_immutable'],
+      ['declaration_model_versions', 'declaration_model_versions_immutable'],
       ['declaration_document_actions', 'document_actions_immutable'],
       ['school_academic_events', 'school_academic_events_immutable'],
       ['declaration_requests', 'declaration_requests_no_delete'],
@@ -378,6 +381,7 @@ async function main() {
       ['accounts', 'student_id', 'students', 'CASCADE'],
       ['declaration_documents', 'student_id', 'students', 'RESTRICT'],
       ['declaration_documents', 'created_by_id', 'accounts', 'RESTRICT'],
+      ['declaration_model_versions', 'created_by_id', 'accounts', 'RESTRICT'],
       ['enrollments', 'offering_id', 'course_offerings', 'RESTRICT'],
       [
         'course_calendar_versions',

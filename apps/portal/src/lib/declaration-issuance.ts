@@ -14,6 +14,11 @@ import {
   issuanceBirthplace,
 } from './declaration-issuance-input';
 import { createDeclarationPdf } from './declaration-pdf';
+import {
+  activeDeclarationModel,
+  declarationModelForPdf,
+} from './declaration-model';
+import { fillDeclarationModel } from './declaration-model-layout';
 import { preparePdfArchive } from './declaration-pdf-archive-input';
 import { RequestError, validRequestId } from './declaration-requests';
 import { calendarDay } from './course-calendar-input';
@@ -105,6 +110,10 @@ export async function issueDeclaration(
       )
     : null;
   const createdAt = new Date();
+  const activeModel = content
+    ? await activeDeclarationModel(db, content.snapshot.mode)
+    : null;
+  const model = activeModel ? declarationModelForPdf(activeModel) : undefined;
   const id = randomUUID(),
     publicCode = randomBytes(32).toString('base64url');
   const verification = content
@@ -120,6 +129,7 @@ export async function issueDeclaration(
           content.student,
           content.fields,
           verification!,
+          model,
         ),
         1,
         mode === 'SCHOOL' ? 'vinculo-a4-qr-v1' : 'minuta-a4-qr-v1',
@@ -160,6 +170,16 @@ export async function issueDeclaration(
       await applyStudentAcademicProgression(tx, studentId);
       if (!content || !file)
         throw new RequestError('Atualize a página e tente novamente.', 409);
+      const latestModel = await tx.declarationModelVersion.findFirst({
+        where: { mode: content.snapshot.mode },
+        orderBy: { version: 'desc' },
+        select: { version: true },
+      });
+      if (latestModel?.version !== activeModel?.version)
+        throw new RequestError(
+          'O modelo da declaração foi atualizado. Tente novamente.',
+          409,
+        );
       await tx.$queryRaw`SELECT student_id FROM student_details WHERE student_id=${studentId}::uuid FOR UPDATE`;
       await tx.$queryRaw`SELECT id FROM enrollments WHERE id=${input.enrollmentId}::uuid AND student_id=${studentId}::uuid FOR UPDATE`;
       const fresh = await tx.student.findUniqueOrThrow({
@@ -212,6 +232,20 @@ export async function issueDeclaration(
           snapshotVersion: mode === 'SCHOOL' ? 3 : 2,
           snapshot: {
             ...content.snapshot,
+            ...(model && activeModel
+              ? {
+                  modelVersion: activeModel.version,
+                  body: fillDeclarationModel(
+                    model.layout.text.body,
+                    content.body,
+                  ),
+                  secretaryName: model.layout.text.secretaryName,
+                  secretaryRegistration:
+                    model.layout.text.secretaryRegistration,
+                  directorName: model.layout.text.directorName,
+                  directorRegistration: model.layout.text.directorRegistration,
+                }
+              : {}),
             verificationVersion: 1,
             verificationUrl: verification!.url,
           },

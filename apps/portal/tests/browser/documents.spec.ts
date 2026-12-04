@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import { openTestEnvironment } from '../../scripts/test-environment';
 import { syntheticEnrollmentValidity } from '../../scripts/enrollment-fixture';
 import { issueDeclaration } from '../../src/lib/declaration-issuance';
@@ -95,6 +96,46 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
         exact: true,
       }),
     ).toBeVisible();
+    await page.getByRole('link', { name: 'Configurar modelo' }).click();
+    await expect(page.getByText('Modelo padrão em uso')).toBeVisible();
+    await page
+      .getByLabel('Nome da Secretaria')
+      .fill('Assinatura de teste da Secretaria');
+    await page
+      .getByLabel('Assinatura da Secretaria', { exact: true })
+      .setInputFiles({
+        name: 'assinatura-ficticia.png',
+        mimeType: 'image/png',
+        buffer: await sharp({
+          create: {
+            width: 120,
+            height: 30,
+            channels: 4,
+            background: '#164892',
+          },
+        })
+          .png()
+          .toBuffer(),
+      });
+    await page.getByLabel('Largura', { exact: true }).fill('360');
+    await page.getByLabel('Distância da esquerda').fill('185');
+    await page.getByRole('button', { name: 'Gerar prévia A4' }).click();
+    await expect(
+      page.getByRole('link', { name: 'Abrir prévia em PDF' }),
+    ).toBeVisible();
+    expect(await db.declarationModelVersion.count()).toBe(0);
+    await page
+      .getByRole('button', { name: 'Ativar para novas emissões' })
+      .click();
+    await page.getByRole('button', { name: 'Confirmar ativação' }).click();
+    await expect(
+      page.getByText('Versão 1 ativada para novas emissões.'),
+    ).toBeVisible();
+    await page
+      .getByRole('combobox', { name: 'Modalidade', exact: true })
+      .selectOption('SUBSEQUENTE');
+    await expect(page.getByText('Modelo padrão em uso')).toBeVisible();
+    await page.getByRole('link', { name: 'Voltar para Declarações' }).click();
     await expect(
       page.getByRole('button', {
         name: /Preparar declaração|Liberar retirada/,

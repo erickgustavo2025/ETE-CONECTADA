@@ -37,6 +37,7 @@ export const portalDatabaseGrants = {
   access_attempt_buckets: temporary,
   declaration_documents: append,
   declaration_pdf_archives: append,
+  declaration_model_versions: append,
   declaration_current_issues: mutable,
   declaration_document_actions: append,
   school_academic_events: append,
