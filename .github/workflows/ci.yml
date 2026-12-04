@@ -196,11 +196,15 @@ jobs:
           TEST_PG_BIN: /usr/lib/postgresql/16/bin
 
       - name: Testar importação, cadastro, declaração, sessão, produção e banco em sequência
-        run: |
-          npm run test:integration
-          npm run test:school-issuance --workspace @ete-conectada/portal
+        run: npm run test:integration
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+
+      - name: Conferir emissão escolar com modelos configurados
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends poppler-utils
+          npm run test:school-issuance --workspace @ete-conectada/portal
 
       - name: Conferir limpeza dos registros sintéticos
         if: always() && steps.database.outcome == 'success' && steps.generate.outcome == 'success'
