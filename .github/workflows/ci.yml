@@ -196,7 +196,9 @@ jobs:
           TEST_PG_BIN: /usr/lib/postgresql/16/bin
 
       - name: Testar importação, cadastro, declaração, sessão, produção e banco em sequência
-        run: npm run test:integration
+        run: |
+          npm run test:integration
+          npm run test:school-issuance --workspace @ete-conectada/portal
         env:
           NEXT_TELEMETRY_DISABLED: '1'
 

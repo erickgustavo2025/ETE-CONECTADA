@@ -392,7 +392,7 @@ export function validateDeclarationFields(value: unknown): DeclarationFields {
   return fields;
 }
 
-export function declarationBody(
+export function declarationBodyParts(
   student: DeclarationStudent,
   fields: DeclarationFields,
 ) {
@@ -428,6 +428,9 @@ export function declarationBody(
     /^(\d{3})(\d{3})(\d{3})(\d{2})$/,
     '$1.$2.$3-$4',
   );
+  const aluno = `${student.fullName}, nascido(a) em ${birth}, natural de ${fields.naturality}, filho(a) de ${fields.parentOne}${fields.parentTwo ? ` e ${fields.parentTwo}` : ''}${cpf ? `, portador(a) do CPF ${cpf}` : ''}`;
+  let matricula: string;
+  let atividades: string;
   if (enrollment.mode === 'SUBSEQUENTE') {
     const context = subsequentContext(enrollment);
     const month = (value: string) =>
@@ -436,9 +439,24 @@ export function declarationBody(
         year: 'numeric',
         timeZone: 'UTC',
       }).format(new Date(value + 'T00:00:00Z'));
-    return `Declaramos, para os devidos fins de comprovação, que ${student.fullName}, nascido(a) em ${birth}, natural de ${fields.naturality}, filho(a) de ${fields.parentOne}${fields.parentTwo ? ` e ${fields.parentTwo}` : ''}${cpf ? `, portador(a) do CPF ${cpf}` : ''}, está regularmente matriculado(a) e cursando o ${context.moduleNumber}º módulo do Curso Técnico em ${context.courseName}, na modalidade subsequente, no período letivo ${fields.schoolPeriod}, nesta unidade escolar. As atividades escolares ocorrem ${subsequentSchedule}, com início do curso em ${month(context.startsOn)} e previsão de conclusão em ${month(context.endsOn)}.`;
+    matricula = `está regularmente matriculado(a) e cursando o ${context.moduleNumber}º módulo do Curso Técnico em ${context.courseName}, na modalidade subsequente, no período letivo ${fields.schoolPeriod}, nesta unidade escolar.`;
+    atividades = `As atividades escolares ocorrem ${subsequentSchedule}, com início do curso em ${month(context.startsOn)} e previsão de conclusão em ${month(context.endsOn)}.`;
+  } else {
+    matricula = `está regularmente matriculado(a) no ${enrollment.grade}º ano do Ensino Médio Integrado ao Curso Técnico em ${fields.courseName}, no período letivo ${fields.schoolPeriod}, nesta unidade escolar.`;
+    // Regra fixa confirmada pela secretaria; não é cálculo de presença individual.
+    atividades = `${fields.schedule ? `As atividades escolares ocorrem ${fields.schedule}. ` : ''}A frequência registrada no período letivo é de 100%.`;
   }
-  // Regra fixa confirmada pela secretaria; não é cálculo de presença individual.
-  const frequency = ' A frequência registrada no período letivo é de 100%.';
-  return `Declaramos, para os devidos fins de comprovação, que ${student.fullName}, nascido(a) em ${birth}, natural de ${fields.naturality}, filho(a) de ${fields.parentOne}${fields.parentTwo ? ` e ${fields.parentTwo}` : ''}${cpf ? `, portador(a) do CPF ${cpf}` : ''}, está regularmente matriculado(a) no ${enrollment.grade}º ano do Ensino Médio Integrado ao Curso Técnico em ${fields.courseName}, no período letivo ${fields.schoolPeriod}, nesta unidade escolar.${fields.schedule ? ` As atividades escolares ocorrem ${fields.schedule}.` : ''}${frequency}`;
+  return {
+    aluno,
+    matricula,
+    atividades,
+    vinculo: `Declaramos, para os devidos fins de comprovação, que ${aluno}, ${matricula} ${atividades}`,
+  };
+}
+
+export function declarationBody(
+  student: DeclarationStudent,
+  fields: DeclarationFields,
+) {
+  return declarationBodyParts(student, fields).vinculo;
 }

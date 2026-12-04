@@ -140,6 +140,7 @@ model Account {
   calendarVersions CourseCalendarVersion[]
   preparedDocuments DeclarationDocument[]
   declarationDocumentActions DeclarationDocumentAction[]
+  declarationModelVersions DeclarationModelVersion[]
   studentAccessChanges StudentAccessChange[]
   academicEvents SchoolAcademicEvent[]
   securityEvents AccountSecurityEvent[]
@@ -400,6 +401,20 @@ model DeclarationPdfArchive {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   documents DeclarationDocument[]
   @@map("declaration_pdf_archives")
+}
+
+model DeclarationModelVersion {
+  mode EducationMode
+  version Int
+  layout Json @db.JsonB
+  secretaryPng Bytes? @map("secretary_png") @db.ByteA
+  directorPng Bytes? @map("director_png") @db.ByteA
+  createdById String @map("created_by_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdBy Account @relation(fields: [createdById], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  @@id([mode, version])
+  @@index([createdById], map: "declaration_model_versions_created_by_idx")
+  @@map("declaration_model_versions")
 }
 
 // Ponteiro atual mutável separado do documento e dos eventos imutáveis.

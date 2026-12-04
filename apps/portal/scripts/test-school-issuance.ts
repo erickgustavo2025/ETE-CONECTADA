@@ -10,6 +10,9 @@ import { readStudentDeclarationPdf } from '../src/lib/declaration-pdf-archive';
 import { readPublicVerification } from '../src/lib/public-verification';
 import { changeDeclarationDocument } from '../src/lib/declaration-document-actions';
 import { isPublicVerification } from '../src/lib/public-verification-types';
+import sharp from 'sharp';
+import { defaultDeclarationModel } from '../src/lib/declaration-model-layout';
+import { declarationModelOperation } from '../src/lib/declaration-model';
 
 async function main() {
   const env = await openTestEnvironment();
@@ -103,6 +106,52 @@ async function main() {
         old.document.id,
       );
       assert.equal(old.document.testOnly, true);
+      const layout = defaultDeclarationModel();
+      layout.text.secretaryName = 'Secretaria fictícia do modelo';
+      layout.text.directorName = 'Gestão fictícia do modelo';
+      layout.text.body =
+        'Modelo escolar configurado.\n{{aluno}}, {{matricula}}\n{{atividades}}';
+      layout.blocks.qr = [185, 707, 360, 65];
+      const png = await sharp({
+        create: { width: 120, height: 30, channels: 4, background: '#164892' },
+      })
+        .png()
+        .toBuffer();
+      const config = {
+        mode,
+        layout,
+        version: 0,
+        images: {
+          secretary: png.toString('base64'),
+          director: png.toString('base64'),
+        },
+      };
+      assert.ok(
+        (await declarationModelOperation(staff.a.id, {
+          ...config,
+          operation: 'preview',
+        })) instanceof Uint8Array,
+      );
+      assert.equal(
+        await db.declarationModelVersion.count({ where: { mode } }),
+        0,
+      );
+      const active = await declarationModelOperation(staff.a.id, {
+        ...config,
+        operation: 'activate',
+      });
+      assert.ok('version' in active && active.version === 1);
+      await assert.rejects(
+        declarationModelOperation(staff.a.id, {
+          ...config,
+          operation: 'activate',
+        }),
+        /outra sessão/,
+      );
+      await assert.rejects(
+        db.declarationModelVersion.deleteMany({ where: { mode } }),
+        /histórico/i,
+      );
       process.env.DECLARATION_ISSUANCE_MODE = 'school';
       const requestKey = randomUUID();
       const first = await issueDeclaration(pupil.a.id, {
@@ -114,6 +163,15 @@ async function main() {
         where: { id: first.document.id },
       });
       assert.equal(row.snapshotVersion, 3);
+      assert.equal((row.snapshot as { modelVersion: number }).modelVersion, 1);
+      assert.match(
+        (row.snapshot as { body: string }).body,
+        /^Modelo escolar configurado\.\nPessoa fictícia/,
+      );
+      assert.equal(
+        (row.snapshot as { secretaryName: string }).secretaryName,
+        'Secretaria fictícia do modelo',
+      );
       for (const invalid of [
         { testOnly: true },
         { testOnly: 'false' },
