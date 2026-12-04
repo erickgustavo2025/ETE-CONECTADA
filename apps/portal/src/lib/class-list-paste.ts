@@ -46,6 +46,17 @@ const clean = (value: string | undefined) =>
     .replace(/^"([\s\S]*)"$/, '$1')
     .replace(/\s+/g, ' ');
 
+function isColumnHeader(cells: string[]) {
+  const [registration = '', name = '', birth = ''] = cells
+    .slice(0, 3)
+    .map((cell) => cell.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase());
+  return (
+    /^matricula(?: escolar| do aluno)?$/.test(registration) &&
+    /^nome(?: completo)?(?: do aluno)?$/.test(name) &&
+    /^(?:data de )?nascimento$/.test(birth)
+  );
+}
+
 export function parseClassListPaste(text: string): PasteResult {
   const lines = text
     .replace(/\r\n?/g, '\n')
@@ -57,12 +68,11 @@ export function parseClassListPaste(text: string): PasteResult {
   let skippedHeader = false;
   lines.forEach((line, index) => {
     const cells = line.split(separator(line)).map(clean);
-    const registration = cells[0].replace(/[\s.-]/g, '');
-    // Primeira linha sem matrícula numérica é o título das colunas.
-    if (index === 0 && !/\d/.test(registration)) {
+    if (index === 0 && isColumnHeader(cells)) {
       skippedHeader = true;
       return;
     }
+    const registration = cells[0].replace(/[\s.-]/g, '');
     const where = `Linha ${students.length + problems.length + 1}`;
     if (!/^\d{6,8}$/.test(registration)) {
       problems.push(`${where}: a matrícula precisa ter de 6 a 8 números.`);
