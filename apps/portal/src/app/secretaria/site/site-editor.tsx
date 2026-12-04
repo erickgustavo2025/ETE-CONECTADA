@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import type { siteContentOperation } from '@/lib/site-content';
 import {
   SchoolNumber,
@@ -57,6 +58,11 @@ import LibraryImagePicker from './portrait-picker';
 import IdentityMediaFields from './identity-media-fields';
 import SpaceMediaFields from './space-media-fields';
 import { libraryFile, libraryPhotos, libraryVideo } from './library-preview';
+
+const LocationPicker = dynamic(() => import('./location-picker'), {
+  ssr: false,
+  loading: () => <p role="status">Carregando seletor de localização…</p>,
+});
 
 type EditorState = Awaited<ReturnType<typeof siteContentOperation>>;
 type Operation =
@@ -107,6 +113,7 @@ export default function SiteEditor() {
   const [error, setError] = useState('');
   const [conflict, setConflict] = useState(false);
   const [spaceIndex, setSpaceIndex] = useState(0);
+  const [locationPickerOpen, setLocationPickerOpen] = useState(false);
   const timelineFocus = useRef<string | null>(null);
   // No celular, formulário e prévia se alternam; em tela larga ficam lado a lado.
   const [mobileView, setMobileView] = useState<'edit' | 'preview'>('edit');
@@ -882,11 +889,13 @@ export default function SiteEditor() {
               <fieldset className={styles.paragraph}>
                 <legend>Localização, contatos e rodapé</legend>
                 <p>
-                  Use ponto decimal nas coordenadas. Se o link da rota ficar
-                  vazio, ele será montado a partir do mapa.
+                  Se o link da rota ficar vazio, ele será montado a partir do
+                  ponto marcado no mapa.
                 </p>
                 {(Object.keys(siteContactFields) as ContactField[]).map(
                   (field) => {
+                    if (field === 'latitude' || field === 'longitude')
+                      return null;
                     const { label, max, required } = siteContactFields[field];
                     return (
                       <label key={field}>
@@ -910,6 +919,74 @@ export default function SiteEditor() {
                     );
                   },
                 )}
+                <div>
+                  <button
+                    type="button"
+                    className="ete-button ete-button--secondary"
+                    disabled={editingDisabled}
+                    aria-expanded={locationPickerOpen}
+                    onClick={() => setLocationPickerOpen(!locationPickerOpen)}
+                  >
+                    {locationPickerOpen
+                      ? 'Fechar seletor de mapa'
+                      : 'Escolher ponto no mapa'}
+                  </button>
+                </div>
+                {locationPickerOpen && (
+                  <LocationPicker
+                    current={contact}
+                    suggestion={[contact.address, contact.locality]
+                      .filter(Boolean)
+                      .join(', ')}
+                    disabled={editingDisabled}
+                    onConfirm={(point) => {
+                      setContent((previous) =>
+                        previous
+                          ? {
+                              ...previous,
+                              contact: {
+                                ...(previous.contact ?? initialSiteContact),
+                                latitude: point.latitude,
+                                longitude: point.longitude,
+                              },
+                            }
+                          : previous,
+                      );
+                      setLocationPickerOpen(false);
+                      setNotice(
+                        'Ponto selecionado. Use Salvar rascunho para guardar a alteração.',
+                      );
+                    }}
+                  />
+                )}
+                <details>
+                  <summary>Coordenadas avançadas</summary>
+                  {(['latitude', 'longitude'] as const).map((field) => (
+                    <label key={field}>
+                      {siteContactFields[field].label}
+                      <input
+                        value={contact[field]}
+                        inputMode="decimal"
+                        maxLength={siteContactFields[field].max}
+                        disabled={editingDisabled}
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          setContent((previous) =>
+                            previous
+                              ? {
+                                  ...previous,
+                                  contact: {
+                                    ...(previous.contact ?? initialSiteContact),
+                                    [field]: value,
+                                  },
+                                }
+                              : previous,
+                          );
+                        }}
+                      />
+                    </label>
+                  ))}
+                </details>
                 <LibraryImagePicker
                   locationPhoto
                   selected={contact.photoMediaId}

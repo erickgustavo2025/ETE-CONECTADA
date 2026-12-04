@@ -16,6 +16,7 @@ export const apiSecurityHeaders: Record<string, string> = {
 export function requestSecurityHeaders(
   nonce: string,
   env: Record<string, string | undefined> = process.env,
+  schoolMap = false,
 ): Record<string, string> {
   if (!/^[A-Za-z0-9+/]{24,}={0,2}$/.test(nonce))
     throw new Error('Nonce de segurança inválido.');
@@ -27,7 +28,7 @@ export function requestSecurityHeaders(
     `style-src 'self' ${development ? "'unsafe-inline'" : `'nonce-${nonce}'`}`,
     // React usa estilos de atributo para medidas e estados; isso não permite scripts inline.
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob:${schoolMap ? ' https://tile.openstreetmap.org' : ''}`,
     "font-src 'self'",
     `connect-src 'self'${development ? ' ws: wss:' : ''}`,
     "object-src 'none'",

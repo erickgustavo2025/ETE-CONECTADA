@@ -93,6 +93,51 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(
       page.getByRole('heading', { name: 'Nome e história' }),
     ).toBeVisible();
+    await page.route('https://tile.openstreetmap.org/**', (route) =>
+      route.fulfill({
+        contentType: 'image/png',
+        body: Buffer.from(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWioAAAAASUVORK5CYII=',
+          'base64',
+        ),
+      }),
+    );
+    await page.route('**/api/secretaria/site/localizacao', (route) => {
+      expect(route.request().postDataJSON()).toEqual({
+        query: 'Escola fictícia Recife',
+      });
+      return route.fulfill({
+        json: {
+          available: true,
+          results: [
+            {
+              label: 'Resultado fictício em Recife',
+              latitude: '-8.05',
+              longitude: '-34.9',
+            },
+          ],
+        },
+      });
+    });
+    await page.getByRole('button', { name: 'Escolher ponto no mapa' }).click();
+    await page
+      .getByLabel('Endereço ou nome do local')
+      .fill('Escola fictícia Recife');
+    await page.getByRole('button', { name: 'Pesquisar endereço' }).click();
+    await page
+      .getByRole('button', { name: 'Resultado fictício em Recife' })
+      .click();
+    await page
+      .getByRole('button', { name: 'Confirmar ponto no rascunho' })
+      .click();
+    await page.getByText('Coordenadas avançadas').click();
+    await expect(page.getByLabel('Latitude', { exact: true })).toHaveValue(
+      '-8.05',
+    );
+    await expect(page.getByLabel('Longitude', { exact: true })).toHaveValue(
+      '-34.9',
+    );
+    await page.getByText('Coordenadas avançadas').click();
     await page.setViewportSize({ width: 320, height: 850 });
     expect(
       await page.evaluate(
@@ -363,6 +408,12 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     expect((await (await publicContent()).json()).content.schoolName).toBe(
       'Escola fictícia versão um',
     );
+    expect(
+      (await (await publicContent()).json()).content.contact,
+    ).toMatchObject({
+      latitude: '-8.05',
+      longitude: '-34.9',
+    });
 
     await showEditor();
     await name.fill('Escola fictícia versão dois');

@@ -10,6 +10,11 @@ import {
 } from '../../../shared/site-content/site-contact';
 import assert from 'node:assert/strict';
 import {
+  parseSchoolPoint,
+  pointFromMapLink,
+  readSchoolLocationResults,
+} from '../src/lib/school-location-input';
+import {
   initialProjects,
   projectLimits,
   projetos,
@@ -34,6 +39,43 @@ import { escola, historia } from '../../site/content/escola';
 assert.equal(initialSiteContent.schoolName, escola.nome);
 assert.deepEqual(initialSiteContent.history, historia);
 assert.deepEqual(parseSiteContent(initialSiteContent), initialSiteContent);
+assert.deepEqual(parseSchoolPoint(-8.123456789, -34.9), {
+  latitude: '-8.1234568',
+  longitude: '-34.9',
+});
+assert.equal(parseSchoolPoint('-90', '0'), null);
+assert.equal(parseSchoolPoint('', '0'), null);
+assert.deepEqual(
+  pointFromMapLink(
+    'https://www.openstreetmap.org/?mlat=-8.05&mlon=-34.9#map=16/-8/-34',
+  ),
+  { latitude: '-8.05', longitude: '-34.9' },
+);
+assert.deepEqual(
+  pointFromMapLink('https://www.openstreetmap.org/#map=16/-8.05/-34.9'),
+  { latitude: '-8.05', longitude: '-34.9' },
+);
+assert.deepEqual(
+  pointFromMapLink(
+    'https://www.google.com/maps/search/?api=1&query=-8.05%2C-34.9',
+  ),
+  { latitude: '-8.05', longitude: '-34.9' },
+);
+assert.equal(
+  pointFromMapLink(
+    'https://www.openstreetmap.org.example.invalid/?mlat=-8.05&mlon=-34.9',
+  ),
+  null,
+);
+assert.deepEqual(
+  readSchoolLocationResults({
+    results: [
+      { lat: -8.05, lon: -34.9, formatted: 'Escola fictícia' },
+      { lat: null, lon: -34.9, formatted: 'Inválido' },
+    ],
+  }),
+  [{ latitude: '-8.05', longitude: '-34.9', label: 'Escola fictícia' }],
+);
 
 assert.deepEqual(
   parseSiteContent({

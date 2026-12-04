@@ -621,6 +621,70 @@ async function main() {
       'Colar de novo quem já está na turma não cria registro.',
     );
 
+    const newIntegrated = schoolHeaderFixture(
+      'INTEGRADO',
+      'DS',
+      2,
+      '2026',
+      'TDS2IN-D',
+    );
+    newIntegrated.wb.Sheets['Fictícia'].A7 = { t: 's', v: '00001997' };
+    const newFile = newIntegrated.file().toString('base64');
+    const badMode = await post({
+      action: 'inspect',
+      mode: 'SUBSEQUENTE',
+      fileBase64: newFile,
+    });
+    assert.equal(badMode.status, 422, await badMode.clone().text());
+    const newScan = await post({
+      action: 'inspect',
+      mode: 'INTEGRADO',
+      fileBase64: newFile,
+    });
+    assert.equal(newScan.status, 200);
+    const newHeader = (await newScan.json()).sheets[0];
+    const newImport = {
+      action: 'preview',
+      mode: 'INTEGRADO',
+      fileBase64: newFile,
+      contexts: [
+        {
+          sheetName: newHeader.sheetName,
+          scopeId: newHeader.scopeId,
+          className: newHeader.classCode,
+          periodLabel: newHeader.periodLabel,
+          courseLabel: newHeader.courseLabel,
+          stage: newHeader.stage,
+          sourceChoice: 'header',
+          confirmed: true,
+          bindings: {},
+        },
+      ],
+    };
+    const newPreview = await post(newImport);
+    assert.equal(newPreview.status, 200, await newPreview.clone().text());
+    const newPlan = await newPreview.json();
+    assert.equal(newPlan.counts.createdEnrollments, 1);
+    assert.equal(
+      await db.student.count({ where: { schoolRegistration: '00001997' } }),
+      0,
+    );
+    const newConfirm = {
+      ...newImport,
+      action: 'confirm',
+      token: newPlan.token,
+      confirmed: true,
+    };
+    const newApplied = await post(newConfirm);
+    assert.equal(newApplied.status, 200, await newApplied.clone().text());
+    assert.equal((await post(newConfirm)).status, 200);
+    const integrated = await db.enrollment.findMany({
+      where: { student: { schoolRegistration: '00001997' } },
+    });
+    assert.equal(integrated.length, 1);
+    assert.equal(integrated[0].mode, 'INTEGRADO');
+    assert.equal(integrated[0].className, 'TDS2IN-D');
+    assert.equal(integrated[0].grade, 2);
     await assert.rejects(db.manualSchoolRecord.deleteMany(), /histórico/);
     console.log(
       'OK: importação automática A/B/ENF4, prévia sem escrita, referências estimadas/corrigidas, rollback, replay, bloqueios, vínculo integrado e colocação preservados, fonte forjada e papel trocado recusados, cadastro avulso nos dois modos, auditoria e conciliação com XLS.',
