@@ -132,7 +132,7 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
       page.getByText('Versão 1 ativada para novas emissões.'),
     ).toBeVisible();
     await page
-      .getByLabel('Modalidade', { exact: true })
+      .getByRole('combobox', { name: 'Modalidade', exact: true })
       .selectOption('SUBSEQUENTE');
     await expect(page.getByText('Modelo padrão em uso')).toBeVisible();
     await page.getByRole('link', { name: 'Voltar para Declarações' }).click();

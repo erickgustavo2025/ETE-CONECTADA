@@ -194,9 +194,10 @@ export default function DeclarationModelEditor() {
         de ativar a versão.
       </p>
       <div className={styles.toolbar}>
-        <label>
-          Modalidade
+        <div>
+          <label htmlFor="declaration-model-mode">Modalidade</label>
           <select
+            id="declaration-model-mode"
             value={mode}
             onChange={(event) =>
               loadMode(event.target.value as DeclarationModelMode)
@@ -206,7 +207,7 @@ export default function DeclarationModelEditor() {
             <option value="INTEGRADO">Integrado</option>
             <option value="SUBSEQUENTE">Subsequente</option>
           </select>
-        </label>
+        </div>
         <p>
           {active
             ? active.version
