@@ -52,6 +52,26 @@ assert.deepEqual(wrong.problems, [
 assert.equal(wrong.students.length, 1);
 assert.deepEqual(parseClassListPaste('  \n\n').students, []);
 
+for (const registration of ['', 'SEM MATRÍCULA']) {
+  const missingRegistration = parseClassListPaste(
+    `${registration}\tAluno Fictício Um\t01/01/2008\n` +
+      '9900311\tAluno Fictício Dois\t02/02/2008',
+  );
+  assert.equal(missingRegistration.skippedHeader, false);
+  assert.deepEqual(missingRegistration.problems, [
+    'Linha 1: a matrícula precisa ter de 6 a 8 números.',
+  ]);
+  assert.equal(missingRegistration.students.length, 1);
+}
+
+const longHeader = parseClassListPaste(
+  'Matrícula escolar;Nome completo do aluno;Data de nascimento\n' +
+    '9900311;Aluno Fictício Dois;02/02/2008',
+);
+assert.equal(longHeader.skippedHeader, true);
+assert.deepEqual(longHeader.problems, []);
+assert.equal(longHeader.students.length, 1);
+
 console.log(
   'OK: lista colada com tabulação, ponto e vírgula, títulos, aspas, datas e problemas por linha.',
 );
