@@ -1,0 +1,37 @@
+.picker {
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.75rem;
+  border: 1px solid #98aaca;
+  border-radius: 0.65rem;
+  background: #f5f8ff;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.map {
+  isolation: isolate;
+  height: clamp(13rem, 45vh, 22rem);
+  min-width: 0;
+  border: 1px solid #8299bd;
+  border-radius: 0.4rem;
+}
+
+.results {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0;
+  list-style: none;
+}
+
+.results button {
+  white-space: normal;
+  max-width: 100%;
+  text-align: start;
+}
