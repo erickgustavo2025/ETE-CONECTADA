@@ -8,13 +8,22 @@ continuam em planejamento; nenhum desses fluxos está liberado em produção.
 
 No primeiro acesso, conferir nome e sobrenome de um dos pais registrados,
 aceitando pai OU mãe. O nome é conferência adicional, não comprovação suficiente
-de titularidade. Células de filiação vazias na exportação exigem consulta da
-secretaria ao registro escolar, sem inventar nome ou liberar um bypass geral.
+de titularidade.
+
+**Aluno sem filiação registrada (decisão do Erick em 07/12/2026).** Quando o
+cadastro escolar não tem nenhum nome de filiação, o portal não pede a filiação:
+matrícula e nascimento bastam. Risco aceito: uma filiação que ficou vazia por
+falha da exportação também libera o acesso só com matrícula e nascimento, e o
+primeiro passo revela que a matrícula e a data conferem. O limite de tentativas
+por matrícula continua valendo nos dois passos. Para reduzir o risco, a
+secretaria confere a coluna de filiação antes de importar.
 
 ### Conferência implementada em desenvolvimento (EC-058)
 
-O primeiro formulário pede matrícula, nascimento e **um nome completo** registrado
-na filiação. O servidor repete a conferência ao criar ou retomar a conta, mesmo
+O primeiro formulário pede matrícula e nascimento. Se o registro tiver filiação,
+a resposta é `parentage` e o formulário pede, num segundo passo, **um nome
+completo** registrado na filiação. Sem filiação registrada, o formulário segue
+direto para CPF, e-mail e senha. O servidor repete a conferência ao criar ou retomar a conta, mesmo
 quando a chamada é feita diretamente à API. Aceita qualquer um dos dois nomes;
 a ordem da planilha não determina pai ou mãe. Usa somente dados com origem
 escolar ou correção da secretaria, nunca uma autodeclaração para aprovar a si mesma.
@@ -26,8 +35,9 @@ controle/caractere invisível, número e texto de uma só palavra são recusados
 Não persistimos o texto enviado como correção do cadastro.
 
 Ausência de matrícula, bloqueio e filiação divergente produzem a mesma resposta
-de não conferido, sem devolver nomes, dizer qual campo divergiu ou informar se
-há filiação no registro. O estado da conta só aparece depois da conferência.
+de não conferido, sem devolver nomes ou dizer qual campo divergiu. O pedido do
+segundo passo indica que matrícula e nascimento conferem e que há filiação. O
+estado da conta só aparece depois da conferência completa.
 A confirmação por e-mail continua obrigatória; uma conta ativa não é sobrescrita,
 e uma pendente com link válido só pode renovar usando as credenciais já escolhidas.
 
