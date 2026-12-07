@@ -369,6 +369,13 @@ summary:focus-visible {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.registration-form input:read-only {
+  background: var(--pale);
+  color: var(--muted);
+}
+.registration-back {
+  margin-top: 12px;
+}
 .registration-result {
   margin-top: 18px;
   padding: 15px 17px;

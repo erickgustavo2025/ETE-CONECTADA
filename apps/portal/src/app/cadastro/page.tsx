@@ -11,13 +11,15 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 type Identity = {
   schoolRegistration: string;
   birthDate: string;
-  parentName: string;
+  parentName?: string;
 };
 
 export default function CadastroPage() {
   const identityValidation = useFormValidation('identity-error');
   const accountValidation = useFormValidation('account-error');
   const [identity, setIdentity] = useState<Identity | null>(null);
+  // Segundo passo: só aparece quando o registro escolar tem filiação.
+  const [askParent, setAskParent] = useState(false);
   const [message, setMessage] = useState('');
   const [loginHint, setLoginHint] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -28,6 +30,7 @@ export default function CadastroPage() {
   const cpfRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const verificationLinkRef = useRef<HTMLAnchorElement>(null);
+  const parentRef = useRef<HTMLInputElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -43,6 +46,10 @@ export default function CadastroPage() {
   }, [modalOpen]);
 
   useEffect(() => {
+    if (askParent) parentRef.current?.focus();
+  }, [askParent]);
+
+  useEffect(() => {
     if (modalOpen && !identity)
       (verificationLinkRef.current ?? closeButtonRef.current)?.focus();
   }, [identity, modalOpen, verificationUrl]);
@@ -56,12 +63,14 @@ export default function CadastroPage() {
     )
       return;
     const data = new FormData(event.currentTarget);
-    const current = {
+    const current: Identity = {
       schoolRegistration: String(data.get('schoolRegistration') || ''),
       birthDate: String(data.get('birthDate') || ''),
-      parentName: String(data.get('parentName') || ''),
+      ...(askParent
+        ? { parentName: String(data.get('parentName') || '') }
+        : {}),
     };
-    if (!normalizeParentName(current.parentName)) {
+    if (askParent && !normalizeParentName(current.parentName)) {
       identityValidation.reject(
         'parentName',
         'Informe o nome completo do pai ou da mãe, como consta na matrícula.',
@@ -84,7 +93,12 @@ export default function CadastroPage() {
         throw new Error(
           result.error || 'Não foi possível consultar o cadastro.',
         );
-      if (result.result === 'created') {
+      if (result.result === 'parentage') {
+        setAskParent(true);
+        setMessage(
+          'Agora informe o nome completo do pai ou da mãe, como consta na matrícula.',
+        );
+      } else if (result.result === 'created') {
         setMessage('Esta conta já está ativa. Acesse a página de login.');
         setLoginHint(true);
       } else if (result.result === 'eligible' || result.result === 'pending') {
@@ -219,6 +233,7 @@ export default function CadastroPage() {
                   pattern="[0-9]{6,8}"
                   placeholder="Sua matrícula na escola"
                   required
+                  readOnly={askParent}
                   disabled={busy}
                 />
                 <label htmlFor="birth-date">Data de nascimento</label>
@@ -229,28 +244,47 @@ export default function CadastroPage() {
                   type="date"
                   autoComplete="off"
                   required
+                  readOnly={askParent}
                   disabled={busy}
                 />
-                <label htmlFor="parent-name">
-                  Nome completo do pai ou da mãe
-                </label>
-                <input
-                  {...identityValidation.field('parentName')}
-                  id="parent-name"
-                  name="parentName"
-                  type="text"
-                  autoComplete="off"
-                  autoCapitalize="words"
-                  spellCheck={false}
-                  maxLength={180}
-                  aria-describedby={`${identityValidation.field('parentName')['aria-describedby'] ?? ''} parentage-help`.trim()}
-                  required
-                  disabled={busy}
-                />
-                <p id="parentage-help" className="form-note">
-                  Informe apenas um dos nomes completos registrados. Se não
-                  conseguir conferir os dados, procure a secretaria.
-                </p>
+                {askParent && (
+                  <>
+                    <label htmlFor="parent-name">
+                      Nome completo do pai ou da mãe
+                    </label>
+                    <input
+                      {...identityValidation.field('parentName')}
+                      ref={parentRef}
+                      id="parent-name"
+                      name="parentName"
+                      type="text"
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      spellCheck={false}
+                      maxLength={180}
+                      aria-describedby={`${identityValidation.field('parentName')['aria-describedby'] ?? ''} parentage-help`.trim()}
+                      required
+                      disabled={busy}
+                    />
+                    <p id="parentage-help" className="form-note">
+                      Informe apenas um dos nomes completos registrados. Se não
+                      conseguir conferir os dados, procure a secretaria.
+                    </p>
+                    <button
+                      type="button"
+                      className="ete-button ete-button--quiet ete-button--compact registration-back"
+                      disabled={busy}
+                      onClick={() => {
+                        setAskParent(false);
+                        setMessage('');
+                        identityValidation.reset();
+                        document.getElementById('school-registration')?.focus();
+                      }}
+                    >
+                      Corrigir matrícula ou nascimento
+                    </button>
+                  </>
+                )}
                 {identityValidation.error && (
                   <p id="identity-error" className="field-error" role="alert">
                     {identityValidation.error}
