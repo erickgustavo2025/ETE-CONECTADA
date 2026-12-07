@@ -88,6 +88,8 @@ test('Turma DevOps libera o primeiro acesso das dez matrículas no banco local',
     await page.goto(`${base}/cadastro`);
     await page.getByLabel('Matrícula').fill(identity.schoolRegistration);
     await page.getByLabel('Data de nascimento').fill(identity.birthDate);
+    // Com filiação registrada, o nome é pedido num segundo passo.
+    await checkRegistration(page);
     await page
       .getByLabel('Nome completo do pai ou da mãe')
       .fill(identity.parentName);
@@ -115,6 +117,69 @@ test('Turma DevOps libera o primeiro acesso das dez matrículas no banco local',
     await login(page, base, email, password);
   } finally {
     await close();
+  }
+});
+
+test('aluno sem filiação registrada faz o primeiro acesso só com matrícula e nascimento', async ({
+  page,
+}) => {
+  const { openTestEnvironment } =
+    await import('../../scripts/test-environment');
+  const environment = await openTestEnvironment({ http: true });
+  const { db, base } = environment;
+  const suffix = randomBytes(8).toString('hex');
+  try {
+    const student = await db.student.create({
+      data: {
+        schoolRegistration: `0${randomInt(10000, 99999)}`,
+        birthDate: new Date('2009-03-20T00:00:00.000Z'),
+        fullName: `Estudante sem filiação ${suffix}`,
+        registrationAllowed: true,
+        enrollments: {
+          create: {
+            ...syntheticEnrollmentValidity(),
+            mode: 'INTEGRADO',
+            className: `Turma sintética ${suffix}`,
+            grade: 2,
+            courseLabel: 'DS',
+          },
+        },
+      },
+    });
+    await page.goto(`${base}/cadastro`);
+    await page.getByLabel('Matrícula').fill(student.schoolRegistration!);
+    await page.getByLabel('Data de nascimento').fill('2009-03-20');
+    await checkRegistration(page);
+    await expect(
+      page.getByRole('heading', { name: 'Escolha seus dados de acesso' }),
+    ).toBeVisible();
+    await expect(page.getByLabel('Nome completo do pai ou da mãe')).toHaveCount(
+      0,
+    );
+    const password = 'PortalSintetico#123';
+    await page.getByLabel('CPF', { exact: true }).fill(validCpf());
+    await page
+      .getByLabel('E-mail', { exact: true })
+      .fill(`sem-filiacao-${suffix}@eteconectada.invalid`);
+    await page.getByLabel('Nova senha').fill(password);
+    await page.getByLabel('Confirme a senha').fill(password);
+    await page
+      .getByRole('button', { name: /Confirmar dados e enviar link/ })
+      .click();
+    await page.getByRole('link', { name: 'Confirmar conta de teste' }).click();
+    const verification = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/registration/verify',
+    );
+    await page.getByRole('button', { name: 'Confirmar e-mail' }).click();
+    expect((await verification).status()).toBe(200);
+    expect(
+      await db.account.count({
+        where: { studentId: student.id, status: 'active' },
+      }),
+    ).toBe(1);
+  } finally {
+    await environment.close();
   }
 });
 
@@ -156,6 +221,18 @@ test('primeiro acesso pode ser retomado, confirmado, usado e encerrado', async (
     await page.getByLabel('Matrícula').fill(student.schoolRegistration!);
     await page.getByLabel('Data de nascimento').fill('2008-01-15');
     const parent = page.getByLabel('Nome completo do pai ou da mãe');
+    await expect(parent).toHaveCount(0);
+    await checkRegistration(page);
+    await expect(parent).toBeFocused();
+    await expect(page.getByLabel('Matrícula')).not.toBeEditable();
+    await page
+      .getByRole('button', { name: 'Corrigir matrícula ou nascimento' })
+      .click();
+    await expect(page.getByLabel('Matrícula')).toBeEditable();
+    await expect(page.getByLabel('Matrícula')).toBeFocused();
+    await expect(parent).toHaveCount(0);
+    await checkRegistration(page);
+    await expect(parent).toBeFocused();
     await page.getByRole('button', { name: /Conferir cadastro/ }).click();
     await expect(parent).toBeFocused();
     await expect(parent).toHaveAttribute('aria-invalid', 'true');
@@ -224,8 +301,10 @@ test('primeiro acesso pode ser retomado, confirmado, usado e encerrado', async (
     expect(firstUrl).toBeTruthy();
 
     await page.getByRole('button', { name: 'Fechar' }).click();
-    await page.getByLabel('Matrícula').fill(student.schoolRegistration!);
-    await page.getByLabel('Data de nascimento').fill('2008-01-15');
+    // A matrícula e o nascimento seguem travados no segundo passo.
+    await expect(page.getByLabel('Matrícula')).toHaveValue(
+      student.schoolRegistration!,
+    );
     await page
       .getByLabel('Nome completo do pai ou da mãe')
       .fill('FILIACAO FICTICIA DOIS');

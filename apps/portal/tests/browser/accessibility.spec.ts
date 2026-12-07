@@ -229,10 +229,14 @@ test('teclado, contraste e reflow preservam acesso, menu e declarações', async
     await page.setViewportSize({ width: 320, height: 640 });
     await page.getByLabel('Matrícula').fill(student.schoolRegistration!);
     await page.getByLabel('Data de nascimento').fill('2008-01-15');
-    await page
-      .getByLabel('Nome completo do pai ou da mãe')
-      .fill('Filiação Fictícia Acessibilidade');
     const trigger = page.getByRole('button', { name: /Conferir cadastro/ });
+    await trigger.focus();
+    await page.keyboard.press('Enter');
+    // Segundo passo: o foco vai para a filiação, que só aparece quando registrada.
+    const parent = page.getByLabel('Nome completo do pai ou da mãe');
+    await expect(parent).toBeFocused();
+    await reflow(page);
+    await parent.fill('Filiação Fictícia Acessibilidade');
     await trigger.focus();
     await page.keyboard.press('Enter');
     const dialog = page.getByRole('dialog');

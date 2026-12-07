@@ -19,7 +19,8 @@ test('formulários aguardam os scripts sem perder dados ou enviar POST nativo', 
         path: '/cadastro',
         label: 'Matrícula',
         value: '87654321',
-        invalid: 'Nome completo do pai ou da mãe',
+        // A filiação só aparece no segundo passo; aqui falta o nascimento.
+        invalid: 'Data de nascimento',
       },
       {
         path: '/login',
@@ -59,8 +60,6 @@ test('formulários aguardam os scripts sem perder dados ou enviar POST nativo', 
       }
       const input = page.getByLabel(label, { exact: true });
       await input.fill(value);
-      if (path === '/cadastro')
-        await page.getByLabel('Data de nascimento').fill('2008-01-15');
       await input.press('Enter');
       // Duas voltas do renderizador permitem observar a ação padrão do teclado.
       await page.evaluate(
