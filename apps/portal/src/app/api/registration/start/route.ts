@@ -46,8 +46,10 @@ async function handlePOST(request: Request) {
     !boundedString(body.email, 320) ||
     !validAccessPassword(body.password) ||
     !validAccessPassword(body.confirmPassword) ||
-    !boundedString(body.parentName, 180) ||
-    !normalizeParentName(body.parentName)
+    // Filiação só é enviada quando o registro escolar tem uma.
+    (body.parentName !== undefined &&
+      (!boundedString(body.parentName, 180) ||
+        !normalizeParentName(body.parentName)))
   )
     return Response.json({ error: 'Dados inválidos.' }, { status: 400 });
   const cpf = normalizeCpf(body.cpf);
@@ -97,7 +99,8 @@ async function handlePOST(request: Request) {
       password,
       passwordHash,
       tokenHash,
-      parentName: body.parentName,
+      parentName:
+        typeof body.parentName === 'string' ? body.parentName : undefined,
     });
 
     return Response.json(await delivery.send(email), {

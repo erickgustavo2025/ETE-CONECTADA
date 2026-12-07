@@ -86,6 +86,26 @@ export function matchesRegisteredParent(
   );
 }
 
+// Qualquer nome guardado conta, inclusive autodeclarado: nesse caso a
+// conferência continua exigida e continua falhando até a escola confirmar.
+export function hasRegisteredParentage(
+  details: RegisteredParentage | null | undefined,
+): boolean {
+  return [details?.parentOne, details?.parentTwo].some(
+    (parent) => typeof parent === 'string' && parent.trim() !== '',
+  );
+}
+
+// Decisão de 07/12/2026: sem filiação registrada, o primeiro acesso confere só
+// matrícula e nascimento. Com filiação, o nome informado precisa bater.
+export function satisfiesParentage(
+  value: unknown,
+  details: RegisteredParentage | null | undefined,
+): boolean {
+  if (!hasRegisteredParentage(details)) return true;
+  return matchesRegisteredParent(value, details);
+}
+
 export function disabledResponse() {
   return Response.json(
     { error: 'O cadastro ainda não está disponível neste ambiente.' },

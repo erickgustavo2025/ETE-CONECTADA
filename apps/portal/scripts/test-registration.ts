@@ -5,14 +5,17 @@ import { openTestEnvironment, reportTestFailure } from './test-environment';
 async function main() {
   const environment = await openTestEnvironment({ http: true });
   const { db, base } = environment;
-  const digits = Array.from({ length: 9 }, () => randomInt(10));
-  for (let n = 9; n < 11; n++) {
-    const check =
-      (digits.reduce((sum, digit, i) => sum + digit * (n + 1 - i), 0) * 10) %
-      11;
-    digits.push(check === 10 ? 0 : check);
-  }
-  const cpf = digits.join('');
+  const fictitiousCpf = () => {
+    const digits = Array.from({ length: 9 }, () => randomInt(10));
+    for (let n = 9; n < 11; n++) {
+      const check =
+        (digits.reduce((sum, digit, i) => sum + digit * (n + 1 - i), 0) * 10) %
+        11;
+      digits.push(check === 10 ? 0 : check);
+    }
+    return digits.join('');
+  };
+  const cpf = fictitiousCpf();
   const identity = {
     schoolRegistration: `0${randomInt(10000, 99999)}`,
     birthDate: '2008-01-15',
@@ -127,14 +130,7 @@ async function main() {
       cpf,
       confirmPassword: credentials.password,
     };
-    for (const parentName of [
-      undefined,
-      null,
-      [],
-      {},
-      'Filiação',
-      'x'.repeat(181),
-    ]) {
+    for (const parentName of [null, [], {}, 'Filiação', 'x'.repeat(181)]) {
       assert.equal(
         (await post('/api/registration/check', { ...identity, parentName }))
           .status,
@@ -146,6 +142,20 @@ async function main() {
         400,
       );
     }
+    // Com filiação registrada, o primeiro passo pede o nome e a criação recusa sem ele.
+    const withoutParent: Partial<typeof signup> = { ...signup };
+    delete withoutParent.parentName;
+    assert.deepEqual(
+      await post('/api/registration/check', {
+        schoolRegistration: identity.schoolRegistration,
+        birthDate: identity.birthDate,
+      }),
+      { status: 200, body: { result: 'parentage' } },
+    );
+    assert.equal(
+      (await post('/api/registration/start', withoutParent)).status,
+      400,
+    );
     const unmatched = { status: 200, body: { result: 'unmatched' } };
     for (const parentName of [
       'Pessoa Desconhecida',
@@ -180,15 +190,13 @@ async function main() {
       where: { studentId },
       data: { parentOne: null, parentTwo: null, parentageSource: null },
     });
-    assert.deepEqual(
-      await check(),
-      unmatched,
-      'Ausência não pode ser exposta na resposta pública.',
-    );
-    assert.equal((await start()).status, 400);
+    // Decisão de 07/12/2026: sem filiação registrada, a conferência não pede
+    // nem confere o nome. A criação da conta fica para o aluno sem filiação
+    // no fim deste roteiro, para não consumir este cadastro.
+    const eligible = { status: 200, body: { result: 'eligible' } };
+    assert.deepEqual(await check(), eligible);
     await db.studentDetails.delete({ where: { studentId } });
-    assert.deepEqual(await check(), unmatched);
-    assert.equal((await start()).status, 400);
+    assert.deepEqual(await check(), eligible);
     await db.studentDetails.create({ data: { studentId } });
     await db.studentDetails.update({
       where: { studentId },
@@ -491,8 +499,54 @@ async function main() {
       ).status,
       200,
     );
+    // Sem filiação no registro escolar, matrícula e nascimento bastam.
+    const orphan = await db.student.create({
+      data: {
+        schoolRegistration: String(randomInt(10000000, 99999999)),
+        birthDate: new Date('2009-03-20T00:00:00Z'),
+        fullName: 'Teste temporário sem filiação',
+      },
+    });
+    const orphanIdentity = {
+      schoolRegistration: orphan.schoolRegistration,
+      birthDate: '2009-03-20',
+    };
+    assert.deepEqual(await post('/api/registration/check', orphanIdentity), {
+      status: 200,
+      body: { result: 'eligible' },
+    });
+    assert.deepEqual(
+      await post('/api/registration/check', {
+        ...orphanIdentity,
+        parentName: 'Nome Qualquer Fictício',
+      }),
+      { status: 200, body: { result: 'eligible' } },
+      'Sem filiação registrada, um nome enviado não muda o resultado.',
+    );
+    assert.deepEqual(
+      await post('/api/registration/check', {
+        ...orphanIdentity,
+        birthDate: '2009-03-21',
+      }),
+      unmatched,
+    );
+    const orphanPassword = randomBytes(20).toString('base64url');
+    const orphanToken = tokenFrom(
+      await post('/api/registration/start', {
+        ...orphanIdentity,
+        cpf: fictitiousCpf(),
+        email: `orphan-${credentials.email}`,
+        password: orphanPassword,
+        confirmPassword: orphanPassword,
+      }),
+    );
+    assert.equal((await verify(orphanToken)).status, 200);
+    assert.deepEqual(await post('/api/registration/check', orphanIdentity), {
+      status: 200,
+      body: { result: 'created' },
+    });
     console.log(
-      'OK: filiação completa por uma das duas referências escolares, respostas genéricas, chamada direta/entradas inválidas negadas, links legados/correção/bloqueio recusados, retomada protegida, expiração, confirmação única e login CPF/e-mail.',
+      'OK: aluno sem filiação registrada entra só com matrícula e nascimento; filiação completa por uma das duas referências escolares, respostas genéricas, chamada direta/entradas inválidas negadas, links legados/correção/bloqueio recusados, retomada protegida, expiração, confirmação única e login CPF/e-mail.',
     );
   } finally {
     await environment.close();

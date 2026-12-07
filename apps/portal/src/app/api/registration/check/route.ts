@@ -12,6 +12,7 @@ import {
   disabledResponse,
   normalizeSchoolRegistration,
   normalizeParentName,
+  hasRegisteredParentage,
   matchesRegisteredParent,
   validBirthDate,
 } from '@/lib/registration';
@@ -31,7 +32,8 @@ async function handlePOST(request: Request) {
   if (
     !boundedString(body.schoolRegistration, 32) ||
     !boundedString(body.birthDate, 10) ||
-    !normalizeParentName(body.parentName)
+    // Primeiro passo vem sem filiação; o segundo traz o nome a conferir.
+    (body.parentName !== undefined && !normalizeParentName(body.parentName))
   )
     return Response.json({ error: 'Dados inválidos.' }, { status: 400 });
   const schoolRegistration = normalizeSchoolRegistration(
@@ -58,11 +60,24 @@ async function handlePOST(request: Request) {
       },
     });
     // Mesmo resultado público para ausente, bloqueado e filiação divergente.
-    if (!found || !matchesRegisteredParent(body.parentName, found.details))
+    if (!found)
       return Response.json(
         { result: 'unmatched' },
         { headers: { 'Cache-Control': 'no-store' } },
       );
+    // Com filiação registrada, o formulário pede o nome num segundo passo.
+    if (hasRegisteredParentage(found.details)) {
+      if (body.parentName === undefined)
+        return Response.json(
+          { result: 'parentage' },
+          { headers: { 'Cache-Control': 'no-store' } },
+        );
+      if (!matchesRegisteredParent(body.parentName, found.details))
+        return Response.json(
+          { result: 'unmatched' },
+          { headers: { 'Cache-Control': 'no-store' } },
+        );
+    }
     const status = found.account?.status;
     return Response.json(
       {

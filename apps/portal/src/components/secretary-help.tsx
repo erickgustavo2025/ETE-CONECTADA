@@ -87,7 +87,7 @@ const guides: {
       'Importe a planilha. A prévia mostra o que vai mudar em cada aluno.',
       'Confira as mudanças de identidade e aplique a importação.',
     ],
-    note: 'Matrícula, CPF e e-mail não são alterados pela secretaria no portal: a matrícula identifica o aluno, e CPF e e-mail são informados por ele no primeiro acesso.',
+    note: 'Matrícula, CPF e e-mail não são alterados pela secretaria no portal: a matrícula identifica o aluno, e CPF e e-mail são informados por ele no primeiro acesso. Aluno sem filiação no cadastro faz o primeiro acesso só com matrícula e nascimento; se ele tem filiação, confira se ela veio na planilha antes de liberar o acesso.',
   },
   {
     title: 'Mudar o site da escola e conferir antes de publicar',

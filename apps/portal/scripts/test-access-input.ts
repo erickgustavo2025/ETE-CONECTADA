@@ -275,7 +275,7 @@ test('handlers negam entradas antes de banco/scrypt; admissão indisponível rec
         { ...identity, schoolRegistration: ' '.repeat(33) },
         { ...identity, birthDate: [] },
         { ...identity, birthDate: '2008-01-15x' },
-        ...[undefined, [], 'Ana', 'x'.repeat(181), 'Nome\u0000 Sobrenome'].map(
+        ...[null, [], 'Ana', 'x'.repeat(181), 'Nome\u0000 Sobrenome'].map(
           (parentName) => ({ ...identity, parentName }),
         ),
       ],
@@ -285,7 +285,7 @@ test('handlers negam entradas antes de banco/scrypt; admissão indisponível rec
         { ...signup, email: [] },
         { ...signup, email: 'x'.repeat(321) },
         { ...signup, confirmPassword: {} },
-        ...[undefined, [], 'Ana', 'x'.repeat(181), 'Nome\u0000 Sobrenome'].map(
+        ...[null, [], 'Ana', 'x'.repeat(181), 'Nome\u0000 Sobrenome'].map(
           (parentName) => ({ ...signup, parentName }),
         ),
         ...[7, 129].map((n) => ({
