@@ -18,6 +18,7 @@ services:
     security_opt: [no-new-privileges:true]
 
   numeros-ao-vivo:
+    profiles: ['numeros-ao-vivo']
     image: ghcr.io/erickgustavo2025/ete-conectada-portal:${ETE_VERSAO:?Informe a tag sha- da release}
     command: ['node', '/app/scripts/site-numbers-live.mjs']
     init: true
@@ -46,9 +47,9 @@ services:
       DATABASE_URL: ${DATABASE_URL:?Configure a conexão limitada de produção do Neon}
       EMAIL_TRANSPORT: smtp
       EMAIL_FROM: ${EMAIL_FROM:-}
-      SMTP_HOST: ${SMTP_HOST:-}
-      SMTP_PORT: ${SMTP_PORT:-587}
-      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-starttls}
+      SMTP_HOST: ${SMTP_HOST:-smtp.hostinger.com}
+      SMTP_PORT: ${SMTP_PORT:-465}
+      SMTP_TLS_MODE: ${SMTP_TLS_MODE:-implicit}
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASSWORD: ${SMTP_PASSWORD:-}
       HTTPS_VERIFIED: ${HTTPS_VERIFIED:-false}
