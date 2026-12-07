@@ -7,6 +7,8 @@ import {
   validBirthDate,
   normalizeParentName,
   matchesRegisteredParent,
+  hasRegisteredParentage,
+  satisfiesParentage,
 } from '../src/lib/registration';
 
 test('filiação: normaliza caixa, acentos e espaços; mantém nome inteiro e pontuação', () => {
@@ -70,6 +72,33 @@ test('filiação: aceita registro único e correção da secretaria, recusa orig
   assert.equal(boundary.length, 180);
   assert.notEqual(normalizeParentName(boundary), null);
   assert.equal(normalizeParentName(boundary + 'c'), null);
+});
+
+test('filiação: sem nome registrado não é exigida; com nome, a conferência continua', () => {
+  const empty = { parentOne: null, parentTwo: null, parentageSource: null };
+  for (const details of [
+    null,
+    undefined,
+    empty,
+    { ...empty, parentOne: '   ', parentageSource: 'SCHOOL_RECORD' },
+  ]) {
+    assert.equal(hasRegisteredParentage(details), false);
+    assert.equal(satisfiesParentage(undefined, details), true);
+    assert.equal(satisfiesParentage('Qualquer Nome', details), true);
+  }
+  const registered = {
+    parentOne: 'Nome Completo Fictício',
+    parentTwo: null,
+    parentageSource: 'SCHOOL_RECORD',
+  };
+  assert.equal(hasRegisteredParentage(registered), true);
+  assert.equal(satisfiesParentage(undefined, registered), false);
+  assert.equal(satisfiesParentage('Outro Nome Fictício', registered), false);
+  assert.equal(satisfiesParentage('nome completo ficticio', registered), true);
+  // Autodeclarado conta como registrado e continua sem passar na conferência.
+  const declared = { ...registered, parentageSource: 'STUDENT_DECLARATION' };
+  assert.equal(hasRegisteredParentage(declared), true);
+  assert.equal(satisfiesParentage('Nome Completo Fictício', declared), false);
 });
 
 test('normaliza CPF com pontuação e aceita dígitos verificadores válidos', () => {
