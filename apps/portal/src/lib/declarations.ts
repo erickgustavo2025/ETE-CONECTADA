@@ -300,11 +300,11 @@ export function validateDeclarationFields(value: unknown): DeclarationFields {
   const fields: DeclarationFields = {
     enrollmentId,
     naturality: text('naturality', 'a naturalidade (município/UF)', true, 120),
-    parentOne: text(
-      'parentOne',
-      'a filiação registrada',
-      true,
-    ).toLocaleUpperCase('pt-BR'),
+    // Opcional: aluno sem filiação no registro escolar recebe a declaração sem
+    // o trecho "filho(a) de".
+    parentOne: text('parentOne', 'a filiação registrada').toLocaleUpperCase(
+      'pt-BR',
+    ),
     parentTwo: text('parentTwo', 'a segunda filiação').toLocaleUpperCase(
       'pt-BR',
     ),
@@ -428,7 +428,8 @@ export function declarationBodyParts(
     /^(\d{3})(\d{3})(\d{3})(\d{2})$/,
     '$1.$2.$3-$4',
   );
-  const aluno = `${student.fullName}, nascido(a) em ${birth}, natural de ${fields.naturality}, filho(a) de ${fields.parentOne}${fields.parentTwo ? ` e ${fields.parentTwo}` : ''}${cpf ? `, portador(a) do CPF ${cpf}` : ''}`;
+  const parents = [fields.parentOne, fields.parentTwo].filter(Boolean);
+  const aluno = `${student.fullName}, nascido(a) em ${birth}, natural de ${fields.naturality}${parents.length ? `, filho(a) de ${parents.join(' e ')}` : ''}${cpf ? `, portador(a) do CPF ${cpf}` : ''}`;
   let matricula: string;
   let atividades: string;
   if (enrollment.mode === 'SUBSEQUENTE') {

@@ -95,6 +95,25 @@ test('padroniza filiação em maiúsculas com acentos sem alterar o cadastro', (
   );
 });
 
+test('aluno sem filiação no registro recebe a declaração sem "filho(a) de"', () => {
+  const fields = validateDeclarationFields({ ...valid, parentOne: ' ' });
+  assert.equal(fields.parentOne, '');
+  const body = declarationBody(student, fields);
+  assert.doesNotMatch(body, /filho\(a\) de/);
+  assert.match(body, /natural de Cidade fictícia\/PE/);
+  assert.match(
+    declarationBody(
+      student,
+      validateDeclarationFields({
+        ...valid,
+        parentOne: '',
+        parentTwo: 'Só a segunda',
+      }),
+    ),
+    /filho\(a\) de SÓ A SEGUNDA/,
+  );
+});
+
 test('integrado sempre usa 100% inclusive diante de alteração do percentual enviado', () => {
   const body = declarationBody(
     student,
@@ -120,7 +139,6 @@ test('exige corpo, campos obrigatórios e confirmação explícita da conferênc
   for (const key of [
     'enrollmentId',
     'naturality',
-    'parentOne',
     'courseName',
     'schoolPeriod',
   ]) {
