@@ -3,7 +3,7 @@ import { getDb } from '@/lib/db';
 import { verifyPassword } from '@/lib/password';
 import { createHash } from 'node:crypto';
 import {
-  matchesRegisteredParent,
+  satisfiesParentage,
   type RegisteredParentage,
 } from '@/lib/registration';
 
@@ -68,7 +68,7 @@ export async function claimAccount(input: {
   schoolRegistration: string;
   cpf: string;
   birthDate: Date;
-  parentName: string;
+  parentName?: string;
   email: string;
   password: string;
   passwordHash: string;
@@ -83,7 +83,7 @@ export async function claimAccount(input: {
       },
       include: { account: true, details: true },
     });
-    if (!student || !matchesRegisteredParent(input.parentName, student.details))
+    if (!student || !satisfiesParentage(input.parentName, student.details))
       throw new RegistrationConflict('unmatched');
     if (student.account?.role === 'secretary')
       throw new RegistrationConflict('unmatched');
