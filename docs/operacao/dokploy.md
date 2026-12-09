@@ -19,7 +19,17 @@ Na aba de domínios, aponte os dois registros DNS à VPS e adicione as rotas com
 | `www.etegilrodrigues.com.br`    | `site`   | 3000          |
 | `portal.etegilrodrigues.com.br` | `portal` | 3000          |
 
-Na aba de ambiente do Compose, defina `ETE_VERSAO` com a tag `sha-...` verificada e `DATABASE_URL` com a credencial limitada do Neon via TLS. Configure o remetente e as credenciais nos campos `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_TLS_MODE`, `SMTP_USER` e `SMTP_PASSWORD`. Os valores vão no painel do Dokploy.
+Na aba Environment do Dokploy, preencha o bloco abaixo. Use a tag publicada e a conexão limitada do Neon por TLS. No Hostinger Email, informe o endereço completo da caixa em `EMAIL_FROM` e `SMTP_USER`. O Compose usa `smtp.hostinger.com`, porta 465 e TLS implícito por padrão. Para outro provedor, ajuste `SMTP_HOST`, `SMTP_PORT` e `SMTP_TLS_MODE`.
+
+```dotenv
+ETE_VERSAO=sha-<tag-publicada>
+DATABASE_URL=<conexao-limitada-do-neon>
+EMAIL_FROM=<email-institucional>
+SMTP_USER=<email-institucional>
+SMTP_PASSWORD=<senha-da-caixa>
+```
+
+O auxiliar de números fica no perfil opcional `numeros-ao-vivo`. A chave `SCHOOL_GEOAPIFY_API_KEY` habilita a busca integrada por endereço. O pino no mapa e a opção de colar um link já funcionam com a configuração padrão.
 
 Depois do primeiro deploy, valide o certificado e os dois destinos. Defina `HTTPS_VERIFIED=true` após verificar o proxy. Habilite o acesso de produção com `PORTAL_ACCESS_MODE=school` na janela aprovada e confira login, convite e primeiro acesso com e-mail real. A emissão escolar usa `DECLARATION_ISSUANCE_MODE=school` somente após aprovação dos modelos e conferência dos QRs no endereço definitivo.
 
