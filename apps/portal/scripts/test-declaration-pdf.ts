@@ -1,10 +1,22 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PDFDocument } from 'pdf-lib';
 import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDocument,
+  PDFRawStream,
+} from 'pdf-lib';
+import sharp from 'sharp';
+import {
+  createDeclarationModelPreview,
   createDeclarationPdf,
   createDeclarationsPdf,
 } from '../src/lib/declaration-pdf';
+import { readDeclarationModelLayout } from '../src/lib/declaration-model';
+import {
+  defaultDeclarationModel,
+  signatureImageGeometry,
+} from '../src/lib/declaration-model-layout';
 import {
   validateDeclarationFields,
   DeclarationValidationError,
@@ -66,6 +78,83 @@ test('PDF recusa excesso de conteúdo em vez de truncar ou reduzir a fonte sem l
       fields,
     ),
     DeclarationValidationError,
+  );
+});
+
+test('modelo antigo preserva o tamanho e aceita configurar uma assinatura de cada vez', () => {
+  const layout = defaultDeclarationModel();
+  assert.deepEqual(readDeclarationModelLayout(layout), layout);
+  const block = layout.blocks.director;
+  const dimensions = { width: 400, height: 200 };
+  const legacy = signatureImageGeometry(block, dimensions);
+  assert.equal(legacy.height, 33);
+  assert.equal(legacy.x, block[0] + (block[2] - legacy.width) / 2);
+  assert.equal(legacy.y + legacy.height, block[1] + 35);
+
+  layout.signatures = {
+    director: {
+      hideLine: true,
+      placement: { height: 50, left: 100, top: 100 },
+    },
+  };
+  assert.deepEqual(readDeclarationModelLayout(layout), layout);
+  const edited = signatureImageGeometry(
+    block,
+    dimensions,
+    layout.signatures.director?.placement,
+  );
+  assert.equal(edited.height, 50);
+  assert.equal(edited.width, 100);
+  assert.equal(edited.x + edited.width, block[0] + block[2] - 8);
+  assert.ok(edited.y + edited.height < block[1] + edited.lineOffset);
+  assert.throws(
+    () =>
+      readDeclarationModelLayout({
+        ...layout,
+        signatures: {
+          director: {
+            hideLine: true,
+            placement: { height: 50, left: 130, top: 0 },
+          },
+        },
+      }),
+    /posição da imagem/,
+  );
+});
+
+test('ocultar a linha da Gestão preserva o desenho da imagem e a linha da Secretaria', async () => {
+  const layout = defaultDeclarationModel();
+  const director = await sharp({
+    create: { width: 100, height: 50, channels: 4, background: '#164892' },
+  })
+    .png()
+    .toBuffer();
+  const images = { director, secretary: null };
+  const operations = async () => {
+    const pdf = await PDFDocument.load(
+      await createDeclarationModelPreview('INTEGRADO', { layout, images }),
+    );
+    const streams = pdf.getPage(0).node.Contents();
+    assert.ok(streams instanceof PDFArray);
+    return streams
+      .asArray()
+      .map((reference) => {
+        const stream = pdf.context.lookup(reference);
+        assert.ok(stream instanceof PDFRawStream);
+        return Buffer.from(decodePDFRawStream(stream).decode()).toString();
+      })
+      .join('\n');
+  };
+  const both = await operations();
+  layout.signatures = { director: { hideLine: true } };
+  const hidden = await operations();
+  assert.equal(
+    [...both.matchAll(/ l\n/g)].length - [...hidden.matchAll(/ l\n/g)].length,
+    1,
+  );
+  assert.equal(
+    [...both.matchAll(/ Do\n/g)].length,
+    [...hidden.matchAll(/ Do\n/g)].length,
   );
 });
 

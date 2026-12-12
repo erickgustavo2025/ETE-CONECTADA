@@ -39,6 +39,22 @@
   z-index: 1;
 }
 
+.signatureImage {
+  position: absolute;
+  z-index: 2;
+  touch-action: none;
+  cursor: grab;
+  padding: 0;
+  border: 0;
+  outline: 1px dashed #1e57a5;
+  background: #fff center / contain no-repeat;
+}
+
+.signatureImage:focus-visible {
+  outline: 2px solid #1e57a5;
+  outline-offset: 2px;
+}
+
 .dimensions,
 .text,
 .signatures {
@@ -76,6 +92,34 @@
 
 .editor textarea {
   resize: vertical;
+}
+
+.signatureControls {
+  min-inline-size: 0;
+  display: grid;
+  gap: 0.6rem;
+  border: 0;
+  border-top: 1px solid #b4c2db;
+  padding: 0.5rem 0 0.25rem;
+  margin: 0;
+}
+
+.signatureMeasurements {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+
+.editor .lineToggle {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+}
+
+.lineToggle input {
+  width: 1.2rem;
+  min-height: 1.2rem;
 }
 
 .toolbar {

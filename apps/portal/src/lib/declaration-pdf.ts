@@ -14,6 +14,7 @@ import {
   declarationPage,
   fillDeclarationModel,
   modelBlocks,
+  signatureImageGeometry,
   type DeclarationBodyParts,
   type DeclarationModelLayout,
   type ModelBlock,
@@ -172,22 +173,32 @@ async function drawConfiguredModel(
   });
   for (const key of ['secretary', 'director'] as const) {
     const [x, , width] = blocks[key];
-    const anchor = top(key) - 37;
+    const options = model.layout.signatures?.[key];
+    let lineOffset = 37;
     const signature = model.images[key];
     if (signature) {
       const image = await pdf.embedPng(signature);
-      const size = image.scaleToFit(width - 16, 33);
+      const geometry = signatureImageGeometry(
+        blocks[key],
+        image,
+        options?.placement,
+      );
+      lineOffset = geometry.lineOffset;
       page.drawImage(image, {
-        x: x + (width - size.width) / 2,
-        y: anchor + 2,
-        ...size,
+        x: geometry.x,
+        y: declarationPage.height - geometry.y - geometry.height,
+        width: geometry.width,
+        height: geometry.height,
       });
     }
-    page.drawLine({
-      start: { x: x + 4, y: anchor },
-      end: { x: x + width - 4, y: anchor },
-      thickness: 0.65,
-    });
+    if (!options?.hideLine) {
+      const anchor = top(key) - lineOffset;
+      page.drawLine({
+        start: { x: x + 4, y: anchor },
+        end: { x: x + width - 4, y: anchor },
+        thickness: 0.65,
+      });
+    }
     blockText(
       key,
       [
@@ -201,7 +212,7 @@ async function drawConfiguredModel(
           ? [{ text: text[`${key}Registration`], font, size: 7 }]
           : []),
       ],
-      { offset: 37, center: true },
+      { offset: lineOffset, center: true },
     );
   }
   const qrX = blocks.qr[0];

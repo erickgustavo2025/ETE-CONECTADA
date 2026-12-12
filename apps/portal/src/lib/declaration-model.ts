@@ -8,12 +8,14 @@ import {
 } from './declaration-pdf';
 import {
   declarationModelImageLimit,
+  declarationPage,
   defaultDeclarationModel,
   modelBlockKeys,
   modelImageKeys,
   modelLayoutError,
   modelTextFields,
   modelTextKeys,
+  type SignatureOptions,
   type DeclarationModelLayout,
   type DeclarationModelMode,
   type ModelBox,
@@ -64,6 +66,40 @@ export function readDeclarationModelLayout(
   }
   const error = modelLayoutError(layout);
   if (error) throw new RequestError(error, 422);
+  if (input.signatures !== undefined) {
+    const signatures = object(input.signatures);
+    layout.signatures = {};
+    for (const key of modelImageKeys) {
+      if (signatures[key] === undefined) continue;
+      const options = object(signatures[key]);
+      if (typeof options.hideLine !== 'boolean')
+        throw new RequestError('Confira a opção de linha da assinatura.', 422);
+      const parsed: SignatureOptions = { hideLine: options.hideLine };
+      if (options.placement !== undefined) {
+        const { height, left, top } = object(options.placement);
+        const valid = (
+          value: unknown,
+          min: number,
+          max: number,
+        ): value is number =>
+          typeof value === 'number' &&
+          Number.isFinite(value) &&
+          value >= min &&
+          value <= max;
+        if (
+          !valid(height, 8, declarationPage.height) ||
+          !valid(left, 0, 100) ||
+          !valid(top, 0, 100)
+        )
+          throw new RequestError(
+            'Confira o tamanho e a posição da imagem da assinatura.',
+            422,
+          );
+        parsed.placement = { height, left, top };
+      }
+      layout.signatures[key] = parsed;
+    }
+  }
   return layout;
 }
 
@@ -137,6 +173,14 @@ function editorState(
     hasImage: {
       secretary: Boolean(active?.secretaryPng),
       director: Boolean(active?.directorPng),
+    },
+    imagePreviews: {
+      secretary:
+        active?.secretaryPng &&
+        Buffer.from(active.secretaryPng).toString('base64'),
+      director:
+        active?.directorPng &&
+        Buffer.from(active.directorPng).toString('base64'),
     },
     updatedAt: active?.createdAt.toISOString() ?? null,
   };
