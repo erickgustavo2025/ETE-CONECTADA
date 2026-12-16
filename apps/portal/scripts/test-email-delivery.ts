@@ -46,6 +46,7 @@ test('cadastro escolar ativa sem remetente ou credenciais de e-mail', () => {
   assert.equal(registrationWithoutEmail(env), true);
   for (const override of [
     { NODE_ENV: 'development' },
+    { EMAIL_TRANSPORT: 'resend' },
     { EMAIL_FROM: settings.EMAIL_FROM },
     { SMTP_USER: 'fixture-user' },
     { SMTP_PASSWORD: 'fixture-password' },

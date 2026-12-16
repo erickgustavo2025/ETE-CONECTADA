@@ -10,6 +10,7 @@ export function registrationWithoutEmail(
 ) {
   return (
     env.NODE_ENV === 'production' &&
+    ['', 'smtp'].includes(env.EMAIL_TRANSPORT?.trim() ?? '') &&
     ![
       env.EMAIL_FROM,
       env.SMTP_USER,
