@@ -119,6 +119,30 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
       });
     await page.getByLabel('Largura', { exact: true }).fill('360');
     await page.getByLabel('Distância da esquerda').fill('185');
+    const settings = page.getByRole('group', {
+      name: 'Secretaria',
+      exact: true,
+    });
+    await settings
+      .getByRole('checkbox', { name: 'Ocultar a linha de assinatura do PDF' })
+      .check();
+    await settings.getByRole('slider', { name: /Altura da imagem/ }).fill('45');
+    const signature = page.getByRole('button', {
+      name: 'Mover assinatura da secretaria',
+    });
+    await signature.scrollIntoViewIfNeeded();
+    const imageBox = await signature.boundingBox();
+    expect(imageBox).not.toBeNull();
+    const x = imageBox!.x + imageBox!.width / 2;
+    const y = imageBox!.y + imageBox!.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 10, y + 3, { steps: 3 });
+    await page.mouse.up();
+    const horizontal = settings.getByRole('spinbutton', {
+      name: 'Posição horizontal (%)',
+    });
+    await expect(horizontal).not.toHaveValue('50');
     await page.getByRole('button', { name: 'Gerar prévia A4' }).click();
     await expect(
       page.getByRole('link', { name: 'Abrir prévia em PDF' }),
@@ -131,6 +155,19 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
     await expect(
       page.getByText('Versão 1 ativada para novas emissões.'),
     ).toBeVisible();
+    const version = await db.declarationModelVersion.findFirstOrThrow({
+      where: { mode: 'INTEGRADO' },
+    });
+    expect(version.layout).toMatchObject({
+      signatures: { secretary: { hideLine: true, placement: { height: 45 } } },
+    });
+    await page.reload();
+    await expect(
+      settings.getByRole('checkbox', {
+        name: 'Ocultar a linha de assinatura do PDF',
+      }),
+    ).toBeChecked();
+    await expect(signature).toBeVisible();
     await page
       .getByRole('combobox', { name: 'Modalidade', exact: true })
       .selectOption('SUBSEQUENTE');

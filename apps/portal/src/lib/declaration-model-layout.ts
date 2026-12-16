@@ -80,6 +80,7 @@ export const modelTextKeys = Object.keys(modelTextFields) as ModelText[];
 export type DeclarationModelLayout = {
   blocks: Record<ModelBlock, ModelBox>;
   text: Record<ModelText, string>;
+  signatures?: Partial<Record<ModelImageKey, SignatureOptions>>;
 };
 export type DeclarationModelMode = 'INTEGRADO' | 'SUBSEQUENTE';
 export type DeclarationBodyParts = Record<
@@ -89,6 +90,57 @@ export type DeclarationBodyParts = Record<
 export const modelImageKeys = ['secretary', 'director'] as const;
 export const declarationModelImageLimit = 600_000;
 export type ModelImageKey = (typeof modelImageKeys)[number];
+
+export type SignaturePlacement = {
+  height: number;
+  left: number;
+  top: number;
+};
+export type SignatureOptions = {
+  hideLine: boolean;
+  placement?: SignaturePlacement;
+};
+
+export const defaultSignaturePlacement: SignaturePlacement = {
+  height: 33,
+  left: 50,
+  top: 0,
+};
+
+export function signatureImageHeightLimit(block: ModelBox) {
+  return Math.max(0, Math.floor(block[3] - 42));
+}
+
+export function signatureImageGeometry(
+  block: ModelBox,
+  dimensions: { width: number; height: number },
+  placement?: SignaturePlacement,
+) {
+  const [x, y, blockWidth] = block;
+  const settings = placement ?? defaultSignaturePlacement;
+  const maxHeight = signatureImageHeightLimit(block);
+  const availableWidth = Math.max(0, blockWidth - 16);
+  const scale = Math.min(
+    availableWidth / dimensions.width,
+    Math.min(settings.height, maxHeight) / dimensions.height,
+  );
+  const width = dimensions.width * scale;
+  const height = dimensions.height * scale;
+  const horizontalTravel = Math.max(0, availableWidth - width);
+  const verticalTravel = Math.max(0, maxHeight - height);
+  const left = (horizontalTravel * settings.left) / 100;
+  const top = placement ? (verticalTravel * settings.top) / 100 : 35 - height;
+
+  return {
+    x: x + 8 + left,
+    y: y + top,
+    width,
+    height,
+    horizontalTravel,
+    verticalTravel,
+    lineOffset: Math.max(37, top + height + 2),
+  };
+}
 
 export function defaultDeclarationModel(): DeclarationModelLayout {
   return {

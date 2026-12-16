@@ -6,24 +6,29 @@ import {
   declarationModelImageLimit,
   declarationPage,
   defaultDeclarationModel,
+  defaultSignaturePlacement,
   modelBlockKeys,
   modelBlocks,
   modelImageKeys,
   modelLayoutError,
   modelTextFields,
   modelTextKeys,
+  signatureImageHeightLimit,
   type DeclarationModelLayout,
   type DeclarationModelMode,
   type ModelBlock,
   type ModelBox,
   type ModelImageKey,
+  type SignatureOptions,
 } from '@/lib/declaration-model-layout';
 import styles from './model-editor.module.css';
+import SignatureImage from './signature-image';
 
 type EditorState = {
   version: number;
   layout: DeclarationModelLayout;
   hasImage: Record<ModelImageKey, boolean>;
+  imagePreviews: Partial<Record<ModelImageKey, string | null>>;
   updatedAt: string | null;
 };
 type ImageChanges = Partial<Record<ModelImageKey, File | null>>;
@@ -119,6 +124,24 @@ export default function DeclarationModelEditor() {
     setLayout((previous) => ({
       ...previous,
       blocks: { ...previous.blocks, [key]: box },
+    }));
+    clearPreview();
+  }
+
+  function updateSignature(
+    key: ModelImageKey,
+    changes: Partial<SignatureOptions>,
+  ) {
+    setLayout((previous) => ({
+      ...previous,
+      signatures: {
+        ...previous.signatures,
+        [key]: {
+          hideLine: false,
+          ...previous.signatures?.[key],
+          ...changes,
+        },
+      },
     }));
     clearPreview();
   }
@@ -234,8 +257,8 @@ export default function DeclarationModelEditor() {
             <div>
               <h2>Posição na folha</h2>
               <p>
-                Selecione ou arraste um bloco. Você também pode ajustar as
-                medidas com o teclado.
+                Arraste um bloco para movê-lo na folha. Arraste a imagem da
+                assinatura para posicioná-la dentro do bloco.
               </p>
               <div
                 ref={sheet}
@@ -313,6 +336,22 @@ export default function DeclarationModelEditor() {
                     </button>
                   );
                 })}
+                {modelImageKeys.map((key) => (
+                  <SignatureImage
+                    key={key}
+                    label={modelBlocks[key].label}
+                    image={
+                      images[key] === undefined
+                        ? (active.imagePreviews?.[key] ?? null)
+                        : images[key]
+                    }
+                    block={layout.blocks[key]}
+                    placement={layout.signatures?.[key]?.placement}
+                    disabled={disabled}
+                    onSelect={() => setSelection(key)}
+                    onMove={(placement) => updateSignature(key, { placement })}
+                  />
+                ))}
               </div>
               <fieldset className={styles.dimensions} disabled={disabled}>
                 <legend>
@@ -386,58 +425,141 @@ export default function DeclarationModelEditor() {
                   PNG ou JPEG de até 600 KB por assinatura. A substituição vale
                   a partir da ativação.
                 </p>
-                {modelImageKeys.map((key) => (
-                  <div key={key}>
-                    <label>
-                      {modelBlocks[key].label}
-                      <input
-                        type="file"
-                        key={`${mode}-${active.version}-${images[key] === null}`}
-                        accept="image/png,image/jpeg"
-                        onChange={(event) => {
-                          const file = event.target.files?.[0];
-                          if (!file) return;
-                          if (file.size > declarationModelImageLimit) {
-                            setError('Escolha uma imagem de até 600 KB.');
-                            event.target.value = '';
-                            return;
-                          }
-                          setError('');
-                          setImages((previous) => ({
-                            ...previous,
-                            [key]: file,
-                          }));
-                          clearPreview();
-                        }}
-                      />
-                    </label>
-                    <p>
-                      {images[key] === null
-                        ? 'Remoção pendente'
-                        : (images[key]?.name ??
-                          (active.hasImage[key]
-                            ? 'Imagem na versão ativa'
-                            : 'Sem imagem'))}
-                    </p>
-                    {images[key] !== null &&
-                      (images[key] || active.hasImage[key]) && (
-                        <button
-                          className="ete-button ete-button--secondary"
-                          type="button"
-                          onClick={() => {
+                {modelImageKeys.map((key) => {
+                  const options = layout.signatures?.[key];
+                  const placement =
+                    options?.placement ?? defaultSignaturePlacement;
+                  const hasImage =
+                    images[key] === undefined
+                      ? active.hasImage[key]
+                      : images[key] !== null;
+                  const heightLimit = Math.max(
+                    8,
+                    signatureImageHeightLimit(layout.blocks[key]),
+                  );
+                  const measurements = [
+                    {
+                      field: 'height',
+                      label: 'Altura da imagem (pt)',
+                      min: 8,
+                      max: heightLimit,
+                    },
+                    {
+                      field: 'left',
+                      label: 'Posição horizontal (%)',
+                      min: 0,
+                      max: 100,
+                    },
+                    {
+                      field: 'top',
+                      label: 'Posição vertical (%)',
+                      min: 0,
+                      max: 100,
+                    },
+                  ] as const;
+                  return (
+                    <fieldset className={styles.signatureControls} key={key}>
+                      <legend>
+                        {key === 'director' ? 'Gestão' : 'Secretaria'}
+                      </legend>
+                      <label>
+                        {modelBlocks[key].label}
+                        <input
+                          type="file"
+                          key={`${mode}-${active.version}-${images[key] === null}`}
+                          accept="image/png,image/jpeg"
+                          onChange={(event) => {
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            if (file.size > declarationModelImageLimit) {
+                              setError('Escolha uma imagem de até 600 KB.');
+                              event.target.value = '';
+                              return;
+                            }
+                            setError('');
                             setImages((previous) => ({
                               ...previous,
-                              [key]: null,
+                              [key]: file,
                             }));
                             clearPreview();
                           }}
-                        >
-                          Retirar imagem{' '}
-                          {key === 'secretary' ? 'da Secretaria' : 'da Gestão'}
-                        </button>
+                        />
+                      </label>
+                      <p>
+                        {images[key] === null
+                          ? 'Remoção pendente'
+                          : (images[key]?.name ??
+                            (active.hasImage[key]
+                              ? 'Imagem na versão ativa'
+                              : 'Sem imagem'))}
+                      </p>
+                      <label className={styles.lineToggle}>
+                        <input
+                          type="checkbox"
+                          checked={options?.hideLine ?? false}
+                          onChange={(event) =>
+                            updateSignature(key, {
+                              hideLine: event.target.checked,
+                            })
+                          }
+                        />
+                        Ocultar a linha de assinatura do PDF
+                      </label>
+                      {hasImage && (
+                        <div className={styles.signatureMeasurements}>
+                          {measurements.map(({ field, label, min, max }) => (
+                            <label key={field}>
+                              {label}
+                              <input
+                                type={field === 'height' ? 'range' : 'number'}
+                                min={min}
+                                max={max}
+                                value={Math.min(placement[field], max)}
+                                onChange={(event) => {
+                                  const value = event.target.valueAsNumber;
+                                  if (Number.isFinite(value))
+                                    updateSignature(key, {
+                                      placement: {
+                                        ...placement,
+                                        [field]: Math.min(
+                                          max,
+                                          Math.max(min, value),
+                                        ),
+                                      },
+                                    });
+                                }}
+                              />
+                              {field === 'height' && (
+                                <output>
+                                  {Math.min(placement.height, heightLimit)} pt
+                                </output>
+                              )}
+                            </label>
+                          ))}
+                        </div>
                       )}
-                  </div>
-                ))}
+                      {images[key] !== null &&
+                        (images[key] || active.hasImage[key]) && (
+                          <button
+                            className="ete-button ete-button--secondary"
+                            type="button"
+                            onClick={() => {
+                              setImages((previous) => ({
+                                ...previous,
+                                [key]: null,
+                              }));
+                              clearPreview();
+                            }}
+                          >
+                            Retirar imagem{' '}
+                            {key === 'secretary'
+                              ? 'da Secretaria'
+                              : 'da Gestão'}
+                          </button>
+                        )}
+                    </fieldset>
+                  );
+                })}
               </fieldset>
             </div>
           </div>
