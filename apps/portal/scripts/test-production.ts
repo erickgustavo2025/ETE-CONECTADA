@@ -481,20 +481,7 @@ async function main() {
       401,
     );
     assert.equal((await request('/api/secretaria/declaracao', {})).status, 410);
-    assert.equal(
-      (
-        await request('/api/login', {
-          identifier: account.email,
-          password: 'synthetic-password',
-        })
-      ).status,
-      404,
-    );
-    assert.equal(
-      connections,
-      0,
-      'Configuração incompleta de e-mail mantém o acesso fechado.',
-    );
+    assert.equal(connections, 0);
     console.log(
       'Produção: configuração escolar explícita habilita somente a consulta; origem, autenticação e dados privados continuam protegidos.',
     );
@@ -506,6 +493,81 @@ async function main() {
     assert.ok(process.env.DATABASE_URL);
     env.DATABASE_URL = process.env.DATABASE_URL;
     delete env.DIRECT_URL;
+    const withoutMail = await startSchool();
+    const directIdentity = {
+      schoolRegistration: String(randomInt(10000000, 99999999)),
+      birthDate: '2008-03-16',
+      parentName: 'Filiação Fictícia Sem Correio',
+    };
+    const directStudent = await db.student.create({
+      data: {
+        fullName: 'Pessoa Estudante Sem Correio',
+        schoolRegistration: directIdentity.schoolRegistration,
+        birthDate: new Date(directIdentity.birthDate),
+        registrationAllowed: true,
+        details: {
+          create: {
+            parentOne: directIdentity.parentName,
+            parentageSource: 'SCHOOL_RECORD',
+          },
+        },
+      },
+    });
+    const directEmail = 'aluno-sem-smtp@eteconectada.invalid';
+    const directPassword = randomBytes(20).toString('base64url');
+    const directClaim = {
+      ...directIdentity,
+      cpf: '11144477735',
+      email: directEmail,
+      password: directPassword,
+      confirmPassword: directPassword,
+    };
+    const directCheck = await request(
+      '/api/registration/check',
+      directIdentity,
+      null,
+    );
+    assert.deepEqual(await directCheck.json(), {
+      result: 'eligible',
+      directActivation: true,
+    });
+    const rejectedClaim = await request(
+      '/api/registration/start',
+      {
+        ...directClaim,
+        parentName: 'Filiação Fictícia Incorreta',
+      },
+      null,
+    );
+    assert.equal(rejectedClaim.status, 400);
+    assert.equal(
+      await db.account.count({ where: { studentId: directStudent.id } }),
+      0,
+    );
+    const direct = await request('/api/registration/start', directClaim, null);
+    assert.equal(direct.status, 200);
+    assert.deepEqual(await direct.json(), { result: 'account_created' });
+    const directAccount = await db.account.findUniqueOrThrow({
+      where: { studentId: directStudent.id },
+    });
+    assert.equal(directAccount.status, 'active');
+    assert.equal(
+      await db.emailVerificationToken.count({
+        where: { accountId: directAccount.id },
+      }),
+      0,
+    );
+    await signedInToken(
+      await request(
+        '/api/login',
+        {
+          identifier: directEmail,
+          password: directPassword,
+        },
+        null,
+      ),
+    );
+    await stop(withoutMail);
     // O convite é capturado. A confirmação também tenta avisar por um SMTP
     // próprio em loopback e separado da sonda de conexões com o banco.
     smtpSink.listen(0, '127.0.0.1');
@@ -519,6 +581,14 @@ async function main() {
     env.SMTP_USER = 'smtp-fixture-user';
     env.SMTP_PASSWORD = randomBytes(24).toString('base64url');
     const enabled = await startSchool();
+    await request('/api/password-reset/request', { email: directEmail }, null);
+    assert.equal(
+      await db.passwordResetToken.count({
+        where: { accountId: directAccount.id },
+      }),
+      0,
+      'E-mail não confirmado continua fora da recuperação após configurar o SMTP.',
+    );
     const staffEmail = 'secretaria-producao@eteconectada.invalid';
     const invitePassword = randomBytes(20).toString('base64url');
     let inviteLink = '';

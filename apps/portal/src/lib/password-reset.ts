@@ -3,7 +3,7 @@ import type { Account, PrismaClient } from '../generated/prisma/client';
 import { normalizeEmail } from './registration';
 import { clearLoginAttempts } from './access-throttle';
 import { invalidateAccountCredentials } from './account-change-auth';
-import { hashPassword } from './password';
+import { emailIsUnverified, hashPassword } from './password';
 import {
   resetLifetimeMs,
   resetOrigin,
@@ -27,6 +27,7 @@ function canRecoverAccount(account: Account) {
     account.status === 'active' &&
     !!account.email &&
     !!account.passwordHash &&
+    !emailIsUnverified(account.passwordHash) &&
     (process.env.NODE_ENV !== 'production' ||
       account.role === 'student' ||
       isStaffIdentity(account))

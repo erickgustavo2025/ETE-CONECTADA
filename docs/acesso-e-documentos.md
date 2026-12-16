@@ -38,8 +38,13 @@ Ausência de matrícula, bloqueio e filiação divergente produzem a mesma respo
 de não conferido, sem devolver nomes ou dizer qual campo divergiu. O pedido do
 segundo passo indica que matrícula e nascimento conferem e que há filiação. O
 estado da conta só aparece depois da conferência completa.
-A confirmação por e-mail continua obrigatória; uma conta ativa não é sobrescrita,
-e uma pendente com link válido só pode renovar usando as credenciais já escolhidas.
+Com o serviço de e-mail configurado, o aluno confirma a conta pelo link recebido.
+No portal escolar em HTTPS, enquanto remetente e credenciais de envio estiverem
+vazios, a conferência escolar permite criar a conta ativa. O aluno pode entrar
+com a senha escolhida. A recuperação por e-mail fica disponível para essa conta
+depois de confirmar o endereço pela área da conta, quando houver envio.
+Uma conta ativa permanece intacta. Uma conta pendente com link válido exige as
+mesmas credenciais para concluir o cadastro.
 
 O link guarda um hash dos dados escolares usados na conferência, dentro da mesma
 transação. Mudança posterior de identidade/filiação, bloqueio ou link legado sem

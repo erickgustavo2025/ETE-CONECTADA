@@ -7,6 +7,7 @@ import {
 } from '@/lib/access-throttle';
 import { readAccessBody, boundedString } from '@/lib/access-input';
 import { getDb } from '@/lib/db';
+import { registrationWithoutEmail } from '@/lib/verification-delivery';
 import {
   databaseErrorResponse,
   disabledResponse,
@@ -81,6 +82,9 @@ async function handlePOST(request: Request) {
     const status = found.account?.status;
     return Response.json(
       {
+        ...(status !== 'active' && registrationWithoutEmail()
+          ? { directActivation: true }
+          : {}),
         result:
           status === 'active'
             ? 'created'

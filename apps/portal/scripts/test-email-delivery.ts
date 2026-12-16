@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { emailTransport, MailDeliveryError } from '../src/lib/email-transport';
-import { verificationDelivery } from '../src/lib/verification-delivery';
+import {
+  registrationWithoutEmail,
+  verificationDelivery,
+} from '../src/lib/verification-delivery';
 import { recoveryMailer } from '../src/lib/recovery-mail';
 import { portalAccessEnabled } from '../src/lib/portal-access';
 
@@ -14,7 +17,7 @@ const settings = {
 const token = 'A'.repeat(43);
 const recipient = 'aluno@eteconectada.invalid';
 
-test('acesso em produção exige autorização, HTTPS e configuração de e-mail', () => {
+test('acesso em produção exige autorização e origem HTTPS', () => {
   const approved = {
     ...settings,
     NODE_ENV: 'production',
@@ -30,11 +33,25 @@ test('acesso em produção exige autorização, HTTPS e configuração de e-mail
     { HTTPS_VERIFIED: undefined },
     { PORTAL_PUBLIC_URL: 'http://localhost:3002' },
     { PORTAL_PUBLIC_URL: 'https://portal.example.invalid/cadastro' },
-    { EMAIL_FROM: '' },
-    { RESEND_API_KEY: '' },
-    { EMAIL_TRANSPORT: 'smtp' },
   ])
     assert.equal(portalAccessEnabled({ ...approved, ...override }), false);
+});
+
+test('cadastro escolar ativa sem remetente ou credenciais de e-mail', () => {
+  const env = {
+    NODE_ENV: 'production',
+    EMAIL_TRANSPORT: 'smtp',
+    SMTP_HOST: 'smtp.example.invalid',
+  };
+  assert.equal(registrationWithoutEmail(env), true);
+  for (const override of [
+    { NODE_ENV: 'development' },
+    { EMAIL_FROM: settings.EMAIL_FROM },
+    { SMTP_USER: 'fixture-user' },
+    { SMTP_PASSWORD: 'fixture-password' },
+    { RESEND_API_KEY: settings.RESEND_API_KEY },
+  ])
+    assert.equal(registrationWithoutEmail({ ...env, ...override }), false);
 });
 
 test('e-mail: somente desenvolvimento sem provedor oferece link de demonstração', async () => {
