@@ -11,6 +11,7 @@ import {
 import { resetLifetimeMs, validResetToken } from './password-reset-input';
 import { configuredOrigin } from './portal-origin';
 import { normalizeEmail } from './registration';
+import { emailIsUnverified, markPasswordEmailVerified } from './password';
 
 const digest = (value: string) =>
   createHash('sha256').update(value).digest('hex');
@@ -47,7 +48,10 @@ export async function requestAccountEmailChange(
   );
   if (credential.session.role !== 'student')
     throw new AccountChangeError('staff-email');
-  if (email === normalizeEmail(credential.session.email))
+  if (
+    email === normalizeEmail(credential.session.email) &&
+    !emailIsUnverified(credential.passwordHash)
+  )
     throw new AccountChangeError('same');
   const { accountId } = credential.session;
   const token = randomBytes(32).toString('base64url');
@@ -62,7 +66,10 @@ export async function requestAccountEmailChange(
     async (tx) => {
       await lockAccountChange(tx, credential, sessionHash);
       const alreadyInUse = await tx.account.findFirst({
-        where: { email: { equals: email, mode: 'insensitive' } },
+        where: {
+          id: { not: accountId },
+          email: { equals: email, mode: 'insensitive' },
+        },
         select: { id: true },
       });
       if (alreadyInUse) return null;
@@ -116,7 +123,11 @@ export async function confirmAccountEmailChange(
         const { newEmail } = pending;
         await tx.account.update({
           where: { id: accountId },
-          data: { email: newEmail, updatedAt: new Date() },
+          data: {
+            email: newEmail,
+            passwordHash: markPasswordEmailVerified(credential.passwordHash),
+            updatedAt: new Date(),
+          },
         });
         await invalidateAccountCredentials(tx, accountId);
         await tx.accountSecurityEvent.create({

@@ -1,6 +1,10 @@
 import type { PrismaClient } from '../generated/prisma/client';
 import { validAccessPassword } from './access-input';
-import { hashPassword } from './password';
+import {
+  emailIsUnverified,
+  hashPassword,
+  markPasswordEmailUnverified,
+} from './password';
 import {
   AccountChangeError,
   confirmCurrentPassword,
@@ -33,7 +37,10 @@ export async function changeAccountPassword(
     currentPassword,
   );
   if (newPassword === currentPassword) throw new AccountChangeError('same');
-  const passwordHash = await hashPassword(newPassword);
+  const newHash = await hashPassword(newPassword);
+  const passwordHash = emailIsUnverified(credential.passwordHash)
+    ? markPasswordEmailUnverified(newHash)
+    : newHash;
   const { accountId, email } = credential.session;
 
   return db.$transaction(

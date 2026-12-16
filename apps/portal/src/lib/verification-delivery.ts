@@ -5,6 +5,21 @@ import {
 } from './email-transport';
 import { verificationUrl } from './portal-origin';
 
+export function registrationWithoutEmail(
+  env: Record<string, string | undefined> = process.env,
+) {
+  return (
+    env.NODE_ENV === 'production' &&
+    ['', 'smtp'].includes(env.EMAIL_TRANSPORT?.trim() ?? '') &&
+    ![
+      env.EMAIL_FROM,
+      env.SMTP_USER,
+      env.SMTP_PASSWORD,
+      env.RESEND_API_KEY,
+    ].some((value) => value?.trim())
+  );
+}
+
 export function verificationDelivery(
   token: string,
   env: Record<string, string | undefined> = process.env,

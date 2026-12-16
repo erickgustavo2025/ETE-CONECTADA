@@ -1,6 +1,6 @@
 import { Prisma } from '@/generated/prisma/client';
 import { getDb } from '@/lib/db';
-import { verifyPassword } from '@/lib/password';
+import { markPasswordEmailUnverified, verifyPassword } from '@/lib/password';
 import { createHash } from 'node:crypto';
 import {
   satisfiesParentage,
@@ -72,7 +72,7 @@ export async function claimAccount(input: {
   email: string;
   password: string;
   passwordHash: string;
-  tokenHash: string;
+  tokenHash: string | null;
 }) {
   return serializable(async (tx) => {
     const student = await tx.student.findFirst({
@@ -118,8 +118,10 @@ export async function claimAccount(input: {
     });
     const data = {
       email: input.email,
-      passwordHash: input.passwordHash,
-      status: 'pending',
+      passwordHash: input.tokenHash
+        ? input.passwordHash
+        : markPasswordEmailUnverified(input.passwordHash),
+      status: input.tokenHash ? 'pending' : 'active',
       updatedAt: new Date(),
     };
     const account = student.account
@@ -128,6 +130,7 @@ export async function claimAccount(input: {
     await tx.emailVerificationToken.deleteMany({
       where: { accountId: account.id },
     });
+    if (!input.tokenHash) return;
     await tx.emailVerificationToken.create({
       data: {
         tokenHash: input.tokenHash,

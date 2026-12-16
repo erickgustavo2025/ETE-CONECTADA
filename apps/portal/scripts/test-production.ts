@@ -430,6 +430,9 @@ async function main() {
       'Logout de produção não deve modificar sessão de desenvolvimento.',
     );
     await stop(server);
+    assert.ok(process.env.DATABASE_URL);
+    env.DATABASE_URL = process.env.DATABASE_URL;
+    delete env.DIRECT_URL;
     env.DECLARATION_ISSUANCE_MODE = 'school';
     env.PORTAL_ACCESS_MODE = 'school';
     env.HTTPS_VERIFIED = 'true';
@@ -456,7 +459,8 @@ async function main() {
             'Servidor escolar de produção interrompido.',
           );
         try {
-          if ((await request('/login')).status === 200) return schoolServer;
+          if ((await request('/login', undefined, null)).status === 200)
+            return schoolServer;
         } catch {
           /* Aguarda somente o servidor próprio. */
         }
@@ -467,45 +471,110 @@ async function main() {
       );
     }
     const schoolServer = await startSchool();
-    const schoolPage = await request('/validar/' + 'A'.repeat(43));
+    const schoolPage = await request(
+      '/validar/' + 'A'.repeat(43),
+      undefined,
+      null,
+    );
     assert.equal(schoolPage.status, 200);
     assert.match(schoolPage.headers.get('x-robots-tag') ?? '', /noindex/);
     assert.equal(
-      (await request('/api/documentos/verificacao', { code: 'invalid' }))
+      (await request('/api/documentos/verificacao', { code: 'invalid' }, null))
         .status,
       422,
     );
-    assert.equal((await request('/secretaria/declaracoes')).status, 307);
     assert.equal(
-      (await request('/api/secretaria/documentos/busca', {})).status,
+      (await request('/secretaria/declaracoes', undefined, null)).status,
+      307,
+    );
+    assert.equal(
+      (await request('/api/secretaria/documentos/busca', {}, null)).status,
       401,
     );
-    assert.equal((await request('/api/secretaria/declaracao', {})).status, 410);
     assert.equal(
-      (
-        await request('/api/login', {
-          identifier: account.email,
-          password: 'synthetic-password',
-        })
-      ).status,
-      404,
-    );
-    assert.equal(
-      connections,
-      0,
-      'Configuração incompleta de e-mail mantém o acesso fechado.',
+      (await request('/api/secretaria/declaracao', {}, null)).status,
+      410,
     );
     console.log(
-      'Produção: configuração escolar explícita habilita somente a consulta; origem, autenticação e dados privados continuam protegidos.',
+      'Produção: consultas escolares e proteção das rotas privadas conferidas.',
     );
     console.log(
       'Produção: build sem banco; cadastro/login bloqueados; sessão válida recusada; logout sem consulta; nenhum link/token de teste retornado.',
     );
+    const directIdentity = {
+      schoolRegistration: String(randomInt(10000000, 99999999)),
+      birthDate: '2008-03-16',
+      parentName: 'Filiação Fictícia Sem Correio',
+    };
+    const directStudent = await db.student.create({
+      data: {
+        fullName: 'Pessoa Estudante Sem Correio',
+        schoolRegistration: directIdentity.schoolRegistration,
+        birthDate: new Date(directIdentity.birthDate),
+        registrationAllowed: true,
+        details: {
+          create: {
+            parentOne: directIdentity.parentName,
+            parentageSource: 'SCHOOL_RECORD',
+          },
+        },
+      },
+    });
+    const directEmail = 'aluno-sem-smtp@eteconectada.invalid';
+    const directPassword = randomBytes(20).toString('base64url');
+    const directClaim = {
+      ...directIdentity,
+      cpf: '11144477735',
+      email: directEmail,
+      password: directPassword,
+      confirmPassword: directPassword,
+    };
+    const directCheck = await request(
+      '/api/registration/check',
+      directIdentity,
+      null,
+    );
+    assert.deepEqual(await directCheck.json(), {
+      result: 'eligible',
+      directActivation: true,
+    });
+    const rejectedClaim = await request(
+      '/api/registration/start',
+      {
+        ...directClaim,
+        parentName: 'Filiação Fictícia Incorreta',
+      },
+      null,
+    );
+    assert.equal(rejectedClaim.status, 400);
+    assert.equal(
+      await db.account.count({ where: { studentId: directStudent.id } }),
+      0,
+    );
+    const direct = await request('/api/registration/start', directClaim, null);
+    assert.equal(direct.status, 200);
+    assert.deepEqual(await direct.json(), { result: 'account_created' });
+    const directAccount = await db.account.findUniqueOrThrow({
+      where: { studentId: directStudent.id },
+    });
+    assert.equal(directAccount.status, 'active');
+    assert.equal(
+      await db.emailVerificationToken.count({
+        where: { accountId: directAccount.id },
+      }),
+      0,
+    );
+    await signedInToken(
+      await request(
+        '/api/login',
+        {
+          identifier: directEmail,
+          password: directPassword,
+        },
+        null,
+      ),
+    );
     await stop(schoolServer);
-
-    assert.ok(process.env.DATABASE_URL);
-    env.DATABASE_URL = process.env.DATABASE_URL;
-    delete env.DIRECT_URL;
     // O convite é capturado. A confirmação também tenta avisar por um SMTP
     // próprio em loopback e separado da sonda de conexões com o banco.
     smtpSink.listen(0, '127.0.0.1');
@@ -519,6 +588,14 @@ async function main() {
     env.SMTP_USER = 'smtp-fixture-user';
     env.SMTP_PASSWORD = randomBytes(24).toString('base64url');
     const enabled = await startSchool();
+    await request('/api/password-reset/request', { email: directEmail }, null);
+    assert.equal(
+      await db.passwordResetToken.count({
+        where: { accountId: directAccount.id },
+      }),
+      0,
+      'E-mail não confirmado continua fora da recuperação após configurar o SMTP.',
+    );
     const staffEmail = 'secretaria-producao@eteconectada.invalid';
     const invitePassword = randomBytes(20).toString('base64url');
     let inviteLink = '';

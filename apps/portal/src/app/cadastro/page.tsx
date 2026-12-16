@@ -26,6 +26,9 @@ export default function CadastroPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [modalNotice, setModalNotice] = useState('');
   const [verificationUrl, setVerificationUrl] = useState('');
+  const [directActivation, setDirectActivation] = useState(false);
+  const [accountCreated, setAccountCreated] = useState(false);
+  const loginLinkRef = useRef<HTMLAnchorElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cpfRef = useRef<HTMLInputElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -51,8 +54,12 @@ export default function CadastroPage() {
 
   useEffect(() => {
     if (modalOpen && !identity)
-      (verificationLinkRef.current ?? closeButtonRef.current)?.focus();
-  }, [identity, modalOpen, verificationUrl]);
+      (
+        loginLinkRef.current ??
+        verificationLinkRef.current ??
+        closeButtonRef.current
+      )?.focus();
+  }, [identity, modalOpen, verificationUrl, accountCreated]);
 
   async function validate(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -104,9 +111,13 @@ export default function CadastroPage() {
       } else if (result.result === 'eligible' || result.result === 'pending') {
         setIdentity(current);
         setVerificationUrl('');
+        setDirectActivation(result.directActivation === true);
+        setAccountCreated(false);
         setModalNotice(
           result.result === 'pending'
-            ? 'Seu cadastro ainda não foi confirmado. Use o mesmo CPF, e-mail e senha para gerar um novo link. Se o link anterior expirou, você pode escolher novos dados de acesso; mantenha o CPF informado.'
+            ? result.directActivation
+              ? 'Se já iniciou o cadastro, use o mesmo CPF, e-mail e senha para concluí-lo.'
+              : 'Seu cadastro ainda não foi confirmado. Use o mesmo CPF, e-mail e senha para gerar um novo link. Se o link anterior expirou, você pode escolher novos dados de acesso; mantenha o CPF informado.'
             : '',
         );
         setModalOpen(true);
@@ -168,7 +179,10 @@ export default function CadastroPage() {
       }
       form.reset();
       setIdentity(null);
-      if (result.result === 'email_sent')
+      if (result.result === 'account_created') {
+        setAccountCreated(true);
+        setModalNotice('');
+      } else if (result.result === 'email_sent')
         setModalNotice(
           'Enviamos um link para seu e-mail. Abra a mensagem e confirme a conta em até 30 minutos. Se precisar, volte ao cadastro para enviar um novo link.',
         );
@@ -343,16 +357,22 @@ export default function CadastroPage() {
           }}
         >
           <div className="dialog-inner">
-            <span className="eyebrow">Próxima etapa</span>
+            {!accountCreated && <span className="eyebrow">Próxima etapa</span>}
             <h2 id="dialog-title">
               {identity
                 ? 'Escolha seus dados de acesso'
-                : 'Confirme seu e-mail'}
+                : accountCreated
+                  ? 'Conta criada'
+                  : 'Confirme seu e-mail'}
             </h2>
             <p id="dialog-description">
               {identity
-                ? 'Informe seu CPF, um e-mail e crie uma senha. Depois, confirme o e-mail pelo link recebido para ativar a conta.'
-                : 'A conta será ativada depois que você confirmar o e-mail.'}
+                ? directActivation
+                  ? 'Informe seu CPF, um e-mail e crie uma senha para acessar o portal.'
+                  : 'Informe seu CPF, um e-mail e crie uma senha. Depois, confirme o e-mail pelo link recebido para ativar a conta.'
+                : accountCreated
+                  ? 'Já pode entrar com o e-mail e a senha que escolheu.'
+                  : 'A conta será ativada depois que você confirmar o e-mail.'}
             </p>
             <form
               method="post"
@@ -419,7 +439,11 @@ export default function CadastroPage() {
                     type="submit"
                     disabled={busy || !identity}
                   >
-                    {busy ? 'Salvando…' : 'Confirmar dados e enviar link'}{' '}
+                    {busy
+                      ? 'Salvando…'
+                      : directActivation
+                        ? 'Criar conta'
+                        : 'Confirmar dados e enviar link'}{' '}
                     <span aria-hidden="true">↗</span>
                   </button>
                 </>
@@ -437,6 +461,11 @@ export default function CadastroPage() {
                 <a ref={verificationLinkRef} href={verificationUrl}>
                   Confirmar conta de teste
                 </a>
+              )}
+              {accountCreated && (
+                <Link ref={loginLinkRef} href="/login">
+                  Ir para login
+                </Link>
               )}
               <button
                 ref={closeButtonRef}

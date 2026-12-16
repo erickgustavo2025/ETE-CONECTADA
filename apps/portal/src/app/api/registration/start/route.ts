@@ -1,6 +1,9 @@
 import { withApiCanonicalPath } from '@/lib/api-route';
 import { portalAccessEnabled } from '@/lib/portal-access';
-import { verificationDelivery } from '@/lib/verification-delivery';
+import {
+  registrationWithoutEmail,
+  verificationDelivery,
+} from '@/lib/verification-delivery';
 import { MailDeliveryError } from '@/lib/email-transport';
 import { sameOriginRequest, privateHeaders } from '@/lib/private-request';
 import { getDb } from '@/lib/db';
@@ -75,10 +78,10 @@ async function handlePOST(request: Request) {
       { status: 400 },
     );
 
-  const token = randomBytes(32).toString('base64url');
-  const tokenHash = createHash('sha256').update(token).digest('hex');
-  const delivery = verificationDelivery(token);
-  if (!delivery)
+  const directActivation = registrationWithoutEmail();
+  const token = directActivation ? null : randomBytes(32).toString('base64url');
+  const delivery = token ? verificationDelivery(token) : null;
+  if (token && !delivery)
     return Response.json(
       {
         error: 'Não foi possível iniciar a confirmação agora. Tente novamente.',
@@ -98,14 +101,19 @@ async function handlePOST(request: Request) {
       email,
       password,
       passwordHash,
-      tokenHash,
+      tokenHash: token
+        ? createHash('sha256').update(token).digest('hex')
+        : null,
       parentName:
         typeof body.parentName === 'string' ? body.parentName : undefined,
     });
 
-    return Response.json(await delivery.send(email), {
-      headers: privateHeaders,
-    });
+    return Response.json(
+      delivery ? await delivery.send(email) : { result: 'account_created' },
+      {
+        headers: privateHeaders,
+      },
+    );
   } catch (error) {
     if (error instanceof MailDeliveryError)
       return Response.json(
@@ -124,7 +132,9 @@ async function handlePOST(request: Request) {
               : error.reason === 'cpf'
                 ? 'O CPF não corresponde ao informado anteriormente. Confira os dados ou procure a escola.'
                 : error.reason === 'pending'
-                  ? 'Há uma confirmação em andamento. Use o mesmo CPF, e-mail e senha para receber um novo link. Se não lembrar dos dados, tente novamente após o link expirar (até 30 minutos).'
+                  ? directActivation
+                    ? 'Há um cadastro em andamento. Use o mesmo CPF, e-mail e senha para concluí-lo ou tente novamente após 30 minutos.'
+                    : 'Há uma confirmação em andamento. Use o mesmo CPF, e-mail e senha para receber um novo link. Se não lembrar dos dados, tente novamente após o link expirar (até 30 minutos).'
                   : 'Esta conta já está ativa. Acesse a página de login.',
         },
         { status: error.reason === 'unmatched' ? 400 : 409 },
