@@ -456,7 +456,8 @@ async function main() {
             'Servidor escolar de produção interrompido.',
           );
         try {
-          if ((await request('/login')).status === 200) return schoolServer;
+          if ((await request('/login', undefined, null)).status === 200)
+            return schoolServer;
         } catch {
           /* Aguarda somente o servidor próprio. */
         }
@@ -467,20 +468,30 @@ async function main() {
       );
     }
     const schoolServer = await startSchool();
-    const schoolPage = await request('/validar/' + 'A'.repeat(43));
+    const schoolPage = await request(
+      '/validar/' + 'A'.repeat(43),
+      undefined,
+      null,
+    );
     assert.equal(schoolPage.status, 200);
     assert.match(schoolPage.headers.get('x-robots-tag') ?? '', /noindex/);
     assert.equal(
-      (await request('/api/documentos/verificacao', { code: 'invalid' }))
+      (await request('/api/documentos/verificacao', { code: 'invalid' }, null))
         .status,
       422,
     );
-    assert.equal((await request('/secretaria/declaracoes')).status, 307);
     assert.equal(
-      (await request('/api/secretaria/documentos/busca', {})).status,
+      (await request('/secretaria/declaracoes', undefined, null)).status,
+      307,
+    );
+    assert.equal(
+      (await request('/api/secretaria/documentos/busca', {}, null)).status,
       401,
     );
-    assert.equal((await request('/api/secretaria/declaracao', {})).status, 410);
+    assert.equal(
+      (await request('/api/secretaria/declaracao', {}, null)).status,
+      410,
+    );
     assert.equal(connections, 0);
     console.log(
       'Produção: configuração escolar explícita habilita somente a consulta; origem, autenticação e dados privados continuam protegidos.',
