@@ -7,7 +7,7 @@ import {
 import { lockStudentAccess, requireIssuanceAccess } from './student-access';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { getDb } from './db';
-import { studentDeclarationSelect } from './declarations';
+import { declarationBodyParts, studentDeclarationSelect } from './declarations';
 import {
   readIssuanceInput,
   issuanceContent,
@@ -237,7 +237,13 @@ export async function issueDeclaration(
                   modelVersion: activeModel.version,
                   body: fillDeclarationModel(
                     model.layout.text.body,
-                    content.body,
+                    model.layout.studentFields
+                      ? declarationBodyParts(
+                          content.student,
+                          content.fields,
+                          model.layout.studentFields,
+                        )
+                      : content.body,
                   ),
                   secretaryName: model.layout.text.secretaryName,
                   secretaryRegistration:

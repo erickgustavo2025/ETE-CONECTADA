@@ -13,6 +13,8 @@ import {
   modelBlockKeys,
   modelImageKeys,
   modelLayoutError,
+  modelStudentFieldKeys,
+  defaultModelStudentFields,
   modelTextFields,
   modelTextKeys,
   type SignatureOptions,
@@ -66,6 +68,19 @@ export function readDeclarationModelLayout(
   }
   const error = modelLayoutError(layout);
   if (error) throw new RequestError(error, 422);
+  if (input.studentFields !== undefined) {
+    const fields = object(input.studentFields);
+    layout.studentFields = { ...defaultModelStudentFields };
+    for (const key of modelStudentFieldKeys) {
+      const included = fields[key];
+      if (typeof included !== 'boolean')
+        throw new RequestError(
+          'Confira os dados selecionados para a declaração.',
+          422,
+        );
+      layout.studentFields[key] = included;
+    }
+  }
   if (input.signatures !== undefined) {
     const signatures = object(input.signatures);
     layout.signatures = {};

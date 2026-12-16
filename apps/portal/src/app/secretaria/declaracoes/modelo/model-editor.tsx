@@ -6,11 +6,14 @@ import {
   declarationModelImageLimit,
   declarationPage,
   defaultDeclarationModel,
+  defaultModelStudentFields,
   defaultSignaturePlacement,
   modelBlockKeys,
   modelBlocks,
   modelImageKeys,
   modelLayoutError,
+  modelStudentFieldKeys,
+  modelStudentFields,
   modelTextFields,
   modelTextKeys,
   signatureImageHeightLimit,
@@ -416,6 +419,32 @@ export default function DeclarationModelEditor() {
                         clearPreview();
                       }}
                     />
+                  </label>
+                ))}
+              </fieldset>
+              <fieldset className={styles.signatures} disabled={disabled}>
+                <legend>Dados do aluno no PDF</legend>
+                {modelStudentFieldKeys.map((key) => (
+                  <label key={key} className={styles.lineToggle}>
+                    <input
+                      type="checkbox"
+                      checked={
+                        (layout.studentFields ?? defaultModelStudentFields)[key]
+                      }
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setLayout((previous) => ({
+                          ...previous,
+                          studentFields: {
+                            ...(previous.studentFields ??
+                              defaultModelStudentFields),
+                            [key]: checked,
+                          },
+                        }));
+                        clearPreview();
+                      }}
+                    />
+                    {modelStudentFields[key]}
                   </label>
                 ))}
               </fieldset>

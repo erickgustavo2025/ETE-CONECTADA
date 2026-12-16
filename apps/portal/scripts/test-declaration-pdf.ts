@@ -15,6 +15,8 @@ import {
 import { readDeclarationModelLayout } from '../src/lib/declaration-model';
 import {
   defaultDeclarationModel,
+  defaultModelStudentFields,
+  modelStudentDescription,
   signatureImageGeometry,
 } from '../src/lib/declaration-model-layout';
 import {
@@ -26,6 +28,35 @@ import { subsequentFixture } from './subsequent-declaration-fixture';
 import { syntheticEnrollmentValidity } from './enrollment-fixture';
 const name = (label: string, length: number) =>
   (label + ' Fictício de Teste ').repeat(20).slice(0, length);
+
+test('modelo controla a inclusão de matrícula, CPF e outros dados do aluno', () => {
+  const layout = defaultDeclarationModel();
+  layout.studentFields = {
+    ...defaultModelStudentFields,
+    schoolRegistration: true,
+    parentage: false,
+    cpf: false,
+  };
+  assert.deepEqual(readDeclarationModelLayout(layout), layout);
+  assert.equal(
+    modelStudentDescription(
+      'Nome Fictício',
+      {
+        schoolRegistration: 'matrícula 0000001',
+        cpf: 'CPF 000.000.000-00',
+        parentage: 'filiação fictícia',
+      },
+      layout.studentFields,
+    ),
+    'Nome Fictício, matrícula 0000001',
+  );
+  assert.throws(() =>
+    readDeclarationModelLayout({
+      ...layout,
+      studentFields: { ...layout.studentFields, cpf: 'false' },
+    }),
+  );
+});
 const student: DeclarationStudent = {
   id: '00000000-0000-4000-8000-000000000001',
   fullName: name('Estudante', 180),

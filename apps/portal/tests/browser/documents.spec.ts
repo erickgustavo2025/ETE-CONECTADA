@@ -143,6 +143,10 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
       name: 'Posição horizontal (%)',
     });
     await expect(horizontal).not.toHaveValue('50');
+    await page.getByRole('checkbox', { name: 'Número de matrícula' }).check();
+    await page
+      .getByRole('checkbox', { name: 'Filiação', exact: true })
+      .uncheck();
     await page.getByRole('button', { name: 'Gerar prévia A4' }).click();
     await expect(
       page.getByRole('link', { name: 'Abrir prévia em PDF' }),
@@ -160,6 +164,7 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
     });
     expect(version.layout).toMatchObject({
       signatures: { secretary: { hideLine: true, placement: { height: 45 } } },
+      studentFields: { schoolRegistration: true, parentage: false, cpf: true },
     });
     await page.reload();
     await expect(
@@ -168,10 +173,19 @@ test('secretaria consulta minutas e registra cancelamento/substituição com rec
       }),
     ).toBeChecked();
     await expect(signature).toBeVisible();
+    await expect(
+      page.getByRole('checkbox', { name: 'Número de matrícula' }),
+    ).toBeChecked();
     await page
       .getByRole('combobox', { name: 'Modalidade', exact: true })
       .selectOption('SUBSEQUENTE');
     await expect(page.getByText('Modelo padrão em uso')).toBeVisible();
+    await expect(
+      page.getByRole('checkbox', { name: 'Número de matrícula' }),
+    ).not.toBeChecked();
+    await expect(
+      page.getByRole('checkbox', { name: 'Filiação', exact: true }),
+    ).toBeChecked();
     await page.getByRole('link', { name: 'Voltar para Declarações' }).click();
     await expect(
       page.getByRole('button', {

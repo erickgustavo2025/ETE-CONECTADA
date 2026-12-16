@@ -1,4 +1,9 @@
 import { dayBeforePromotion } from './school-promotion-input';
+import {
+  defaultModelStudentFields,
+  modelStudentDescription,
+  type ModelStudentField,
+} from './declaration-model-layout';
 import type { PrismaClient } from '../generated/prisma/client';
 import {
   readCalendarDraft,
@@ -395,6 +400,7 @@ export function validateDeclarationFields(value: unknown): DeclarationFields {
 export function declarationBodyParts(
   student: DeclarationStudent,
   fields: DeclarationFields,
+  included: Record<ModelStudentField, boolean> = defaultModelStudentFields,
 ) {
   const enrollment = student.enrollments.find(
     (e) => e.id === fields.enrollmentId,
@@ -429,7 +435,21 @@ export function declarationBodyParts(
     '$1.$2.$3-$4',
   );
   const parents = [fields.parentOne, fields.parentTwo].filter(Boolean);
-  const aluno = `${student.fullName}, nascido(a) em ${birth}, natural de ${fields.naturality}${parents.length ? `, filho(a) de ${parents.join(' e ')}` : ''}${cpf ? `, portador(a) do CPF ${cpf}` : ''}`;
+  const aluno = modelStudentDescription(
+    student.fullName,
+    {
+      birthDate: `nascido(a) em ${birth}`,
+      birthplace: `natural de ${fields.naturality}`,
+      parentage: parents.length
+        ? `filho(a) de ${parents.join(' e ')}`
+        : undefined,
+      cpf: cpf ? `portador(a) do CPF ${cpf}` : undefined,
+      schoolRegistration: student.schoolRegistration
+        ? `matrícula ${student.schoolRegistration}`
+        : undefined,
+    },
+    included,
+  );
   let matricula: string;
   let atividades: string;
   if (enrollment.mode === 'SUBSEQUENTE') {

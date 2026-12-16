@@ -62,34 +62,34 @@ async function checkValidity() {
   const { declarationExpiration } =
     await import('../src/lib/declaration-expiration');
   const issued = new Date('2026-08-01T03:00:00Z');
-  const eve = new Date('2027-08-01T02:59:59Z');
-  const anniversary = new Date('2027-08-01T03:00:00Z');
+  const eve = new Date('2026-08-16T02:59:59Z');
+  const deadline = new Date('2026-08-16T03:00:00Z');
   assert.equal(declarationExpiration(issued, eve, []), null);
-  assert.deepEqual(declarationExpiration(issued, anniversary, []), {
-    day: '2027-08-01',
-    reason: 'ANIVERSARIO',
+  assert.deepEqual(declarationExpiration(issued, deadline, []), {
+    day: '2026-08-16',
+    reason: 'PRAZO',
   });
-  const stage = { day: '2027-02-01', reason: 'MUDANCA_ETAPA' } as const;
-  const ended = { day: '2026-11-15', reason: 'ENCERRAMENTO' } as const;
+  const stage = { day: '2026-08-10', reason: 'MUDANCA_ETAPA' } as const;
+  const ended = { day: '2026-08-05', reason: 'ENCERRAMENTO' } as const;
   assert.deepEqual(
-    declarationExpiration(issued, anniversary, [stage, ended]),
+    declarationExpiration(issued, deadline, [stage, ended]),
     ended,
   );
   assert.equal(
-    declarationExpiration(issued, new Date('2027-02-01T02:59:59Z'), [stage]),
+    declarationExpiration(issued, new Date('2026-08-10T02:59:59Z'), [stage]),
     null,
   );
   assert.deepEqual(
-    declarationExpiration(issued, new Date('2027-02-01T03:00:00Z'), [stage]),
+    declarationExpiration(issued, new Date('2026-08-10T03:00:00Z'), [stage]),
     stage,
   );
   assert.deepEqual(
     declarationExpiration(
       new Date('2024-02-29T15:00:00Z'),
-      new Date('2025-02-28T03:00:00Z'),
+      new Date('2024-03-15T03:00:00Z'),
       [],
     ),
-    { day: '2025-02-28', reason: 'ANIVERSARIO' },
+    { day: '2024-03-15', reason: 'PRAZO' },
   );
 }
 checkValidity().catch((error) => {

@@ -10,10 +10,13 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 import { drawDeclarationQr, type PdfVerification } from './declaration-qr';
+import { declarationValidityNotice } from './declaration-expiration';
 import {
   declarationPage,
+  defaultModelStudentFields,
   fillDeclarationModel,
   modelBlocks,
+  modelStudentDescription,
   signatureImageGeometry,
   type DeclarationBodyParts,
   type DeclarationModelLayout,
@@ -157,7 +160,8 @@ async function drawConfiguredModel(
     center: true,
   });
   blockText('body', [
-    ...(socialName
+    ...(socialName &&
+    (model.layout.studentFields ?? defaultModelStudentFields).socialName
       ? [{ text: `Nome social: ${socialName}`, font: heading, size: 11 }]
       : []),
     { text: fillDeclarationModel(text.body, body), font, size: 11 },
@@ -233,7 +237,10 @@ async function drawConfiguredModel(
     ],
     { start: 64 },
   );
-  blockText('footer', [{ text: text.footer, font, size: 8 }]);
+  blockText('footer', [
+    { text: declarationValidityNotice, font: heading, size: 7 },
+    { text: text.footer, font, size: 7 },
+  ]);
 }
 
 function drawModelWatermark(page: PDFPage, font: PDFFont, label: string) {
@@ -266,8 +273,18 @@ export async function createDeclarationModelPreview(
     mode === 'INTEGRADO'
       ? 'segundo ano do Ensino Médio Integrado ao Curso Técnico em Desenvolvimento de Sistemas'
       : 'segundo módulo do Curso Técnico em Enfermagem, na modalidade Subsequente';
-  const aluno =
-    'Estudante Fictício de Teste, nascido(a) em 01/01/2008, natural de Jaboatão dos Guararapes/PE, filho(a) de Primeira Filiação Fictícia e Segunda Filiação Fictícia';
+  const aluno = modelStudentDescription(
+    'Estudante Fictício de Teste',
+    {
+      schoolRegistration: 'matrícula 00000001',
+      cpf: 'portador(a) do CPF 000.000.000-00',
+      birthDate: 'nascido(a) em 01/01/2008',
+      birthplace: 'natural de Jaboatão dos Guararapes/PE',
+      parentage:
+        'filho(a) de Primeira Filiação Fictícia e Segunda Filiação Fictícia',
+    },
+    model.layout.studentFields,
+  );
   const matricula = `está regularmente matriculado(a) e cursando o ${course}, no período letivo de referência, nesta unidade escolar.`;
   const atividades =
     'As atividades escolares ocorrem de segunda a sexta-feira.';
@@ -318,7 +335,11 @@ export async function createDeclarationsPdf(
     );
   const bodies = items.map((item, index) => {
     try {
-      return declarationBodyParts(item.student, item.fields);
+      return declarationBodyParts(
+        item.student,
+        item.fields,
+        item.model?.layout.studentFields,
+      );
     } catch (error) {
       if (error instanceof DeclarationValidationError) error.itemIndex = index;
       throw error;
@@ -581,6 +602,13 @@ export async function createDeclarationsPdf(
         font,
         size: 8,
       });
+      if (items[index].verification?.purpose === 'SCHOOL')
+        page.drawText(declarationValidityNotice, {
+          x: margin,
+          y: 23,
+          font: heading,
+          size: 8,
+        });
       if (items.length > 1)
         page.drawText(`${index + 1} / ${items.length}`, {
           x: 515,

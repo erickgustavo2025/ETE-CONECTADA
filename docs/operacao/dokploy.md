@@ -33,6 +33,10 @@ O auxiliar de números fica no perfil opcional `numeros-ao-vivo`. A chave `SCHOO
 
 Depois do primeiro deploy, valide o certificado e os dois destinos. Defina `HTTPS_VERIFIED=true` após verificar o proxy. Habilite o acesso de produção com `PORTAL_ACCESS_MODE=school` na janela aprovada e confira login, convite e primeiro acesso com e-mail real. A emissão escolar usa `DECLARATION_ISSUANCE_MODE=school` somente após aprovação dos modelos e conferência dos QRs no endereço definitivo.
 
+Antes de uma apresentação da emissão, confira no Environment se `DECLARATION_ISSUANCE_MODE=school` foi aplicado ao portal após o redeploy. Entre com uma conta ativa da Secretaria e confirme as matrículas da turma nos painéis de turmas ou importação. Confira situação ativa, período e datas de vigência com os registros da escola. Para uma matrícula individual, abra **Alunos e acesso → Situação escolar**. Faça o ensaio com um aluno cuja matrícula já foi conferida e valide o QR da declaração.
+
+O cadastro escolar de aluno funciona com o SMTP vazio. O convite para criar uma conta da Secretaria ainda depende de um transporte de e-mail configurado. Confira o login da conta administrativa antes do ensaio.
+
 O portal monta o volume `midia` em `/data/midia` para os vídeos da biblioteca do site (EC-142). Ele é criado no primeiro deploy e não deve ser apagado ao recriar o serviço; inclua-o no [backup](backup-restauracao.md).
 
 O site recebe o endereço público do portal ao iniciar pelo Compose. Assim a mesma imagem validada pode atender ambientes com endereços diferentes.

@@ -77,10 +77,44 @@ export const modelTextFields = {
 
 export type ModelText = keyof typeof modelTextFields;
 export const modelTextKeys = Object.keys(modelTextFields) as ModelText[];
+export const modelStudentFields = {
+  birthDate: 'Data de nascimento',
+  birthplace: 'Naturalidade',
+  parentage: 'Filiação',
+  cpf: 'CPF',
+  schoolRegistration: 'Número de matrícula',
+  socialName: 'Nome social',
+} as const;
+export type ModelStudentField = keyof typeof modelStudentFields;
+export const modelStudentFieldKeys = Object.keys(
+  modelStudentFields,
+) as ModelStudentField[];
+export const defaultModelStudentFields: Record<ModelStudentField, boolean> = {
+  schoolRegistration: false,
+  cpf: true,
+  birthDate: true,
+  birthplace: true,
+  parentage: true,
+  socialName: true,
+};
+export function modelStudentDescription(
+  name: string,
+  parts: Partial<Record<ModelStudentField, string>>,
+  included = defaultModelStudentFields,
+) {
+  return [
+    name,
+    ...modelStudentFieldKeys
+      .filter((key) => included[key])
+      .map((key) => parts[key])
+      .filter(Boolean),
+  ].join(', ');
+}
 export type DeclarationModelLayout = {
   blocks: Record<ModelBlock, ModelBox>;
   text: Record<ModelText, string>;
   signatures?: Partial<Record<ModelImageKey, SignatureOptions>>;
+  studentFields?: Record<ModelStudentField, boolean>;
 };
 export type DeclarationModelMode = 'INTEGRADO' | 'SUBSEQUENTE';
 export type DeclarationBodyParts = Record<

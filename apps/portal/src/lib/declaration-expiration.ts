@@ -1,6 +1,9 @@
 import { calendarDay } from './course-calendar-input';
 
-export type ExpirationReason = 'ANIVERSARIO' | 'MUDANCA_ETAPA' | 'ENCERRAMENTO';
+export const declarationValidityDays = 15;
+export const declarationValidityNotice = `Documento válido por ${declarationValidityDays} dias a partir da emissão.`;
+
+export type ExpirationReason = 'PRAZO' | 'MUDANCA_ETAPA' | 'ENCERRAMENTO';
 export type Expiration = { day: string; reason: ExpirationReason };
 
 export function declarationExpiration(
@@ -10,13 +13,12 @@ export function declarationExpiration(
 ): Expiration | null {
   const issueDay = calendarDay(issuedAt);
   const [year, month, day] = issueDay.split('-').map(Number);
-  const lastDay = new Date(Date.UTC(year + 1, month, 0)).getUTCDate();
-  const anniversary = new Date(
-    Date.UTC(year + 1, month - 1, Math.min(day, lastDay)),
+  const deadline = new Date(
+    Date.UTC(year, month - 1, day + declarationValidityDays),
   );
   let first: Expiration = {
-    day: anniversary.toISOString().slice(0, 10),
-    reason: 'ANIVERSARIO',
+    day: deadline.toISOString().slice(0, 10),
+    reason: 'PRAZO',
   };
   for (const change of academicChanges) {
     if (change.day <= first.day) first = change;
@@ -26,7 +28,7 @@ export function declarationExpiration(
 
 export function expiryLabel(expiry: Expiration) {
   const reason = {
-    ANIVERSARIO: 'Completou um ano da emissão.',
+    PRAZO: `Completou ${declarationValidityDays} dias da emissão.`,
     MUDANCA_ETAPA: 'O aluno mudou de série ou módulo.',
     ENCERRAMENTO: 'A matrícula foi encerrada.',
   }[expiry.reason];
@@ -43,9 +45,7 @@ export function isExpiration(value: unknown): value is Expiration {
   )
     return false;
   return (
-    ['ANIVERSARIO', 'MUDANCA_ETAPA', 'ENCERRAMENTO'].includes(
-      String(value.reason),
-    ) &&
+    ['PRAZO', 'MUDANCA_ETAPA', 'ENCERRAMENTO'].includes(String(value.reason)) &&
     typeof value.day === 'string' &&
     /^\d{4}-\d{2}-\d{2}$/.test(value.day)
   );

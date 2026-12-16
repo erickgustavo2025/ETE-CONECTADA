@@ -321,13 +321,13 @@ async function main() {
     assert.equal(
       documentExpiration(
         restored,
-        new Date(restored.createdAt.getTime() + 367 * 86400000),
+        new Date(restored.createdAt.getTime() + 15 * 86400000),
       )?.reason,
-      'ANIVERSARIO',
+      'PRAZO',
     );
     const cycle = {
       ...restored,
-      createdAt: new Date('2026-09-10T12:00:00Z'),
+      createdAt: new Date('2027-01-25T12:00:00Z'),
       enrollment: {
         ...restored.enrollment,
         academicEvents: [],
