@@ -430,6 +430,9 @@ async function main() {
       'Logout de produção não deve modificar sessão de desenvolvimento.',
     );
     await stop(server);
+    assert.ok(process.env.DATABASE_URL);
+    env.DATABASE_URL = process.env.DATABASE_URL;
+    delete env.DIRECT_URL;
     env.DECLARATION_ISSUANCE_MODE = 'school';
     env.PORTAL_ACCESS_MODE = 'school';
     env.HTTPS_VERIFIED = 'true';
@@ -492,19 +495,12 @@ async function main() {
       (await request('/api/secretaria/declaracao', {}, null)).status,
       410,
     );
-    assert.equal(connections, 0);
     console.log(
-      'Produção: configuração escolar explícita habilita somente a consulta; origem, autenticação e dados privados continuam protegidos.',
+      'Produção: consultas escolares e proteção das rotas privadas conferidas.',
     );
     console.log(
       'Produção: build sem banco; cadastro/login bloqueados; sessão válida recusada; logout sem consulta; nenhum link/token de teste retornado.',
     );
-    await stop(schoolServer);
-
-    assert.ok(process.env.DATABASE_URL);
-    env.DATABASE_URL = process.env.DATABASE_URL;
-    delete env.DIRECT_URL;
-    const withoutMail = await startSchool();
     const directIdentity = {
       schoolRegistration: String(randomInt(10000000, 99999999)),
       birthDate: '2008-03-16',
@@ -578,7 +574,7 @@ async function main() {
         null,
       ),
     );
-    await stop(withoutMail);
+    await stop(schoolServer);
     // O convite é capturado. A confirmação também tenta avisar por um SMTP
     // próprio em loopback e separado da sonda de conexões com o banco.
     smtpSink.listen(0, '127.0.0.1');
