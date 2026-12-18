@@ -9,21 +9,21 @@ export const modelBlocks = {
   title: { label: 'Título', box: [45, 216, 505, 32], min: [130, 27] },
   body: {
     label: 'Texto da declaração',
-    box: [45, 265, 505, 298],
+    box: [45, 265, 505, 264],
     min: [270, 156],
   },
-  date: { label: 'Cidade e data', box: [45, 573, 505, 25], min: [165, 24] },
+  date: { label: 'Cidade e data', box: [45, 539, 505, 25], min: [165, 24] },
   secretary: {
     label: 'Assinatura da Secretaria',
-    box: [45, 608, 235, 96],
+    box: [45, 574, 235, 96],
     min: [135, 77],
   },
   director: {
     label: 'Assinatura da Gestão',
-    box: [315, 608, 235, 96],
+    box: [315, 574, 235, 96],
     min: [135, 77],
   },
-  qr: { label: 'QR, código e link', box: [45, 710, 505, 65], min: [270, 65] },
+  qr: { label: 'QR, código e link', box: [45, 675, 505, 100], min: [270, 65] },
   footer: { label: 'Rodapé', box: [45, 778, 505, 48], min: [150, 28] },
 } as const;
 

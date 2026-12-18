@@ -132,10 +132,6 @@ export default function LoginForm() {
                   </p>
                 )}
               </form>
-              <p className="form-note" role="note">
-                Ambiente de desenvolvimento. O acesso em produção ainda não está
-                disponível.
-              </p>
               <p className="auth-switch">
                 Este é seu primeiro acesso?{' '}
                 <Link href="/cadastro">Crie sua conta</Link>

@@ -108,7 +108,7 @@ export function satisfiesParentage(
 
 export function disabledResponse() {
   return Response.json(
-    { error: 'O cadastro ainda não está disponível neste ambiente.' },
+    { error: 'Procure a Secretaria para obter ajuda com o primeiro acesso.' },
     { status: 503, headers: apiSecurityHeaders },
   );
 }
