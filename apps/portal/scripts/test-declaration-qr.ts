@@ -30,7 +30,7 @@ async function main() {
     const fixture = subsequentFixture('DS', 1);
     for (const purpose of ['PREVIEW', 'SCHOOL'] as const)
       for (const mode of ['INTEGRADO', 'SUBSEQUENTE'] as const)
-        for (const configured of [false, true]) {
+        for (const model of ['fixo', 'padrão', 'reposicionado'] as const) {
           const e =
             mode === 'SUBSEQUENTE'
               ? fixture.enrollment
@@ -67,13 +67,17 @@ async function main() {
             code = randomBytes(32).toString('base64url');
           const verification = {
             code,
-            url: verificationLink(code, 'https://portal.example.invalid'),
+            url: verificationLink(
+              code,
+              'https://portal.etegilrodrigues.com.br',
+            ),
             ...(purpose === 'SCHOOL' ? { purpose: 'SCHOOL' as const } : {}),
           };
           const pattern = qrPattern(verification);
           assert.ok(pattern.getModuleCount() <= 49);
           const layout = defaultDeclarationModel();
-          layout.blocks.qr = [185, 707, 360, 65];
+          if (model === 'reposicionado')
+            layout.blocks.qr = [185, 675, 360, 100];
           assert.equal(modelLayoutError(layout), '');
           const png = await sharp({
             create: {
@@ -89,7 +93,7 @@ async function main() {
             content.student,
             content.fields,
             verification,
-            configured
+            model !== 'fixo'
               ? { layout, images: { secretary: png, director: png } }
               : undefined,
           );
@@ -97,15 +101,12 @@ async function main() {
           assert.equal(pdf.getPageCount(), 1);
           const target = path.join(
             output,
-            mode.toLowerCase() +
-              '-' +
-              purpose.toLowerCase() +
-              (configured ? '-reposicionado' : ''),
+            mode.toLowerCase() + '-' + purpose.toLowerCase() + '-' + model,
           );
           await writeFile(target + '.pdf', bytes, { flag: 'wx' });
           await run(
             'pdftoppm',
-            ['-r', '150', '-singlefile', '-png', target + '.pdf', target],
+            ['-r', '96', '-singlefile', '-png', target + '.pdf', target],
             { timeout: 30000, maxBuffer: 1024 * 1024 },
           );
           const { data, info } = await sharp(await readFile(target + '.png'))
@@ -127,25 +128,29 @@ async function main() {
             verification.url,
             'O QR renderizado no PDF precisa devolver o endereço e o código exatos.',
           );
-          const scale = 150 / 72;
-          const left = configured ? 189 : 45;
-          const top = configured
-            ? 711 * scale
-            : info.height - (84 + 54) * scale;
+          const scale = 96 / 72;
+          const size = 92 * scale;
+          const left =
+            (model === 'fixo' ? 45 : layout.blocks.qr[0] + 4) * scale;
+          const top =
+            model === 'fixo'
+              ? info.height - 45 * scale - size
+              : (layout.blocks.qr[1] + 4) * scale;
           for (const corner of [
             decoded!.location.topLeftCorner,
             decoded!.location.bottomRightCorner,
           ]) {
+            assert.ok(corner.x >= left - 2 && corner.x <= left + size + 2);
+            assert.ok(corner.y >= top - 2 && corner.y <= top + size + 2);
             assert.ok(
-              corner.x >= left * scale - 2 &&
-                corner.x <= (left + 54) * scale + 2,
+              corner === decoded!.location.topLeftCorner ||
+                corner.x - decoded!.location.topLeftCorner.x >= 70 * scale,
             );
-            assert.ok(corner.y >= top - 2 && corner.y <= top + 54 * scale + 2);
           }
           await writeFile(
             target + '-scan.json',
             JSON.stringify(
-              { mode, purpose, code, url: decoded!.data, dpi: 150, pages: 1 },
+              { mode, purpose, code, url: decoded!.data, dpi: 96, pages: 1 },
               null,
               2,
             ),
@@ -153,7 +158,7 @@ async function main() {
           );
         }
     console.log(
-      'OK: oito PDFs A4 renderizados a 150 dpi, leitura independente do QR no espaço padrão ou reposicionado, endereço e código exatos.',
+      'OK: doze PDFs A4 renderizados a 96 dpi, leitura independente do QR ampliado e endereço e código exatos.',
     );
     if (explicit)
       console.log('Modelos fictícios e capturas para revisão: ' + output);
@@ -161,9 +166,10 @@ async function main() {
     if (!explicit) await rm(output, { recursive: true, force: true });
   }
 }
-main().catch(() => {
+main().catch((error) => {
   console.error(
     'Falha no teste sintético de QR/PDF. Confira Poppler e a renderização no ambiente de teste.',
+    error,
   );
   process.exitCode = 1;
 });

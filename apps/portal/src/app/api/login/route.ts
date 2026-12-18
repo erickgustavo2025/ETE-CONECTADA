@@ -25,7 +25,7 @@ export const runtime = 'nodejs';
 async function handlePOST(request: Request) {
   if (!portalAccessEnabled()) {
     return NextResponse.json(
-      { error: 'Acesso indisponível.' },
+      { error: 'Procure a Secretaria para obter ajuda com o acesso.' },
       { status: 404, headers: privateHeaders },
     );
   }

@@ -220,7 +220,14 @@ async function drawConfiguredModel(
     );
   }
   const qrX = blocks.qr[0];
-  drawDeclarationQr(page, verification, qrX + 4, top('qr') - 58, 54);
+  const qrSize = Math.min(96, blocks.qr[3] - 8);
+  drawDeclarationQr(
+    page,
+    verification,
+    qrX + 4,
+    top('qr') - qrSize - 4,
+    qrSize,
+  );
   blockText(
     'qr',
     [
@@ -235,7 +242,7 @@ async function drawConfiguredModel(
       { text: verification.url, font, size: 6 },
       { text: `Código: ${verification.code}`, font, size: 7 },
     ],
-    { start: 64 },
+    { start: qrSize + 10 },
   );
   blockText('footer', [
     { text: declarationValidityNotice, font: heading, size: 7 },
@@ -516,26 +523,27 @@ export async function createDeclarationsPdf(
           );
       }
       const verification = items[index].verification;
+      const footerX = verification ? 153 : margin;
       if (verification) {
-        if (font.widthOfTextAtSize(verification.url, 6) > 439)
+        if (font.widthOfTextAtSize(verification.url, 6) > 550 - footerX)
           throw new DeclarationValidationError(
             'O endereço de verificação não cabe no modelo. Configure um endereço mais curto.',
           );
-        drawDeclarationQr(page, verification, margin, 84, 54);
+        drawDeclarationQr(page, verification, margin, 45, 92);
         page.drawText(
           verification.purpose === 'SCHOOL'
             ? 'Verificação:'
             : 'Verificação de teste:',
           {
-            x: 111,
+            x: footerX,
             y: 125,
             font,
             size: 7,
           },
         );
-        page.drawText(verification.url, { x: 111, y: 113, font, size: 6 });
+        page.drawText(verification.url, { x: footerX, y: 113, font, size: 6 });
         page.drawText('Código: ' + verification.code, {
-          x: 111,
+          x: footerX,
           y: 101,
           font,
           size: 7,
@@ -545,7 +553,7 @@ export async function createDeclarationsPdf(
             ? 'Consulte a situação atual pelo QR code ou endereço acima.'
             : 'Consulte a situação atual. Sem validade oficial.',
           {
-            x: 111,
+            x: footerX,
             y: 89,
             font,
             size: 7,
@@ -583,21 +591,21 @@ export async function createDeclarationsPdf(
         });
       }
       page.drawLine({
-        start: { x: margin, y: 80 },
+        start: { x: footerX, y: 80 },
         end: { x: 550, y: 80 },
         thickness: 0.5,
         color: rgb(0.6, 0.6, 0.6),
       });
       page.drawText(
         'Escola Técnica Estadual Advogado José David Gil Rodrigues',
-        { x: margin, y: 65, font, size: 8 },
+        { x: footerX, y: 65, font, size: 8 },
       );
       page.drawText(
         'BR 101 Sul, km 78, Jardim Jordão, Jaboatão dos Guararapes-PE.',
-        { x: margin, y: 51, font, size: 8 },
+        { x: footerX, y: 51, font, size: 8 },
       );
       page.drawText('Informações e Serviços: (81) 3181-2971', {
-        x: margin,
+        x: footerX,
         y: 37,
         font,
         size: 8,

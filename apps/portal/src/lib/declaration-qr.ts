@@ -1,5 +1,13 @@
 import qrcode from 'qrcode-generator';
-import { rgb, type PDFPage } from 'pdf-lib';
+import {
+  fill,
+  popGraphicsState,
+  pushGraphicsState,
+  rectangle,
+  rgb,
+  setFillingRgbColor,
+  type PDFPage,
+} from 'pdf-lib';
 import {
   verificationLink,
   validDocumentCode,
@@ -36,14 +44,24 @@ export function drawDeclarationQr(
     quiet = 4,
     unit = size / (count + quiet * 2);
   page.drawRectangle({ x, y, width: size, height: size, color: rgb(1, 1, 1) });
+  // Preenche a malha em um único caminho para evitar emendas claras na rasterização.
+  const modules = [];
   for (let row = 0; row < count; row++)
     for (let col = 0; col < count; col++)
       if (qr.isDark(row, col))
-        page.drawRectangle({
-          x: x + (col + quiet) * unit,
-          y: y + (count + quiet - row - 1) * unit,
-          width: unit,
-          height: unit,
-          color: rgb(0, 0, 0),
-        });
+        modules.push(
+          rectangle(
+            x + (col + quiet) * unit,
+            y + (count + quiet - row - 1) * unit,
+            unit,
+            unit,
+          ),
+        );
+  page.pushOperators(
+    pushGraphicsState(),
+    setFillingRgbColor(0, 0, 0),
+    ...modules,
+    fill(),
+    popGraphicsState(),
+  );
 }
