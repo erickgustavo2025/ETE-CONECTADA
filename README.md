@@ -1,16 +1,20 @@
 # ETE Conectada
 
-O ETE Conectada reúne o site institucional e o portal da ETE Advogado José David Gil Rodrigues. Pelo portal, o aluno solicita sua declaração de vínculo e acompanha o atendimento, enquanto a secretaria confere os dados e prepara o documento para retirada.
+O ETE Conectada reúne o site institucional e o portal da ETE Advogado José David Gil Rodrigues. Pelo portal, o aluno gera sua declaração de vínculo em PDF, e quem recebe o documento confere a validade pelo QR Code. A secretaria cuida das matrículas e do conteúdo do site.
 
-O projeto está em desenvolvimento. Cadastro e login funcionam apenas nesse ambiente; a escola e a GRE ainda precisam validar o modelo e quem assina as declarações antes da emissão oficial.
+- Site: [www2.etegilrodrigues.com.br](https://www2.etegilrodrigues.com.br/)
+- Portal: [portal.etegilrodrigues.com.br](https://portal.etegilrodrigues.com.br/)
+
+Os dois rodam em imagens Docker numa VPS, com Dokploy e banco PostgreSQL no Neon. Veja como o acesso e a emissão são habilitados em [Produção](#produção).
 
 ## O que já funciona
 
-- Site institucional com acesso ao portal.
-- Primeiro acesso com matrícula, nascimento e nome completo de um dos pais, cadastro de CPF, e-mail e senha, confirmação de e-mail e login.
+- Site institucional com acesso ao portal e conteúdo editado pela secretaria.
+- Primeiro acesso com matrícula e nascimento, conferência da filiação quando ela consta no registro, cadastro de CPF, e-mail e senha e login.
 - Recuperação de senha pelo e-mail confirmado, com encerramento das sessões anteriores.
-- Solicitação de declaração pelo aluno e acompanhamento do pedido.
-- Atendimento pela secretaria, com busca por aluno ou turma e geração de PDF individual ou em lote.
+- Emissão da declaração de vínculo pelo próprio aluno, com PDF para abrir ou baixar.
+- Consulta pública da declaração por QR Code, sem expor CPF, nascimento ou o PDF.
+- Painel da secretaria para matrículas, turmas e declarações emitidas, com cancelamento.
 
 O código está organizado assim:
 
