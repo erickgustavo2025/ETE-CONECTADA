@@ -65,9 +65,9 @@ Para acessar pelo celular ou por outro computador na mesma rede, configure `NEXT
 
 ### Experimentar o primeiro acesso
 
-O aluno informa matrícula, nascimento e nome completo do pai ou da mãe, conforme o registro escolar; depois, CPF, e-mail, senha e confirmação da senha. A conta é ativada pelo link de confirmação. O login aceita CPF ou e-mail.
+O aluno informa matrícula e nascimento. Se o registro escolar tiver filiação, o portal pede também o nome completo do pai ou da mãe. Depois vêm CPF, e-mail, senha e confirmação da senha. Com o envio de e-mail configurado, a conta é ativada pelo link de confirmação. O login aceita CPF ou e-mail.
 
-O nome é uma conferência adicional. Se os dados estiverem ausentes ou diferentes, o aluno precisa procurar a secretaria. As regras e os limites dessa conferência estão em [Acesso e entrega de documentos](docs/acesso-e-documentos.md).
+O nome é uma conferência adicional. Se os dados não conferirem, o aluno precisa procurar a secretaria. As regras e os limites dessa conferência estão em [Acesso e entrega de documentos](docs/acesso-e-documentos.md).
 
 Para enviar o link por e-mail, configure `RESEND_API_KEY` e `EMAIL_FROM`. Sem essas variáveis, o link aparece na tela apenas em desenvolvimento, permitindo experimentar a ativação.
 
