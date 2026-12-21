@@ -86,19 +86,22 @@ Há três alunos fictícios para os testes. A preparação do banco local descar
 
 ## Declaração de vínculo
 
-A área da secretaria exige uma conta com esse acesso. O atendimento funciona em três etapas:
+Com a emissão escolar habilitada, o aluno resolve tudo pelo portal:
 
-1. O aluno faz o pedido em `/declaracao` e acompanha a situação pelo portal.
-2. A secretaria confere os dados em `/secretaria/declaracoes` e gera o PDF. O pedido passa para **Em preparação**.
-3. Depois da impressão, das assinaturas e dos carimbos, a secretaria confirma que o documento está **Pronto para retirada**.
+1. Em `/declaracao`, ele escolhe **Gerar declaração** e confirma o estado e o município de nascimento.
+2. O servidor confere a conta, a matrícula e a vigência antes de emitir o PDF.
+3. O aluno abre ou baixa o documento. Uma nova emissão substitui a anterior da mesma matrícula.
+4. Quem recebe lê o QR Code e consulta a situação do documento. A [consulta pública](docs/verificacao-publica.md) mostra o nome parcialmente oculto.
 
-A liberação para retirada depende da confirmação da secretaria, depois de preparar o documento no papel. Se o aluno repetir o pedido enquanto houver uma solicitação aberta, o portal mostra a mesma solicitação.
+A secretaria acompanha as emissões em `/secretaria/declaracoes`, onde pode abrir o original e cancelar um documento. A área exige uma conta com esse acesso.
 
-Para gerar e liberar o documento, a matrícula precisa estar conferida pela secretaria, ativa e dentro da vigência registrada. O período do PDF deve corresponder ao cadastrado. Registros antigos começam como não conferidos; importar um aluno não confirma seu vínculo. Veja as [regras de situação e vigência](docs/vigencia-matriculas.md).
+Sem essa opção habilitada, o portal mantém o fluxo anterior: o aluno faz o pedido, a secretaria prepara o documento no papel e confirma quando ele está pronto para retirada.
 
-A secretaria pode gerar até 100 declarações por lote, uma por aluno. No integrado, a frequência é de 100%, conforme orientação da secretaria. O aluno confirma seu estado e município de nascimento no pedido; os dados disponíveis no cadastro já aparecem preenchidos para a conferência. Ajustes feitos no editor valem apenas para aquela minuta. Veja o [guia de preenchimento](docs/declaracao-vinculo/preenchimento.md).
+Nos dois casos, a matrícula precisa estar conferida pela secretaria, ativa e dentro da vigência registrada. O período do PDF deve corresponder ao cadastrado. Registros antigos começam como não conferidos; importar um aluno não confirma seu vínculo. Veja as [regras de situação e vigência](docs/vigencia-matriculas.md).
 
-A versão atual prepara o documento para impressão e assinatura no papel. Os [modelos e o exemplo fictício](output/pdf/) estão disponíveis para revisão. O subsequente usa seu próprio modelo, preenchido com curso, módulo, período e datas do calendário da turma, sem frequência. As declarações emitidas pelo registro têm [consulta pública por QR Code](docs/verificacao-publica.md). As assinaturas oficiais seguem o fluxo em papel. A pesquisa sobre a emissão está em [Declaração de vínculo](docs/declaracao-vinculo/viabilidade.md).
+No fluxo anterior, a secretaria pode gerar até 100 declarações por lote, uma por aluno. No integrado, a frequência é de 100%, conforme orientação da secretaria. O aluno confirma seu estado e município de nascimento no pedido; os dados disponíveis no cadastro já aparecem preenchidos para a conferência. Ajustes feitos no editor valem apenas para aquela minuta. Veja o [guia de preenchimento](docs/declaracao-vinculo/preenchimento.md).
+
+Os [modelos e o exemplo fictício](output/pdf/) estão disponíveis para revisão. O subsequente usa seu próprio modelo, preenchido com curso, módulo, período e datas do calendário da turma, sem frequência. A pesquisa sobre a emissão está em [Declaração de vínculo](docs/declaracao-vinculo/viabilidade.md).
 
 O [guia do banco](apps/portal/prisma/README.md) também explica a importação pelo backup JSON e a concessão de acesso à secretaria. O [núcleo de importação XLS](docs/importacao-nucleo.md) já valida arquivos, aplica alterações após confirmação e preserva o histórico das mudanças de matrícula pela API de desenvolvimento; a secretaria pode escolher a entrada do integrado ou do subsequente no menu do portal. Para o subsequente, cadastre antes o calendário da turma e do ingresso e confira as divergências de módulo e período na prévia.
 
