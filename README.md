@@ -165,10 +165,10 @@ O [guia de contribuição](docs/contribuicao.md) mostra os comandos e o processo
 ## O que vem depois
 
 - Homologar com a escola as duas entradas de importação e criar a exportação. O importador de backup JSON continua separado.
-- Adequar e validar os modelos de declaração com a escola.
-- Definir com a escola a proteção do primeiro acesso e a recuperação de contas antes de liberar o portal em produção.
-- Concluir as verificações de qualidade, a proteção da `main` e a preparação de Docker, hospedagem e publicação.
-- Levantar os requisitos de certificados, histórico e diploma.
+- Acompanhar o uso do portal por alunos e secretaria.
+- Revisar com a escola os modelos de declaração, a proteção do primeiro acesso e a recuperação de contas.
+- Levantar os requisitos de outros documentos, como certificados, histórico e diploma.
+- Preparar a plataforma para outras escolas.
 
 ## Arquivos e dados
 
