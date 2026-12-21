@@ -80,7 +80,7 @@ O envio exige `RESEND_API_KEY`, `EMAIL_FROM` e `PORTAL_PUBLIC_URL`, a origem do
 portal, como `http://localhost:3002` no desenvolvimento local. A recuperação não
 mostra links de teste na tela. Sem o envio configurado, não chega e-mail; a resposta
 permanece genérica para não revelar contas. As [regras de acesso](docs/acesso-e-documentos.md)
-explicam os limites e a configuração. Produção continua bloqueada.
+explicam os limites e a configuração.
 
 Há três alunos fictícios para os testes. A preparação do banco local descartável está no [guia de testes isolados](docs/testes-isolados.md), e as matrículas e acessos estão no [guia do banco](apps/portal/prisma/README.md). O seed e os testes usam esse banco separado, em vez do Neon configurado para a aplicação.
 
@@ -107,7 +107,7 @@ O [guia do banco](apps/portal/prisma/README.md) também explica a importação p
 
 ## Verificações disponíveis
 
-O [guia Docker](docs/docker.md) explica como construir e testar as imagens separadas do site e do portal. Essas imagens mantêm os bloqueios de produção até a liberação do projeto para uso real.
+O [guia Docker](docs/docker.md) explica como construir e testar as imagens separadas do site e do portal. Em produção, o acesso e a emissão ficam bloqueados até a [configuração das chaves](#produção).
 
 Tipos, lint e formatação: veja os comandos e o escopo no [guia de qualidade](docs/qualidade.md).
 
@@ -140,7 +140,19 @@ O [GitHub Actions](.github/workflows/ci.yml) já compila os apps, aplica as migr
 
 O [Dependabot](.github/dependabot.yml) propõe atualizações semanais, que são revisadas antes do merge. A [auditoria de dependências](.github/workflows/dependency-audit.yml) também roda semanalmente e pode ser iniciada manualmente.
 
-## Operar uma release
+## Produção
+
+O [compose.vps.yaml](compose.vps.yaml) sobe as imagens do site e do portal publicadas no GHCR. Três variáveis do portal controlam o uso real:
+
+| Variável                    | Valor    | O que habilita                                   |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `HTTPS_VERIFIED`            | `true`   | Confirma que o proxy HTTPS foi conferido         |
+| `PORTAL_ACCESS_MODE`        | `school` | Login e primeiro acesso, com o HTTPS conferido   |
+| `DECLARATION_ISSUANCE_MODE` | `school` | Emissão pelo aluno e consulta pública do QR Code |
+
+Sem essa configuração, o portal recusa o acesso e a emissão. A emissão escolar deve ser habilitada depois da aprovação dos modelos pela escola. O [guia do Dokploy](docs/operacao/dokploy.md) mostra a configuração completa.
+
+### Operar uma release
 
 Use o [procedimento de migração e retorno do portal](docs/operacao/migracoes-release.md) para preparar a manutenção do banco e conferir a compatibilidade da versão anterior. Veja a [checagem operacional](docs/operacao/monitoramento.md) para conferir os serviços e identificar falhas. Para a resposta e a passagem de responsabilidade, consulte o [guia de incidentes e manutenção](docs/operacao/incidentes-e-manutencao.md).
 
