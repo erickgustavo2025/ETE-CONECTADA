@@ -1,5 +1,7 @@
 # Medição de desempenho
 
+Esta medição faz uma requisição por vez. Para muitas pessoas ao mesmo tempo, use o [teste de carga](teste-carga.md).
+
 O comando `npm run measure:performance` mede o fluxo atual com dados fictícios. Ele inicia seu próprio portal e só aceita PostgreSQL descartável em loopback, com o marcador e as permissões descritos em [Testes isolados](testes-isolados.md). Execute em uma cópia do repositório sem `.env.local`, depois de instalar dependências, aplicar migrações e gerar Prisma. Não rode na pasta onde seu servidor de desenvolvimento está aberto.
 
 ```sh
