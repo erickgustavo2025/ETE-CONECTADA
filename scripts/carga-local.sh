@@ -66,8 +66,13 @@ FROM generate_series(1, :alunos) AS n;
 INSERT INTO accounts (student_id, email, password_hash, status, role)
 SELECT id, 'carga-' || substr(import_source_id, 7) || '@example.invalid', :'senha', 'active', 'student'
 FROM students WHERE import_source_id LIKE 'carga:%';
-INSERT INTO enrollments (student_id, mode, class_name, grade, course_label, status, period_label, valid_from, valid_until, reviewed_at)
-SELECT id, 'INTEGRADO', 'Turma Carga', 2, 'DS', 'ACTIVE', '2026', '2026-01-01', '2099-12-31', now()
+INSERT INTO student_details (student_id, birth_city, birth_state, birth_country, birthplace_source)
+SELECT id, 'Gravatá', 'PE', 'BR', 'SCHOOL_RECORD'
+FROM students WHERE import_source_id LIKE 'carga:%';
+-- O número da matrícula é previsível para o roteiro saber qual pedir.
+INSERT INTO enrollments (id, student_id, mode, class_name, grade, course_label, status, period_label, valid_from, valid_until, reviewed_at)
+SELECT ('00000000-0000-4000-8000-' || lpad(substr(import_source_id, 7), 12, '0'))::uuid,
+  id, 'INTEGRADO', 'Turma Carga', 2, 'DS', 'ACTIVE', '2026', '2026-01-01', '2099-12-31', now()
 FROM students WHERE import_source_id LIKE 'carga:%';
 COMMIT;
 SQL
