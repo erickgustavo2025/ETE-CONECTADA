@@ -4,12 +4,16 @@ umask 077
 
 # Teste de carga contra o laboratório FAP desta pasta, com alunos fictícios.
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+# shellcheck source=scripts/carga/memoria.sh
+source scripts/carga/memoria.sh
 state="$PWD/tasks/fap-ghcr"
 results="$PWD/tasks/carga"
 test_name="${1:-}"
 profile="${2:-turma}"
 students=200
 cpus="${CARGA_CPUS:-2}"
+# Folga em MB para começar, já com o laboratório ligado.
+memory_start=1280
 k6_image='grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
 
 if [[ ! "$test_name" =~ ^(site|portal)$ || ! "$profile" =~ ^(leve|turma|pico)$ ]]; then
@@ -20,6 +24,7 @@ if [[ ! "$cpus" =~ ^[1-8]$ ]]; then
   echo 'CARGA_CPUS precisa ser um número de 1 a 8.' >&2
   exit 2
 fi
+require_memory "$memory_start" || exit 1
 if [[ ! -f "$state/id" ]]; then
   echo 'Suba antes o laboratório: bash scripts/fap-local.sh subir' >&2
   exit 1
