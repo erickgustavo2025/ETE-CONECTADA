@@ -275,11 +275,15 @@ export default function ProjectsEditor() {
                   type="button"
                   className="ete-button ete-button--secondary"
                   disabled={busy || stale}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
-                        `Apagar ${project.titulo}? A versão publicada continua no histórico do site.`,
-                      )
+                      await ask({
+                        title: `Apagar ${project.titulo || 'este projeto'}?`,
+                        message:
+                          'A versão publicada continua no histórico do site.',
+                        action: 'Apagar',
+                        danger: true,
+                      })
                     )
                       setProjects((list) =>
                         list!.filter((p) => p.id !== project.id),
