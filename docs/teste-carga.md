@@ -18,7 +18,7 @@ bash scripts/carga-local.sh portal turma
 | `turma` | 40 pessoas ao mesmo tempo                                          |
 | `pico`  | Sobe até 200 pessoas ao mesmo tempo                                |
 
-No `site`, cada pessoa abre a página inicial e a de um espaço da escola. No `portal`, entra com a própria conta e abre o início e a declaração, com pausas de 1 a 3 segundos entre as páginas. O comando cria 200 alunos fictícios antes do teste do portal e os apaga no fim. O teste não emite declarações.
+No `site`, cada pessoa abre a página inicial e a de um espaço da escola. No `portal`, entra com a própria conta e abre o início e a declaração, com pausas de 1 a 3 segundos entre as páginas. O comando cria 200 alunos fictícios antes do teste do portal e os apaga no fim. O teste do portal não emite declarações; para isso existe a [emissão ao mesmo tempo](#emissão-ao-mesmo-tempo).
 
 O resumo aparece no terminal e o resultado completo fica em `tasks/carga`, fora do Git. O comando termina com erro se passar das metas:
 
@@ -47,6 +47,49 @@ Notebook com 16 CPUs lógicas e 7 GB de memória, imagens `sha-9226d601289b`, um
 Com 200 pessoas, os contêineres do site e do portal chegaram a cerca de 95% de um núcleo, e o banco ficou abaixo de 8%. O primeiro limite é o processo do Node, que usa um núcleo por contêiner. Para atender mais gente, a primeira opção a medir é uma segunda cópia do contêiner, não um banco maior.
 
 O laboratório usa um PostgreSQL na mesma máquina. Na escola, cada consulta vai pela rede até o Neon, então os tempos serão maiores.
+
+## Emissão ao mesmo tempo
+
+```bash
+bash scripts/carga-local.sh emissao turma
+```
+
+Todos os alunos entram aos poucos e pedem a declaração no mesmo instante. Quem recebe um aviso de espera (429) aguarda o tempo pedido e tenta outra vez. Quem recebe cinco erros desiste. Um em cada dez clica de novo, e todos abrem o PDF.
+
+| Perfil   | Alunos |
+| -------- | ------ |
+| `leve`   | 3      |
+| `turma`  | 40     |
+| `pico`   | 200    |
+| `escola` | 811    |
+
+No fim, o comando confere no banco se cada aluno ficou com uma declaração, um pedido e um PDF. As metas são: todos com a declaração, menos de 1% de erros e 95% das emissões em até 5 segundos.
+
+Uma declaração emitida não pode ser apagada. Por isso o teste troca o banco do laboratório por uma cópia e a descarta no fim. O original volta sem alteração. Se o teste for interrompido à força, o próximo `emissao` desfaz a troca antes de começar.
+
+### Onde rodar
+
+Use de preferência as máquinas do GitHub: **Actions → Teste de carga → Run workflow**. O botão aparece quando o workflow estiver na `main`. Cada PR que mexe no teste roda só o perfil `leve`.
+
+No seu computador, todos os testes se recusam a começar com menos de 1.280 MB de memória livre (4 GB no perfil `escola`) e param se restarem menos de 700 MB.
+
+### Resultado de 22/12/2026
+
+Máquina `ubuntu-24.04` do GitHub, imagens `sha-9226d601289b`, uma execução de cada perfil:
+
+| Alunos | Receberam | Metade esperou até | Pior espera | Erros 503 | Avisos de espera (429) |
+| ------ | --------- | ------------------ | ----------- | --------- | ---------------------- |
+| 3      | 3         | 1,3 s              | 1,4 s       | 0         | 0                      |
+| 40     | 40        | 8,6 s              | 11,4 s      | 12        | 0                      |
+| 200    | 200       | 2 min 16 s         | 4 min 5 s   | 183       | 617                    |
+| 811    | 777       | 11 min 20 s        | 22 min 7 s  | 1.307     | 12.050                 |
+
+Nenhum aluno ficou com declaração repetida. A partir de 40 alunos, o teste sai **fora das metas**. O que limita:
+
+- **120 pedidos por minuto para a escola inteira.** O limite soma emitir e abrir o PDF. Só para 811 alunos fazerem as duas coisas são necessários mais de 13 minutos.
+- **Erros 503 quando muitos chegam juntos.** A causa ainda não foi confirmada. A suspeita é a espera por uma das 5 conexões com o banco: a emissão desiste em 2 segundos, o padrão do Prisma, enquanto outras rotas esperam até 15.
+
+Na tela real, o aluno precisa clicar de novo sozinho; o teste insiste por ele. O laboratório usa um banco na mesma máquina, então os tempos com o Neon podem ser maiores.
 
 ## Medir na VPS
 
