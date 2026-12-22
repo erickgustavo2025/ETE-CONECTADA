@@ -435,6 +435,11 @@ summary:focus-visible {
   justify-content: flex-end;
   gap: 12px;
 }
+@media (max-width: 480px) {
+  .confirm-dialog-actions > button {
+    flex: 1 1 100%;
+  }
+}
 .prototype-notice {
   padding: 14px 16px;
   background: var(--pale);

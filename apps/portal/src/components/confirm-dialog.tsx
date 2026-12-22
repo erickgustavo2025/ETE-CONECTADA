@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { createPortal } from 'react-dom';
 
 type Question = {
   title: string;
@@ -18,7 +19,7 @@ type Question = {
 };
 
 // Substitui o window.confirm: `ask` abre a janela e devolve a resposta.
-// Quem usa coloca `confirmation` na página, fora de outros <dialog>.
+// Quem usa só precisa renderizar `confirmation` em qualquer ponto da tela.
 export function useConfirm() {
   const [open, setOpen] = useState<{
     question: Question;
@@ -67,7 +68,8 @@ function ConfirmDialog({
     onAnswer(accepted);
   }
 
-  return (
+  // No body, o estilo da tela que chamou não muda o da janela.
+  return createPortal(
     <dialog
       ref={dialog}
       role="alertdialog"
@@ -100,6 +102,7 @@ function ConfirmDialog({
           </button>
         </div>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }
