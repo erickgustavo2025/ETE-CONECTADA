@@ -28,3 +28,15 @@ scrape_configs:
         target_label: instance
       - target_label: __address__
         replacement: sonda:9115
+
+  # Esta rota responde 503 quando o banco falha. Cada visita acorda o Neon por
+  # cerca de 5 minutos, por isso o intervalo é longo.
+  - job_name: banco
+    scrape_interval: 30m
+    scrape_timeout: 20s
+    metrics_path: /probe
+    params:
+      module: [banco]
+    file_sd_configs:
+      - files: [/etc/prometheus/alvos/banco.yml]
+    relabel_configs: *sonda
