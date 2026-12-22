@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2154
 # Troca o banco do laboratório por uma cópia descartável. Use com source,
 # depois de definir a variável project.
 #

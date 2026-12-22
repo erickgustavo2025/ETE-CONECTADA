@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Proteção da máquina que roda o teste de carga. Use com source.
 # O segundo argumento de cada função existe para o teste, com um arquivo falso.
 
