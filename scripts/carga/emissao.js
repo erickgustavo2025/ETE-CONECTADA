@@ -53,6 +53,7 @@ const post = (path, body, step) =>
 // Repete como uma pessoa faria: espera o tempo pedido e tenta outra vez.
 function insist(path, body, step) {
   const deadline = Date.now() + patience;
+  let errors = 0;
   for (;;) {
     const response = post(path, body, step);
     if (response.status === 200 || response.status === 201) {
@@ -62,9 +63,13 @@ function insist(path, body, step) {
     if (response.status === 429) refused.add(1);
     else {
       broken.add(true);
-      console.error(`${step} respondeu ${response.status}.`);
+      errors++;
+      // A resposta do arquivo é binária; as outras trazem o motivo em texto.
+      const reason = step === 'arquivo' ? '' : ` ${response.body}`;
+      console.error(`${step} respondeu ${response.status}.${reason}`);
     }
-    if (Date.now() > deadline) return response;
+    // Erro que se repete não é fila: insistir só esconderia o problema.
+    if (errors >= 5 || Date.now() > deadline) return response;
     const pause =
       response.status === 429 ? Number(response.headers['Retry-After']) : 2;
     sleep(pause + Math.random() * 3);
