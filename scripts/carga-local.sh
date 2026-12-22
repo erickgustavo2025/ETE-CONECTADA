@@ -14,6 +14,8 @@ students=200
 cpus="${CARGA_CPUS:-2}"
 # Folga em MB para começar, já com o laboratório ligado.
 memory_start=1280
+# Abaixo disto durante o teste, o k6 é parado.
+memory_floor=700
 k6_image='grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
 
 if [[ ! "$test_name" =~ ^(site|portal)$ || ! "$profile" =~ ^(leve|turma|pico)$ ]]; then
@@ -71,13 +73,25 @@ COMMIT;
 SQL
 }
 
+watcher=''
+finish() {
+  if [[ -n "$watcher" ]]; then
+    kill "$watcher" 2>/dev/null || true
+    wait "$watcher" 2>/dev/null || true
+  fi
+  if [[ "$test_name" == portal ]]; then remove_students; fi
+}
+trap finish EXIT
+
 mkdir -p "$results"
 password="$(openssl rand -hex 16)"
 if [[ "$test_name" == portal ]]; then
-  trap remove_students EXIT
   remove_students
   create_students
 fi
+
+watch_memory "$project-carga" "$memory_floor" &
+watcher=$!
 
 # O k6 usa a rede do proxy e confia só na autoridade local do laboratório.
 CARGA_SENHA="$password" docker run --rm --name "$project-carga" \

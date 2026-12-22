@@ -14,3 +14,18 @@ require_memory() {
     return 1
   fi
 }
+
+# Derruba só o contêiner do k6 quando a memória acaba durante o teste. O
+# laboratório continua ligado, para a limpeza do banco ainda acontecer.
+watch_memory() {
+  local container="$1" floor="$2" file="${3:-}" interval="${4:-2}" free low=0
+  while sleep "$interval"; do
+    free="$(available_mb "$file")" || free=0
+    if ((free < floor)); then low=$((low + 1)); else low=0; fi
+    if ((low >= 2)); then
+      echo "Memória livre caiu para ${free} MB. Parando o teste para proteger a máquina." >&2
+      docker kill "$container" >/dev/null 2>&1 || true
+      return 0
+    fi
+  done
+}
