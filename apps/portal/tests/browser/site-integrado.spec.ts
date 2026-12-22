@@ -208,6 +208,10 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
 
     // 1e. Publicar: o site mostra curso, projetos, sala e foto.
     await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Publicar' })
+      .click();
     await eventually(async () => {
       await home.goto(site.base + '/');
       await expect(
@@ -267,6 +271,10 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     await page.getByRole('button', { name: 'Salvar rascunho' }).first().click();
     await expect(page.getByText(/Rascunho salvo/).first()).toBeVisible();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Publicar' })
+      .click();
     await eventually(async () => {
       await home.goto(site.base + '/estrutura/salas-de-aula');
       await expect(

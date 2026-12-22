@@ -1357,8 +1357,15 @@ export default function SiteEditor() {
                   state.draft.revision === 0 ||
                   !state.draft.unpublished
                 }
-                onClick={() => {
-                  if (window.confirm('Publicar este rascunho no site?'))
+                onClick={async () => {
+                  if (
+                    await ask({
+                      title: 'Publicar este rascunho no site?',
+                      message:
+                        'Quem abrir o site já verá o conteúdo novo. A versão anterior fica no histórico.',
+                      action: 'Publicar',
+                    })
+                  )
                     void run(
                       { operation: 'publish', revision: state.draft.revision },
                       'Conteúdo publicado no site.',

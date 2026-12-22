@@ -402,7 +402,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(page.getByRole('status')).toHaveText('Rascunho salvo.');
     expect((await publicContent()).status()).toBe(204);
     await showPreview();
-    await confirmWithKeyboard(page, publish);
+    await answerWithKeyboard(page, publish, true);
     await expect(page.getByRole('status')).toHaveText(
       'Conteúdo publicado no site.',
     );
@@ -431,7 +431,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await save.click();
     await showPreview();
     await expect(publish).toBeEnabled();
-    await confirmWithKeyboard(page, publish);
+    await answerWithKeyboard(page, publish, true);
     await expect(preview.getByText('Versão 2 no site')).toBeVisible();
     expect((await (await publicContent()).json()).content.portraitMediaId).toBe(
       secondPortrait.id,
