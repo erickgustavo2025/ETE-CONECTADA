@@ -1,0 +1,55 @@
+name: Teste de carga
+
+on:
+  pull_request:
+    paths:
+      - .github/scripts/test-carga-memoria.sh
+      - .github/workflows/load-test.yml
+      - compose.fap.yaml
+      - scripts/carga-local.sh
+      - scripts/carga/**
+  workflow_dispatch:
+    inputs:
+      perfil:
+        description: Quantos alunos pedem a declaração ao mesmo tempo
+        type: choice
+        default: turma
+        options: [turma, pico, escola]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emissao:
+    name: Emitir declarações ao mesmo tempo
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 50
+    env:
+      PERFIL: ${{ inputs.perfil || 'turma' }}
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Conferir a proteção de memória
+        run: bash .github/scripts/test-carga-memoria.sh
+      - name: Emitir no laboratório, sem tocar no site da escola
+        # Com shell explícito, uma falha antes do tee reprova o passo.
+        shell: bash
+        run: |
+          trap 'bash scripts/fap-local.sh parar' EXIT
+          bash scripts/fap-local.sh subir
+          bash scripts/carga-local.sh emissao leve
+          bash scripts/carga-local.sh emissao "$PERFIL" 2>&1 | tee resumo.txt
+      - name: Mostrar o resultado
+        if: always()
+        run: |
+          if [[ -f resumo.txt ]]; then
+            { echo '```text'; cat resumo.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
