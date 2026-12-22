@@ -75,7 +75,7 @@ if [[ "$test_name" == portal ]]; then
 fi
 
 # O k6 usa a rede do proxy e confia só na autoridade local do laboratório.
-CARGA_SENHA="$password" docker run --rm \
+CARGA_SENHA="$password" docker run --rm --name "$project-carga" \
   --network "container:$project-proxy-1" --user "$(id -u):$(id -g)" \
   --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus "$cpus" \
   -e CARGA_SENHA -e "CARGA_ALUNOS=$students" -e "CARGA_PERFIL=$profile" \
