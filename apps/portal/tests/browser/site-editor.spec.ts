@@ -279,23 +279,19 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(
       page.getByRole('group', { name: 'Marco 4' }).getByLabel('Título'),
     ).toHaveValue('Marco fictício');
-    const cancelExit = page
-      .waitForEvent('dialog')
-      .then((dialog) => dialog.dismiss());
-    await Promise.all([
-      cancelExit,
-      page.getByRole('link', { name: 'Cursos do site' }).click(),
-    ]);
+    await answerWithKeyboard(
+      page,
+      page.getByRole('link', { name: 'Cursos do site' }),
+      false,
+    );
     await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
     await expect(page.getByText('Alterações por salvar')).toBeVisible();
     // O link do cabeçalho recarrega a página inteira; também pergunta antes.
-    const cancelHome = page
-      .waitForEvent('dialog')
-      .then((dialog) => dialog.dismiss());
-    await Promise.all([
-      cancelHome,
-      page.getByRole('link', { name: 'Página inicial', exact: true }).click(),
-    ]);
+    await answerWithKeyboard(
+      page,
+      page.getByRole('link', { name: 'Página inicial', exact: true }),
+      false,
+    );
     await expect(page).toHaveURL(new RegExp(path + '#editor-timeline$'));
     await expect(page.getByText('Alterações por salvar')).toBeVisible();
     await showPreview();
@@ -584,6 +580,31 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await expect(
       page.getByText(/Ativada · Aviso fictício do site/),
     ).toBeVisible();
+
+    // Confirmar a saída navega de verdade, sem o aviso do navegador por cima:
+    // primeiro pela navegação interna, depois pelo link que recarrega tudo.
+    const nativeDialogs: string[] = [];
+    page.on('dialog', (dialog) => {
+      nativeDialogs.push(dialog.type());
+      void dialog.dismiss();
+    });
+    await name.fill('Edição que será descartada');
+    await answerWithKeyboard(
+      page,
+      page.getByRole('link', { name: 'Cursos do site' }),
+      true,
+    );
+    await expect(page).toHaveURL(base + path + '/cursos');
+    await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+    await expect(name).toHaveValue('Escola fictícia atualizada');
+    await name.fill('Edição que será descartada');
+    await answerWithKeyboard(
+      page,
+      page.getByRole('link', { name: 'Página inicial', exact: true }),
+      true,
+    );
+    await expect(page).toHaveURL(base + '/');
+    expect(nativeDialogs).toEqual([]);
   } finally {
     await studentContext.close();
     await page.close();

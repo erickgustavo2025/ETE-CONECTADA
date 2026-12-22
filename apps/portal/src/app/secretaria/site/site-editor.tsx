@@ -201,8 +201,10 @@ export default function SiteEditor() {
   // do Next.js não passa por ele.
   useEffect(() => {
     if (!dirty) return;
+    let answered = false;
     function confirmLeaving(event: globalThis.MouseEvent) {
       if (
+        answered ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -222,18 +224,25 @@ export default function SiteEditor() {
         destination.search === location.search
       )
         return;
-      if (
-        window.confirm('Sair do editor e descartar as alterações por salvar?')
-      ) {
-        leaveConfirmed.current = true;
-        return;
-      }
+      // O clique para aqui e é repetido se a pessoa confirmar.
       event.preventDefault();
       event.stopPropagation();
+      void ask({
+        title: 'Sair sem salvar?',
+        message: 'As alterações que ainda não foram salvas serão perdidas.',
+        action: 'Sair do editor',
+        danger: true,
+      }).then((accepted) => {
+        if (!accepted) return;
+        leaveConfirmed.current = true;
+        answered = true;
+        link.click();
+        answered = false;
+      });
     }
     window.addEventListener('click', confirmLeaving, true);
     return () => window.removeEventListener('click', confirmLeaving, true);
-  }, [dirty]);
+  }, [ask, dirty]);
 
   const hero = content?.hero ?? initialHero;
   const identityMedia = content?.identityMedia ?? {};
