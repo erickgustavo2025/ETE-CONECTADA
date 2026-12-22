@@ -83,8 +83,9 @@ FROM generate_series(1, :alunos) AS n;
 INSERT INTO accounts (student_id, email, password_hash, status, role)
 SELECT id, 'carga-' || substr(import_source_id, 7) || '@example.invalid', :'senha', 'active', 'student'
 FROM students WHERE import_source_id LIKE 'carga:%';
-INSERT INTO student_details (student_id, birth_city, birth_state, birth_country, birthplace_source)
-SELECT id, 'Gravatá', 'PE', 'BR', 'SCHOOL_RECORD'
+-- As imagens publicadas até 9226d60 só emitem com a filiação preenchida.
+INSERT INTO student_details (student_id, parent_one, parentage_source, birth_city, birth_state, birth_country, birthplace_source)
+SELECT id, 'Responsável Fictício Carga', 'SCHOOL_RECORD', 'Gravatá', 'PE', 'BR', 'SCHOOL_RECORD'
 FROM students WHERE import_source_id LIKE 'carga:%';
 -- O número da matrícula é previsível para o roteiro saber qual pedir.
 INSERT INTO enrollments (id, student_id, mode, class_name, grade, course_label, status, period_label, valid_from, valid_until, reviewed_at)
