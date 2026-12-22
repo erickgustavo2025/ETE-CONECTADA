@@ -52,6 +52,7 @@ import {
   spaceLimits,
   type SpaceEdit,
 } from '../../../../../../shared/site-content/site-spaces';
+import { useConfirm } from '@/components/confirm-dialog';
 import styles from './site-editor.module.css';
 import SiteMaintenancePanel from './site-maintenance-panel';
 import LibraryImagePicker from './portrait-picker';
@@ -106,6 +107,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', {
 });
 
 export default function SiteEditor() {
+  const { ask, confirmation } = useConfirm();
   const [state, setState] = useState<EditorState | null>(null);
   const [content, setContent] = useState<SiteContent | null>(null);
   const [busy, setBusy] = useState(false);
@@ -507,12 +509,16 @@ export default function SiteEditor() {
           type="button"
           className="ete-button ete-button--secondary"
           disabled={busy}
-          onClick={() => {
+          onClick={async () => {
             if (
               !dirty ||
-              window.confirm(
-                'Descartar suas alterações e carregar a versão mais recente?',
-              )
+              (await ask({
+                title: 'Descartar suas alterações?',
+                message:
+                  'A versão mais recente será carregada no lugar do que você editou.',
+                action: 'Descartar e recarregar',
+                danger: true,
+              }))
             )
               void run({ operation: 'read' }, 'Editor atualizado.');
           }}
@@ -520,6 +526,7 @@ export default function SiteEditor() {
           Recarregar conteúdo
         </button>
       )}
+      {confirmation}
       {!state || !content ? (
         !error && <p role="status">Carregando conteúdo…</p>
       ) : (

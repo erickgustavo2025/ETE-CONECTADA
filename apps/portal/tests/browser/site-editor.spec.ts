@@ -554,9 +554,10 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
         .getByRole('alert'),
     ).toContainText('Outra pessoa alterou');
     await expect(name).toHaveValue('Edição local ainda não salva');
-    await confirmWithKeyboard(
+    await answerWithKeyboard(
       page,
       page.getByRole('button', { name: 'Recarregar conteúdo' }),
+      true,
     );
     await expect(name).toHaveValue('Escola fictícia atualizada');
     await page.getByText('Manutenção do site público', { exact: true }).click();
