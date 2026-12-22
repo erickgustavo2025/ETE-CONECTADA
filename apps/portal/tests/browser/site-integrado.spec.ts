@@ -326,26 +326,33 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
 
     // 3a. Painéis: a secretaria liga e desliga as duas manutenções.
     await page.goto(env.base + '/secretaria/site');
-    for (const [title, field, on, off] of [
+    for (const [title, field, action, on, off] of [
       [
         'Manutenção do site público',
         'Mostrar aviso de manutenção no site',
+        'Mostrar o aviso',
         'Manutenção do site ativada.',
         'Site público disponível.',
       ],
       [
         'Manutenção do portal do aluno',
         'Colocar o portal em manutenção para os alunos',
+        'Colocar em manutenção',
         'Manutenção do portal ativada',
         'Portal disponível para os alunos.',
       ],
     ] as const) {
       const panel = await openPanel(page, title, field);
+      const question = page.getByRole('alertdialog');
       await panel.getByLabel(field).check();
       await panel.getByRole('button', { name: 'Aplicar manutenção' }).click();
+      await question.getByRole('button', { name: action }).click();
       await expect(page.getByText(on).first()).toBeVisible();
       await panel.getByLabel(field).uncheck();
       await panel.getByRole('button', { name: 'Aplicar manutenção' }).click();
+      await question
+        .getByRole('button', { name: 'Encerrar manutenção' })
+        .click();
       await expect(page.getByText(off).first()).toBeVisible();
     }
 

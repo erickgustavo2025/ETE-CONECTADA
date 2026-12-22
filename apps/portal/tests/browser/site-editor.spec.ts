@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openTestEnvironment } from '../../scripts/test-environment';
 import { hashPassword } from '../../src/lib/password';
+import { answerWithKeyboard } from './confirm';
 
 const path = '/secretaria/site';
 const password = 'EditorFicticio#2026';
@@ -565,7 +566,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
     await maintenance.check();
     await page.getByLabel('Aviso público').fill('Aviso fictício do site.');
     const apply = page.getByRole('button', { name: 'Aplicar manutenção' });
-    await confirmWithKeyboard(page, apply);
+    await answerWithKeyboard(page, apply, true);
     await expect(page.getByText('O site está em manutenção.')).toBeVisible();
     await expect(name).toHaveValue('Escola fictícia atualizada');
     const publicStatus = () =>
@@ -575,7 +576,7 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       message: 'Aviso fictício do site.',
     });
     await maintenance.uncheck();
-    await confirmWithKeyboard(page, apply);
+    await answerWithKeyboard(page, apply, true);
     await expect(page.getByText('O site está disponível.')).toBeVisible();
     expect(await (await publicStatus()).json()).toEqual({
       enabled: false,
