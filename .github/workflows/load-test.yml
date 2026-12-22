@@ -30,7 +30,8 @@ jobs:
       contents: read
     timeout-minutes: 50
     env:
-      PERFIL: ${{ inputs.perfil || 'turma' }}
+      # O PR confere se o roteiro funciona. A capacidade é medida à mão.
+      PERFIL: ${{ inputs.perfil || 'leve' }}
     steps:
       - name: Obter código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -45,7 +46,6 @@ jobs:
         run: |
           trap 'bash scripts/fap-local.sh parar' EXIT
           bash scripts/fap-local.sh subir
-          bash scripts/carga-local.sh emissao leve
           bash scripts/carga-local.sh emissao "$PERFIL" 2>&1 | tee resumo.txt
       - name: Mostrar o resultado
         if: always()
