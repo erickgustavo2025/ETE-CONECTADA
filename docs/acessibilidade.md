@@ -18,3 +18,9 @@ Na revisão do PR, confira também:
 Na revisão de 12/10/2026, o Chromium comprovou um problema no atalho de conteúdo, corrigido com um destino que recebe foco. O contraste do indicador de foco sobre o fundo dos campos passou de 2,74:1 para 6,02:1; o texto de exemplo passou de 3,57:1 para 5,15:1. A borda normal dos campos tem contraste mínimo de 3:1. Esses números se referem às combinações verificadas; não constituem certificação de conformidade de todas as telas.
 
 As capturas da conferência visual ficam localmente. O CI continua com relatório sanitizado, sem publicar imagens, vídeo ou documentos dos alunos. A avaliação visual da equipe permanece parte da revisão.
+
+## Confirmar uma ação
+
+Para perguntar antes de publicar, apagar ou descartar algo no portal, use `useConfirm`, de `apps/portal/src/components/confirm-dialog.tsx`, em vez de `window.confirm`. A janela abre com o foco em **Cancelar**, fecha com Esc e devolve o foco ao botão de origem. Dê ao botão o nome da ação, como **Publicar** ou **Apagar**. Nos testes, `answerWithKeyboard` responde à janela só pelo teclado.
+
+O aviso ao recarregar ou fechar a aba continua sendo o do navegador, que não permite trocar essa janela.
