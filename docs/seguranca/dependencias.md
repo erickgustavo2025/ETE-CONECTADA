@@ -22,7 +22,7 @@ Os metadados publicados dos pacotes podem ser conferidos no registro npm: [CLI P
 
 O aviso de descontinuação do ESLint 9.39.5 é separado dos quatro alertas altos. Conforme o [calendário oficial do ESLint](https://eslint.org/version-support/), a série 9 encerrou o suporte em 06/08/2026. A migração de versão principal requer conferir configuração e plugins e fica como manutenção pendente; esta atualização não a resolve.
 
-As verificações de cada mudança seguem o [guia de segurança](verificacao-por-funcionalidade.md). Produção continua bloqueada; limitação de tentativas de login e primeiro acesso segue EC-060. O histórico a seguir descreve a análise de 11/10 e não representa o resultado atual do audit.
+As verificações de cada mudança seguem o [guia de segurança](verificacao-por-funcionalidade.md). Login e primeiro acesso têm [limite de tentativas](limites-acesso.md). O histórico a seguir descreve a análise de 11/10 e não representa o resultado atual do audit.
 
 ## Histórico — 11/10/2026
 
