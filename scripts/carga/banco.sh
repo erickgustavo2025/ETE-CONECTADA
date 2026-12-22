@@ -41,11 +41,15 @@ restore_database() {
   start_portal
 }
 
+# A cópia não herda as permissões do banco, e o portal recusa um banco que
+# deixa criar tabelas temporárias.
 use_database_copy() {
   # Um teste interrompido à força pode ter deixado a cópia no lugar.
   restore_database
   docker stop --time 10 "$project-portal-1" >/dev/null
   maintenance -c 'ALTER DATABASE ete_test_fap RENAME TO ete_fap_guardado' \
-    -c 'CREATE DATABASE ete_test_fap TEMPLATE ete_fap_guardado'
+    -c 'CREATE DATABASE ete_test_fap TEMPLATE ete_fap_guardado' \
+    -c 'REVOKE CREATE, TEMPORARY ON DATABASE ete_test_fap FROM PUBLIC' \
+    -c 'GRANT CONNECT ON DATABASE ete_test_fap TO ete_portal_fap'
   start_portal
 }
