@@ -66,5 +66,8 @@
     "globals": "17.14.0",
     "prettier": "3.10.1",
     "typescript-eslint": "8.73.0"
+  },
+  "overrides": {
+    "mysql2@3.24.4": "3.26.1"
   }
 }
