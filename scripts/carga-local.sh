@@ -6,6 +6,8 @@ umask 077
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 # shellcheck source=scripts/carga/memoria.sh
 source scripts/carga/memoria.sh
+# shellcheck source=scripts/carga/banco.sh
+source scripts/carga/banco.sh
 state="$PWD/tasks/fap-ghcr"
 results="$PWD/tasks/carga"
 test_name="${1:-}"
@@ -18,9 +20,19 @@ memory_start=1280
 memory_floor=700
 k6_image='grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
 
-if [[ ! "$test_name" =~ ^(site|portal)$ || ! "$profile" =~ ^(leve|turma|pico)$ ]]; then
-  echo 'Use bash scripts/carga-local.sh site|portal [leve|turma|pico].' >&2
+if [[ ! "$test_name" =~ ^(site|portal|emissao)$ || ! "$profile" =~ ^(leve|turma|pico|escola)$ ]] ||
+  [[ "$profile" == escola && "$test_name" != emissao ]]; then
+  echo 'Use bash scripts/carga-local.sh site|portal [leve|turma|pico] ou emissao [leve|turma|pico|escola].' >&2
   exit 2
+fi
+if [[ "$test_name" == emissao ]]; then
+  case "$profile" in
+    leve) students=3 ;;
+    turma) students=40 ;;
+    pico) students=200 ;;
+    # A escola inteira pedindo a declaração ao mesmo tempo.
+    escola) students=811 ;;
+  esac
 fi
 if [[ ! "$cpus" =~ ^[1-8]$ ]]; then
   echo 'CARGA_CPUS precisa ser um número de 1 a 8.' >&2
@@ -84,7 +96,10 @@ finish() {
     kill "$watcher" 2>/dev/null || true
     wait "$watcher" 2>/dev/null || true
   fi
-  if [[ "$test_name" == portal ]]; then remove_students; fi
+  case "$test_name" in
+    portal) remove_students ;;
+    emissao) restore_database ;;
+  esac
 }
 trap finish EXIT
 
@@ -92,6 +107,9 @@ mkdir -p "$results"
 password="$(openssl rand -hex 16)"
 if [[ "$test_name" == portal ]]; then
   remove_students
+  create_students
+elif [[ "$test_name" == emissao ]]; then
+  use_database_copy
   create_students
 fi
 
