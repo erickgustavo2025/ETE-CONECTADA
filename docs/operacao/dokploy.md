@@ -41,4 +41,6 @@ O portal monta o volume `midia` em `/data/midia` para os vídeos da biblioteca d
 
 O site recebe o endereço público do portal ao iniciar pelo Compose. Assim a mesma imagem validada pode atender ambientes com endereços diferentes.
 
+O [painel de monitoramento](painel-monitoramento.md) sobe em outro serviço do Dokploy, com o próprio Compose.
+
 [Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)
