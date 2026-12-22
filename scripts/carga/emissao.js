@@ -60,7 +60,10 @@ function insist(path, body, step) {
       return response;
     }
     if (response.status === 429) refused.add(1);
-    else broken.add(true, { status: String(response.status) });
+    else {
+      broken.add(true);
+      console.error(`${step} respondeu ${response.status}.`);
+    }
     if (Date.now() > deadline) return response;
     const pause =
       response.status === 429 ? Number(response.headers['Retry-After']) : 2;
@@ -82,6 +85,7 @@ export default function student({ start }) {
     'login',
   );
   if (!check(login, { 'aluno entrou': (r) => r.status === 200 })) {
+    console.error(`Login do aluno ${number} respondeu ${login.status}.`);
     issued.add(false);
     return;
   }
