@@ -29,7 +29,11 @@ start_portal() {
 }
 
 restore_database() {
-  copy_in_use || return 0
+  if ! copy_in_use; then
+    # A troca pode ter falhado com o portal já parado.
+    if [[ "$(docker inspect --format '{{.State.Running}}' "$project-portal-1")" != true ]]; then start_portal; fi
+    return 0
+  fi
   docker stop --time 10 "$project-portal-1" >/dev/null
   maintenance -c 'DROP DATABASE IF EXISTS ete_test_fap WITH (FORCE)' \
     -c 'ALTER DATABASE ete_fap_guardado RENAME TO ete_test_fap'

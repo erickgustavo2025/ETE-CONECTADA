@@ -18,6 +18,7 @@ cpus="${CARGA_CPUS:-2}"
 memory_start=1280
 # Abaixo disto durante o teste, o k6 é parado.
 memory_floor=700
+k6_memory=512m
 k6_image='grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
 
 if [[ ! "$test_name" =~ ^(site|portal|emissao)$ || ! "$profile" =~ ^(leve|turma|pico|escola)$ ]] ||
@@ -31,7 +32,11 @@ if [[ "$test_name" == emissao ]]; then
     turma) students=40 ;;
     pico) students=200 ;;
     # A escola inteira pedindo a declaração ao mesmo tempo.
-    escola) students=811 ;;
+    escola)
+      students=811
+      memory_start=4096
+      k6_memory=2g
+      ;;
   esac
 fi
 if [[ ! "$cpus" =~ ^[1-8]$ ]]; then
@@ -119,7 +124,7 @@ watcher=$!
 # O k6 usa a rede do proxy e confia só na autoridade local do laboratório.
 CARGA_SENHA="$password" docker run --rm --name "$project-carga" \
   --network "container:$project-proxy-1" --user "$(id -u):$(id -g)" \
-  --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus "$cpus" \
+  --cap-drop ALL --security-opt no-new-privileges --memory "$k6_memory" --cpus "$cpus" \
   -e CARGA_SENHA -e "CARGA_ALUNOS=$students" -e "CARGA_PERFIL=$profile" \
   -e SSL_CERT_FILE=/local/ca.pem -e K6_NO_USAGE_REPORT=true \
   -v "$state/ca.pem:/local/ca.pem:ro" \
