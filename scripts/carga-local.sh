@@ -95,6 +95,29 @@ COMMIT;
 SQL
 }
 
+# O k6 vê as respostas; o banco mostra se cada aluno ficou com uma declaração só.
+check_issued() {
+  local expected="$1" row students_done documents requests current archived
+  row="$(database -At -F ' ' <<'SQL'
+WITH alunos AS (SELECT id FROM students WHERE import_source_id LIKE 'carga:%')
+SELECT
+  (SELECT count(DISTINCT student_id) FROM declaration_documents WHERE student_id IN (SELECT id FROM alunos)),
+  (SELECT count(*) FROM declaration_documents WHERE student_id IN (SELECT id FROM alunos)),
+  (SELECT count(*) FROM declaration_requests WHERE student_id IN (SELECT id FROM alunos)),
+  (SELECT count(*) FROM declaration_current_issues WHERE student_id IN (SELECT id FROM alunos)),
+  (SELECT count(DISTINCT a.sha256) FROM declaration_pdf_archives a
+    JOIN declaration_documents d ON d.archive_sha256 = a.sha256
+    WHERE d.student_id IN (SELECT id FROM alunos));
+SQL
+)"
+  read -r students_done documents requests current archived <<< "$row"
+  echo "No banco: $students_done alunos, $documents declarações, $requests pedidos, $current atuais e $archived PDFs."
+  if [[ "$row" != "$expected $expected $expected $expected $expected" ]]; then
+    echo "O banco precisava ter $expected de cada: falta ou sobra declaração." >&2
+    return 1
+  fi
+}
+
 watcher=''
 finish() {
   if [[ -n "$watcher" ]]; then
@@ -121,6 +144,7 @@ fi
 watch_memory "$project-carga" "$memory_floor" &
 watcher=$!
 
+result=0
 # O k6 usa a rede do proxy e confia só na autoridade local do laboratório.
 CARGA_SENHA="$password" docker run --rm --name "$project-carga" \
   --network "container:$project-proxy-1" --user "$(id -u):$(id -g)" \
@@ -129,4 +153,6 @@ CARGA_SENHA="$password" docker run --rm --name "$project-carga" \
   -e SSL_CERT_FILE=/local/ca.pem -e K6_NO_USAGE_REPORT=true \
   -v "$state/ca.pem:/local/ca.pem:ro" \
   -v "$PWD/scripts/carga:/carga:ro" -v "$results:/resultados" \
-  "$k6_image" run --quiet "/carga/$test_name.js"
+  "$k6_image" run --quiet "/carga/$test_name.js" || result=$?
+if [[ "$test_name" == emissao ]]; then check_issued "$students" || result=1; fi
+exit "$result"
