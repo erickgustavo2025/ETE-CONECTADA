@@ -107,7 +107,7 @@ a secretaria deve conferir a fonte.
 Esse dado adicional não comprova sozinho a titularidade: pode ser conhecido por
 outras pessoas. A implementação deve combinar proteção contra tentativas,
 respostas genéricas e tratamento de conta indevidamente reivindicada. O acesso
-em produção continua bloqueado até a revisão dos demais controles.
+em produção só abre pela [configuração do servidor](operacao/dokploy.md).
 
 ## Naturalidade informada no pedido
 
