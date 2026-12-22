@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { openTestEnvironment } from '../../scripts/test-environment';
 import { hashPassword } from '../../src/lib/password';
 import { answerWithKeyboard } from './confirm';
@@ -16,11 +16,6 @@ async function login(page: Page, base: string, email: string) {
   await page.getByLabel('Senha', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Entrar no portal' }).click();
   await expect(page).toHaveURL(base + '/');
-}
-
-async function confirmWithKeyboard(page: Page, button: Locator) {
-  const accept = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-  await Promise.all([accept, button.press('Enter')]);
 }
 
 test('a secretaria salva, publica e restaura conteúdo em tela pequena', async ({
@@ -440,9 +435,10 @@ test('a secretaria salva, publica e restaura conteúdo em tela pequena', async (
       (await (await publicContent()).json()).content.spaces['espaco-cria']
         .visivel,
     ).toBe(false);
-    await confirmWithKeyboard(
+    await answerWithKeyboard(
       page,
       page.getByRole('button', { name: 'Restaurar versão 1', exact: true }),
+      true,
     );
     await expect(page.getByRole('status')).toHaveText(
       'Versão restaurada e publicada.',

@@ -1406,11 +1406,15 @@ export default function SiteEditor() {
                         type="button"
                         className="ete-button ete-button--secondary"
                         disabled={busy || conflict}
-                        onClick={() => {
+                        onClick={async () => {
                           if (
-                            window.confirm(
-                              `Publicar a versão ${version.number} e substituir o rascunho atual?`,
-                            )
+                            await ask({
+                              title: `Voltar o site para a versão ${version.number}?`,
+                              message:
+                                'Ela será publicada agora e substituirá o rascunho atual.',
+                              action: 'Restaurar e publicar',
+                              danger: true,
+                            })
                           )
                             void run(
                               {

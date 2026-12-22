@@ -66,7 +66,6 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
-  page.on('dialog', (dialog) => void dialog.accept());
   const extra: Browser[] = [];
   const contexts: BrowserContext[] = [];
   try {
@@ -282,6 +281,10 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
       ).toBeVisible({ timeout: 5_000 });
     });
     await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Restaurar e publicar' })
+      .click();
     await eventually(async () => {
       await home.goto(site.base + '/estrutura/salas-de-aula');
       await expect(
