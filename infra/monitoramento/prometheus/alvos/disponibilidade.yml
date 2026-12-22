@@ -1,0 +1,4 @@
+- targets: ['https://www.etegilrodrigues.com.br/images/ete-conectada-light.svg']
+  labels: { servico: site }
+- targets: ['https://portal.etegilrodrigues.com.br/icons/login.png']
+  labels: { servico: portal }

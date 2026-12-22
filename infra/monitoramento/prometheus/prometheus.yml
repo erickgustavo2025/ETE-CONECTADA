@@ -11,3 +11,20 @@ scrape_configs:
   - job_name: maquina
     static_configs:
       - targets: ['maquina:9100']
+
+  # Arquivos estáticos: provam que DNS, HTTPS, proxy e aplicação respondem
+  # sem consultar o banco. O Neon só dorme se ninguém tocar nele por 5 minutos.
+  - job_name: disponibilidade
+    scrape_interval: 60s
+    metrics_path: /probe
+    params:
+      module: [pagina]
+    file_sd_configs:
+      - files: [/etc/prometheus/alvos/disponibilidade.yml]
+    relabel_configs: &sonda
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: sonda:9115
