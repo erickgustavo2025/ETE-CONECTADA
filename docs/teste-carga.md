@@ -50,24 +50,23 @@ O laboratório usa um PostgreSQL na mesma máquina. Na escola, cada consulta vai
 
 ## Medir na VPS
 
-Este ensaio usa uma cópia do laboratório dentro da VPS. Ela só abre portas locais da própria máquina e não toca no banco da escola, mas divide processador e memória com o portal real. Combine um horário vazio e deixe o painel aberto.
+O ensaio sobe uma cópia do laboratório dentro da VPS. Ela só abre portas locais da própria máquina e não toca no banco da escola, mas divide processador e memória com o portal real. Combine um horário vazio e deixe o [painel](operacao/painel-monitoramento.md) aberto.
 
-1. Confira se há pelo menos 3 GB de memória livre com `free -h`.
-2. Clone o repositório em uma pasta separada do Dokploy e suba o laboratório com `bash scripts/fap-local.sh subir`.
-3. Limite a cópia a um núcleo por aplicação. O filtro escolhe só os contêineres do laboratório:
+Na VPS, em uma pasta separada do Dokploy, clone o repositório e rode, com o endereço do portal real:
 
-   ```bash
-   docker update --cpus 1 $(docker ps -q --filter 'name=^ete-fap-.*-(site|portal)-1$')
-   ```
+```bash
+bash scripts/ensaio-vps.sh https://portal.etegilrodrigues.com.br turma
+```
 
-4. Comece pelo perfil `leve` e siga para `turma`. Use `pico` só se o painel mostrar folga:
+O comando:
 
-   ```bash
-   CARGA_CPUS=1 bash scripts/carga-local.sh portal leve
-   ```
+1. Para antes de começar se houver menos de 3 GB de memória ou 8 GB de disco livres, ou se o portal real não responder.
+2. Sobe o laboratório e limita cada aplicação da cópia e o k6 a um núcleo.
+3. Roda o perfil `leve` e depois o escolhido, no site e no portal da cópia. A carga nunca vai para o portal real.
+4. Visita um arquivo estático do portal real a cada 5 segundos. Se ele demorar mais de 2 segundos duas vezes seguidas, o ensaio para sozinho.
+5. Desliga a cópia no fim, mesmo se algo falhar.
 
-5. Pare com `Ctrl+C` se o tempo de resposta do portal real subir no painel.
-6. Desligue a cópia com `bash scripts/fap-local.sh parar`.
+Use `pico` no lugar de `turma` só se o painel mostrar folga. Anote a data, o tamanho da VPS e os resultados ao lado da referência acima.
 
 ## Depois de um deploy
 
