@@ -12,6 +12,9 @@ export class PdfArchiveError extends Error {
   }
 }
 
+// Abrir o PDF espera conexão livre pelo mesmo tempo que emitir.
+const archiveWait = { maxWait: 15000, timeout: 15000 };
+
 // Secretaria pode conferir lotes. O caminho do aluno abaixo só devolve seu PDF individual.
 export async function readArchivedDeclarationPdf(
   db: PrismaClient,
@@ -53,7 +56,7 @@ export async function readArchivedDeclarationPdf(
       );
     }
     return file;
-  });
+  }, archiveWait);
 }
 
 export async function readStudentDeclarationPdf(
@@ -120,5 +123,5 @@ export async function readStudentDeclarationPdf(
         503,
       );
     return file;
-  });
+  }, archiveWait);
 }
