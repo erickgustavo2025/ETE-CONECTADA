@@ -26,6 +26,20 @@ input,
 select {
   font: inherit;
 }
+/* Campos de arquivo que ainda usam o botão do navegador. */
+input[type='file'] {
+  max-width: 100%;
+}
+::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 9px 16px;
+  border: 1px solid #cbd8e9;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--navy);
+  font: 650 15px/1.35 var(--font-body);
+  cursor: pointer;
+}
 a {
   color: var(--blue);
 }
