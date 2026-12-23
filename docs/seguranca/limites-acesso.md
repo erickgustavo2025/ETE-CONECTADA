@@ -20,7 +20,7 @@ Os contadores ficam no PostgreSQL existente, compartilhados entre processos e re
 
 As chaves dos contadores são HMAC-SHA256, com material aleatório persistente criado pela migração. O portal guarda esse material em memória e cada admissão confere se ele ainda é o do banco. Não se guardam CPF, e-mail, filiação, senha ou token puro nessas tabelas. Isso é pseudonimização, não anonimização nem criptografia do banco: quem comprometer também o material da chave pode testar hipóteses de identificadores. A conta do banco precisa das restrições de acesso e backup previstas para produção.
 
-O limite de cardinalidade é de 20 mil contadores ativos ou ainda não coletados. Uma coleta remove expirados no máximo uma vez por minuto, quando há requisições. Os cálculos e gravações de tempo usam epoch e funções SQL do PostgreSQL, evitando diferenças de fuso na representação de timestamps pelo driver. O comportamento geral de datas do restante da aplicação segue a revisão EC-119.
+O limite de cardinalidade é de 20 mil contadores ativos ou ainda não coletados. Ele vale também para tentativas simultâneas: nas últimas mil vagas, cada contador novo entra um por vez, com uma trava exclusiva do PostgreSQL e uma contagem refeita depois dela. Longe do teto essa espera não existe, e quem já tem contador não precisa de vaga. Uma coleta remove expirados no máximo uma vez por minuto, quando há requisições. Os cálculos e gravações de tempo usam epoch e funções SQL do PostgreSQL, evitando diferenças de fuso na representação de timestamps pelo driver. O comportamento geral de datas do restante da aplicação segue a revisão EC-119.
 
 ## Verificação e limites
 
