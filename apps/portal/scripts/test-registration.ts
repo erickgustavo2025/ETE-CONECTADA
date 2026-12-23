@@ -457,7 +457,7 @@ async function main() {
     assert.equal((await verify(renewedToken)).status, 400);
     const replacement = {
       email: `new-${credentials.email}`,
-      password: 'Abcd1234',
+      password: 'Fruta-Azul-82',
     };
     const finalToken = tokenFrom(await start(replacement));
     assert.equal((await verify(renewedToken)).status, 400);
