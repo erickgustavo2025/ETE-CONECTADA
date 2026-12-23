@@ -188,18 +188,19 @@ export function AuditHistory() {
     search({ ...filters, pagina: '1' });
   }
   const page = Number(submitted.pagina);
+  const activeFilters = [
+    filters.responsavel,
+    filters.categoria,
+    filters.inicio,
+    filters.fim,
+  ].filter(Boolean).length;
 
   return (
     <section className="document-page" aria-labelledby="audit-title">
       <h1 id="audit-title">Histórico de ações</h1>
       <p>Consulte quando uma ação aconteceu e quem foi responsável.</p>
       <form onSubmit={submit} aria-label="Filtrar histórico">
-        <fieldset
-          disabled={!ready || pending}
-          className={styles.filters}
-          style={{ border: 0, padding: 0, minWidth: 0 }}
-        >
-          <legend>Filtros</legend>
+        <fieldset disabled={!ready || pending} className={history.filters}>
           <label className="declaration-field">
             Nome ou matrícula do aluno
             <input
@@ -211,81 +212,100 @@ export function AuditHistory() {
               }
             />
           </label>
-          <label className="declaration-field">
-            Responsável
-            <input
-              type="search"
-              maxLength={100}
-              value={filters.responsavel}
-              onChange={(event) =>
-                setFilters({ ...filters, responsavel: event.target.value })
-              }
-            />
-          </label>
-          <label className="declaration-field">
-            Categoria
-            <select
-              value={filters.categoria}
-              onChange={(event) =>
-                setFilters({ ...filters, categoria: event.target.value })
-              }
-            >
-              <option value="">Todas as categorias</option>
-              {auditCategories.map((category) => (
-                <option key={category} value={category}>
-                  {categoryLabel[category]}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="declaration-field">
-            Data inicial
-            <input
-              type="date"
-              value={filters.inicio}
-              max={filters.fim || undefined}
-              onChange={(event) =>
-                setFilters({ ...filters, inicio: event.target.value })
-              }
-            />
-          </label>
-          <label className="declaration-field">
-            Data final
-            <input
-              type="date"
-              value={filters.fim}
-              min={filters.inicio || undefined}
-              onChange={(event) =>
-                setFilters({ ...filters, fim: event.target.value })
-              }
-            />
-          </label>
           <div
-            className={styles.actions + ' ' + styles.wide}
+            className={history.quick}
             role="group"
             aria-label="Períodos rápidos"
           >
-            {quickRanges.map(([label, days]) => (
-              <button
-                key={label}
-                type="button"
-                className="ete-button ete-button--secondary"
-                onClick={() => {
-                  const next = {
-                    ...filters,
-                    inicio: recifeDay(-days),
-                    fim: recifeDay(0),
-                    pagina: '1',
-                  };
-                  setFilters(next);
-                  search(next);
-                }}
-              >
-                {label}
-              </button>
-            ))}
+            {quickRanges.map(([label, days]) => {
+              const active =
+                submitted.inicio === recifeDay(-days) &&
+                submitted.fim === recifeDay(0);
+              return (
+                <button
+                  key={label}
+                  type="button"
+                  className="ete-button ete-button--secondary"
+                  aria-pressed={active}
+                  onClick={() => {
+                    // Tocar de novo no período escolhido tira o filtro.
+                    const next = {
+                      ...filters,
+                      inicio: active ? '' : recifeDay(-days),
+                      fim: active ? '' : recifeDay(0),
+                      pagina: '1',
+                    };
+                    setFilters(next);
+                    search(next);
+                  }}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
-          <div className={styles.actions}>
+          <details className={history.more}>
+            <summary>
+              Mais filtros
+              {activeFilters > 0 && (
+                <span className={history.count}>
+                  {activeFilters === 1 ? '1 em uso' : `${activeFilters} em uso`}
+                </span>
+              )}
+            </summary>
+            <div className={styles.filters}>
+              <label className="declaration-field">
+                Categoria
+                <select
+                  value={filters.categoria}
+                  onChange={(event) =>
+                    setFilters({ ...filters, categoria: event.target.value })
+                  }
+                >
+                  <option value="">Todas as categorias</option>
+                  {auditCategories.map((category) => (
+                    <option key={category} value={category}>
+                      {categoryLabel[category]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="declaration-field">
+                Responsável
+                <input
+                  type="search"
+                  maxLength={100}
+                  value={filters.responsavel}
+                  onChange={(event) =>
+                    setFilters({ ...filters, responsavel: event.target.value })
+                  }
+                />
+              </label>
+              <label className="declaration-field">
+                Data inicial
+                <input
+                  type="date"
+                  value={filters.inicio}
+                  max={filters.fim || undefined}
+                  onChange={(event) =>
+                    setFilters({ ...filters, inicio: event.target.value })
+                  }
+                />
+              </label>
+              <label className="declaration-field">
+                Data final
+                <input
+                  type="date"
+                  value={filters.fim}
+                  min={filters.inicio || undefined}
+                  onChange={(event) =>
+                    setFilters({ ...filters, fim: event.target.value })
+                  }
+                />
+              </label>
+            </div>
+          </details>
+          <div className={history.actions}>
             <button type="submit" className="ete-button">
               Buscar
             </button>
