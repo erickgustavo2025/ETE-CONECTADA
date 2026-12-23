@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { openTestEnvironment, reportTestFailure } from './test-environment';
+import { Prisma } from '../src/generated/prisma/client';
 import { syntheticEnrollmentValidity } from './enrollment-fixture';
 import { consumeAccessAttempt } from '../src/lib/access-throttle';
 import { readStudentDeclarationPdf } from '../src/lib/declaration-pdf-archive';
@@ -65,10 +66,10 @@ async function main() {
         requestKey,
       });
     // Segura conexões por um tempo, como outras páginas do portal fariam.
-    const hold = (sql: string, ms: number) =>
+    const hold = (sql: Prisma.Sql, ms: number) =>
       db.$transaction(
         async (tx) => {
-          await tx.$queryRawUnsafe(sql);
+          await tx.$queryRaw(sql);
           await sleep(ms);
         },
         { maxWait: 15000, timeout: 15000 },
@@ -86,7 +87,9 @@ async function main() {
     console.log('OK: 20 alunos emitem juntos, sem falha nem repetição.');
 
     // Com o pool cheio por mais de 2 s, abrir o PDF espera a vez.
-    const busy = Array.from({ length: 15 }, () => hold('SELECT 1', 3000));
+    const busy = Array.from({ length: 15 }, () =>
+      hold(Prisma.sql`SELECT 1`, 3000),
+    );
     await sleep(300);
     const file = await readStudentDeclarationPdf(
       db,
@@ -98,7 +101,7 @@ async function main() {
     // A secretaria segura a trava e os primeiros alunos ocupam o pool; os outros
     // só conseguem abrir a transação final depois de 2 s.
     const secretary = hold(
-      'SELECT pg_advisory_xact_lock(774056)::text',
+      Prisma.sql`SELECT pg_advisory_xact_lock(774056)::text`,
       10_000,
     );
     await sleep(300);
@@ -110,7 +113,7 @@ async function main() {
     // Outro aluno emitindo não segura a fila; a secretaria mudando dados, sim.
     let finished = false;
     const shared = hold(
-      'SELECT pg_advisory_xact_lock_shared(774056)::text',
+      Prisma.sql`SELECT pg_advisory_xact_lock_shared(774056)::text`,
       4000,
     ).then(() => (finished = true));
     await sleep(300);
@@ -119,7 +122,7 @@ async function main() {
     await shared;
     finished = false;
     const exclusive = hold(
-      'SELECT pg_advisory_xact_lock(774056)::text',
+      Prisma.sql`SELECT pg_advisory_xact_lock(774056)::text`,
       1500,
     ).then(() => (finished = true));
     await sleep(300);
