@@ -33,9 +33,15 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 4px;
+}
+/* Títulos recebem foco só por código, para o leitor de tela anunciar a etapa.
+   Eles não são controles: o contorno do navegador parecia um campo quebrado. */
+:is(h1, h2, h3)[tabindex='-1']:focus {
+  outline: none;
 }
 .skip-link {
   position: absolute;
