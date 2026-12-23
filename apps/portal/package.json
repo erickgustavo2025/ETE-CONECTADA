@@ -118,7 +118,7 @@
     "@types/pg": "^8.15.5",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.3.0",
-    "dotenv": "18.0.9",
+    "dotenv": "18.0.10",
     "jsqr": "1.4.0",
     "prisma": "7.10.1",
     "tsx": "4.23.15",
