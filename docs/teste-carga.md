@@ -65,7 +65,7 @@ Todos os alunos entram aos poucos e pedem a declaração no mesmo instante. Quem
 
 No fim, o comando confere no banco se cada aluno ficou com uma declaração, um pedido e um PDF. As metas são: todos com a declaração, menos de 1% de erros e 95% das emissões em até 5 segundos.
 
-Uma declaração emitida não pode ser apagada. Por isso o teste troca o banco do laboratório por uma cópia e a descarta no fim. O original volta sem alteração. Se o teste for interrompido à força, o próximo `emissao` desfaz a troca antes de começar.
+Uma declaração emitida não pode ser apagada. Por isso o teste troca o banco do laboratório por uma cópia e a descarta no fim. O original volta sem alteração. Se o teste for interrompido à força, o próximo `emissao` desfaz a troca antes de começar. Só um teste de carga roda por vez em cada laboratório: o segundo é recusado antes de tocar no banco.
 
 ### Onde rodar
 
