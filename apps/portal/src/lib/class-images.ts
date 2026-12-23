@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client';
+import { cleanImage } from './clean-image';
 import { getDb } from './db';
+import type { ImageMime } from './media-input';
 import { declarationPortalEnabled } from './declaration-documents';
 import { RequestError } from './request-error';
 import { schoolClassScope } from './sheet-import-input';
@@ -21,7 +23,7 @@ export type ClassKey = {
 };
 
 // Confere o tipo pelos primeiros bytes; a extensão e o tipo enviado não contam.
-export function imageType(bytes: Buffer) {
+export function imageType(bytes: Buffer): ImageMime | null {
   if (
     bytes.length >= 3 &&
     bytes[0] === 0xff &&
@@ -198,6 +200,9 @@ export async function classImageOperation(actorId: string, value: unknown) {
   if (!declarationPortalEnabled())
     throw new RequestError('Página não disponível.', 404);
   const input = readClassImageInput(value);
+  // Fora da transação: regravar a imagem não deve segurar conexão do banco.
+  if (input.operation === 'save')
+    input.bytes = (await cleanImage(input.bytes, input.mime)).bytes;
   return getDb().$transaction(async (tx) => {
     await authorize(tx, actorId);
     const { key } = input;

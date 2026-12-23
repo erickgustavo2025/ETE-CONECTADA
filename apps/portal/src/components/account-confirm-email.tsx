@@ -75,7 +75,14 @@ export function AccountConfirmEmail({ signedIn }: { signedIn: boolean }) {
   if (token === null) return <p role="status">Conferindo link…</p>;
   if (!token)
     return (
-      <p role="status">Este link é inválido. Solicite outro em Minha conta.</p>
+      <>
+        <p role="status">
+          Este link é inválido. Solicite outro em Minha conta.
+        </p>
+        <a className="ete-button" href={signedIn ? '/conta' : '/login'}>
+          {signedIn ? 'Ir para Minha conta' : 'Ir para o login'}
+        </a>
+      </>
     );
   if (!signedIn || loginRequired)
     return (

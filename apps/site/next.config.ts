@@ -7,6 +7,7 @@ import {
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   outputFileTracingRoot: path.join(__dirname, '../..'),
   devIndicators: false,
   skipTrailingSlashRedirect: true,
@@ -26,6 +27,16 @@ const nextConfig: NextConfig = {
           key,
           value,
         })),
+      },
+      {
+        // Arquivos fixos do site. O nome não muda entre versões, então a cópia vale um dia.
+        source: '/:folder(images|video)/:path*',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, max-age=86400, stale-while-revalidate=604800',
+          },
+        ],
       },
     ];
   },

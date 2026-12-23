@@ -108,6 +108,7 @@ async function main() {
     let state = await ok(anaCookie, { operation: 'read' });
     assert.deepEqual(state.draft.content, initialSiteContent);
     assert.equal(state.draft.revision, 0);
+    assert.equal(state.draft.unpublished, false);
     assert.equal(state.published, null);
     assert.equal(await publicContent(), null);
     assert.equal(
