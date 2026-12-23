@@ -92,12 +92,14 @@ async function handlePOST(request: Request) {
     const device = readDevicePass(request);
     let row: Awaited<ReturnType<typeof findAccount>> | undefined;
     let known = false;
-    if (
-      device &&
-      (await consumeAccessAttempt(db, 'login-device', device.id)).allowed
-    ) {
+    if (device) {
+      const deviceLimit = accessLimitResponse(
+        await consumeAccessAttempt(db, 'login-device', device.id),
+      );
       row = await findAccount(value, cpf);
       known = row ? validDevicePass(await deviceKey(db), row, device) : false;
+      // Aparelho conhecido em pausa não passa para a cota comum da conta.
+      if (known && deviceLimit) return deviceLimit;
     }
     if (!known) {
       const limit = accessLimitResponse(
