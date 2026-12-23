@@ -103,7 +103,7 @@ test('a secretaria abre o rascunho do site numa prévia privada', async ({
         response.url().endsWith('/api/secretaria/site/previa') &&
         response.request().method() === 'POST',
     );
-    const [tab] = await Promise.all([
+    let [tab] = await Promise.all([
       page.context().waitForEvent('page'),
       page.getByRole('button', { name: 'Salvar e abrir prévia' }).click(),
     ]);
@@ -116,7 +116,7 @@ test('a secretaria abre o rascunho do site numa prévia privada', async ({
     // site de teste com o mesmo passe.
     await tab.goto(`${site.base}/previa/entrar#${pass}`);
     await expect(tab).toHaveURL(site.base + '/previa', { timeout: 60_000 });
-    const bar = tab.getByRole('region', { name: 'Prévia do site' });
+    let bar = tab.getByRole('region', { name: 'Prévia do site' });
     await expect(bar).toContainText('Prévia do rascunho salvo');
     await expect(tab.locator('#intro-title')).toBeVisible();
     const heroOf = (target: Page) =>
@@ -178,9 +178,19 @@ test('a secretaria abre o rascunho do site numa prévia privada', async ({
     );
     expect(denied.status()).toBe(403);
 
-    // "Sair da prévia" apaga o cookie; o mesmo passe ainda abre de novo.
+    // "Sair da prévia" apaga o cookie e fecha a aba que o portal abriu; o
+    // mesmo passe ainda abre de novo.
     await Promise.all([
-      tab.waitForURL(site.base + '/'),
+      tab.waitForEvent('close'),
+      tab.getByRole('button', { name: 'Sair da prévia' }).click(),
+    ]);
+    // Aba aberta à mão não pode ser fechada pela página: ela vai ao editor.
+    tab = await page.context().newPage();
+    bar = tab.getByRole('region', { name: 'Prévia do site' });
+    await tab.goto(`${site.base}/previa/entrar#${pass}`);
+    await expect(tab).toHaveURL(site.base + '/previa');
+    await Promise.all([
+      tab.waitForURL(env.base + '/secretaria/site'),
       tab.getByRole('button', { name: 'Sair da prévia' }).click(),
     ]);
     await tab.goto(site.base + '/previa');
