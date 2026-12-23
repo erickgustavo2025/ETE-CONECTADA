@@ -3,6 +3,7 @@ import {
   synchronizeOwnAcademicState,
   applyStudentAcademicProgression,
   requireAcademicRequestAccess,
+  shareAcademicLock,
 } from './school-academic';
 import { lockStudentAccess, requireIssuanceAccess } from './student-access';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -142,7 +143,7 @@ export async function issueDeclaration(
       >`SELECT id FROM accounts WHERE id=${accountId}::uuid AND student_id=${studentId}::uuid AND status='active' AND role='student' FOR UPDATE`;
       if (!allowed.length)
         throw new RequestError('Seu acesso mudou. Entre novamente.', 403);
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(774056)::text`;
+      await shareAcademicLock(tx);
       const access = await lockStudentAccess(tx, studentId);
       const previousRequest = await tx.declarationDocument.findUnique({
         where: key,

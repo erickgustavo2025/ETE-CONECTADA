@@ -222,6 +222,13 @@ export function plannedAcademicChange(row: AcademicRow, now: Date) {
   return { kind: decision.kind, next, periodEnd, until, patch };
 }
 
+// Alunos diferentes passam juntos. Importações, calendários, modelos e ações da
+// secretaria pedem a mesma trava sozinhos: esperam os alunos e barram os próximos.
+// Cada aluno trava antes a própria conta, então não concorre consigo mesmo.
+export async function shareAcademicLock(tx: Tx) {
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock_shared(774056)::text`;
+}
+
 // Executado somente sob a trava acadêmica comum às importações e à emissão.
 // Uma visita pode aplicar operações vencidas; effectiveOn conserva a data escolar.
 export async function applyStudentAcademicProgression(
@@ -297,7 +304,7 @@ export async function synchronizeOwnAcademicState(accountId: string) {
         Array<{ studentId: string }>
       >`SELECT student_id AS "studentId" FROM accounts WHERE id=${accountId}::uuid AND role='student' AND status='active' FOR UPDATE`;
       if (!actor) throw new RequestError('Entre com sua conta de aluno.', 403);
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(774056)::text`;
+      await shareAcademicLock(tx);
       const [student] = await tx.$queryRaw<
         Array<{ blocked: boolean }>
       >`SELECT login_blocked AS blocked FROM students WHERE id=${actor.studentId}::uuid FOR UPDATE`;
