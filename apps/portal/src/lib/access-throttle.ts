@@ -23,6 +23,11 @@ const documentGlobalPolicy = { limit: 300, windowMs: 60_000 };
 const adminPolicy = { limit: 120, windowMs: 60_000 };
 const privateDocumentPolicy = { limit: 120, windowMs: 60_000 };
 export const accessBucketCapacity = 20_000;
+// Perto do teto, contador novo só entra um por vez. A folga cobre as tentativas
+// que já estavam em andamento: no máximo duas linhas por conexão do banco.
+export const accessBucketReserve = 1_000;
+// Número fixo que identifica a trava de vagas entre todos os processos.
+const capacityLock = 5_060_166;
 export type AccessAction = keyof typeof accessPolicies;
 export type AccessDecision =
   { allowed: true } | { allowed: false; retryAfter: number };
@@ -68,6 +73,8 @@ const charge = (
   key: string | null,
   policy: Policy,
   condition: Prisma.Sql,
+  capacity: number,
+  added: Prisma.Sql,
 ) => Prisma.sql`
   INSERT INTO access_attempt_buckets AS bucket (key, used, window_started_at, expires_at)
   SELECT ${key}::char(64), 1, clock_timestamp(),
@@ -75,7 +82,7 @@ const charge = (
   WHERE ${condition}
     -- Limita também a quantidade de identificadores inventados.
     AND (EXISTS (SELECT 1 FROM access_attempt_buckets WHERE key = ${key}::char(64))
-      OR (SELECT count(*) FROM access_attempt_buckets) < ${accessBucketCapacity}::integer)
+      OR (SELECT count(*) FROM access_attempt_buckets) + ${added} < ${capacity}::integer)
   ON CONFLICT (key) DO UPDATE SET
     used = CASE WHEN bucket.expires_at <= clock_timestamp()
       THEN 1 ELSE bucket.used + 1 END,
@@ -101,9 +108,69 @@ const sweepExpired = (db: Database) => db.$executeRaw`
     FOR UPDATE SKIP LOCKED
   )`;
 
+type Charge = { allowed: boolean; waitMs: number | null; sweepDue: boolean };
+
 // Uma única instrução cobra a escola e depois a pessoa. É atômica, e a linha
 // global fica travada só dentro do banco, nunca durante a viagem pela rede.
 // O relógio é do PostgreSQL e o contador é compartilhado entre processos/reinícios.
+async function chargeAttempt(
+  db: Database,
+  secret: string,
+  action: AccessAction,
+  identifier: string,
+  exclusive: boolean,
+): Promise<Charge | undefined> {
+  const own = fingerprint(secret, action, identifier);
+  const global = globalBudget(action);
+  const shared = global ? fingerprint(secret, global[0], '') : null;
+  const ready = Prisma.sql`EXISTS (SELECT 1 FROM state)`;
+  // Quem já tem a trava exclusiva pode usar as últimas vagas. Os demais avisam
+  // que estão gravando, para a contagem exclusiva esperar por eles.
+  const capacity = exclusive
+    ? accessBucketCapacity
+    : accessBucketCapacity - accessBucketReserve;
+  const writing = exclusive
+    ? Prisma.sql`true`
+    : Prisma.sql`pg_advisory_xact_lock_shared(${capacityLock}::bigint) IS NOT NULL`;
+  // A contagem é uma foto do início: inclui à parte o contador global recém-criado.
+  const createdGlobal = Prisma.sql`(CASE WHEN ${shared}::char(64) IS NULL OR EXISTS (
+    SELECT 1 FROM access_attempt_buckets WHERE key = ${shared}::char(64)) THEN 0 ELSE 1 END)`;
+  const [row] = await db.$queryRaw<Charge[]>`
+    WITH state AS MATERIALIZED (
+      SELECT last_sweep_at, ${writing} AS writing FROM access_throttle_state
+      WHERE id = 1 AND key_material = ${secret}::char(64)
+    ), school AS (
+      ${charge(shared, global?.[1] ?? globalPolicy, Prisma.sql`${ready} AND ${shared}::char(64) IS NOT NULL`, capacity, Prisma.sql`0`)}
+    ), person AS (
+      ${charge(own, accessPolicies[action], Prisma.sql`${ready} AND (${shared}::char(64) IS NULL OR EXISTS (SELECT 1 FROM school))`, capacity, createdGlobal)}
+    )
+    SELECT EXISTS (SELECT 1 FROM person) AS allowed,
+      (SELECT (extract(epoch FROM expires_at - clock_timestamp()) * 1000)::double precision
+        FROM access_attempt_buckets
+        WHERE key = CASE WHEN ${shared}::char(64) IS NULL OR EXISTS (SELECT 1 FROM school)
+          THEN ${own}::char(64) ELSE ${shared}::char(64) END) AS "waitMs",
+      last_sweep_at <= clock_timestamp() - interval '1 minute' AS "sweepDue"
+    FROM state
+  `;
+  return row;
+}
+
+// Só roda com a tabela quase cheia. A trava vem em uma instrução própria: a
+// contagem seguinte já enxerga tudo o que foi gravado antes dela.
+const chargeLastSlots = (
+  db: PrismaClient,
+  secret: string,
+  action: AccessAction,
+  identifier: string,
+) =>
+  db.$transaction(
+    async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(${capacityLock}::bigint)`;
+      return chargeAttempt(tx, secret, action, identifier, true);
+    },
+    { maxWait: 3000, timeout: 5000 },
+  );
+
 export async function consumeAccessAttempt(
   db: PrismaClient,
   action: AccessAction,
@@ -111,38 +178,17 @@ export async function consumeAccessAttempt(
 ): Promise<AccessDecision> {
   for (let attempt = 0; attempt < 2; attempt++) {
     const secret = await keyMaterial(db);
-    const own = fingerprint(secret, action, identifier);
-    const global = globalBudget(action);
-    const shared = global ? fingerprint(secret, global[0], '') : null;
-    const ready = Prisma.sql`EXISTS (SELECT 1 FROM state)`;
-    const [row] = await db.$queryRaw<
-      Array<{ allowed: boolean; waitMs: number | null; sweepDue: boolean }>
-    >`
-      WITH state AS (
-        SELECT last_sweep_at FROM access_throttle_state
-        WHERE id = 1 AND key_material = ${secret}::char(64)
-      ), school AS (
-        ${charge(shared, global?.[1] ?? globalPolicy, Prisma.sql`${ready} AND ${shared}::char(64) IS NOT NULL`)}
-      ), person AS (
-        ${charge(own, accessPolicies[action], Prisma.sql`${ready} AND (${shared}::char(64) IS NULL OR EXISTS (SELECT 1 FROM school))`)}
-      )
-      SELECT EXISTS (SELECT 1 FROM person) AS allowed,
-        (SELECT (extract(epoch FROM expires_at - clock_timestamp()) * 1000)::double precision
-          FROM access_attempt_buckets
-          WHERE key = CASE WHEN ${shared}::char(64) IS NULL OR EXISTS (SELECT 1 FROM school)
-            THEN ${own}::char(64) ELSE ${shared}::char(64) END) AS "waitMs",
-        last_sweep_at <= clock_timestamp() - interval '1 minute' AS "sweepDue"
-      FROM state
-    `;
+    let row = await chargeAttempt(db, secret, action, identifier, false);
+    if (row?.sweepDue) await sweepExpired(db);
+    // Recusa sem contador próprio é falta de vaga, não limite atingido.
+    if (row && !row.allowed && row.waitMs === null)
+      row = await chargeLastSlots(db, secret, action, identifier);
     if (!row) {
       // Sem estado ou com outra chave: lê de novo; se persistir, recusa com erro.
       knownKey = undefined;
       continue;
     }
-    if (row.sweepDue) await sweepExpired(db);
     if (row.allowed) return { allowed: true };
-    // Sem contador próprio, faltou espaço: a coleta pode ter liberado.
-    if (row.waitMs === null && row.sweepDue) continue;
     return blocked(row.waitMs ?? globalPolicy.windowMs);
   }
   throw new Error('Controle de tentativas indisponível.');
