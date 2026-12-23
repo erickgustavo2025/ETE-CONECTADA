@@ -52,13 +52,22 @@ function Confirmation() {
           </span>
           <span className="eyebrow">ETE CONECTADA</span>
           <h1>Confirme seu e-mail</h1>
-          <p>Confirme o endereço para concluir a criação da conta no portal.</p>
-          {!done && (
+          <p>
+            {token || done
+              ? 'Confirme o endereço para concluir a criação da conta no portal.'
+              : 'Este link está incompleto. Abra de novo o link que chegou no seu e-mail ou refaça o primeiro acesso.'}
+          </p>
+          {!done && !token && (
+            <Link className="ete-button" href="/cadastro">
+              Ir para o primeiro acesso
+            </Link>
+          )}
+          {!done && token && (
             <button
               className="ete-button"
               type="button"
               onClick={confirm}
-              disabled={!ready || busy || !token}
+              disabled={!ready || busy}
             >
               {busy ? 'Confirmando…' : 'Confirmar e-mail'}
             </button>
