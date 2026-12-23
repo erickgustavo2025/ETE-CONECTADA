@@ -8,6 +8,8 @@ cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
 source scripts/carga/memoria.sh
 # shellcheck source=scripts/carga/banco.sh
 source scripts/carga/banco.sh
+# shellcheck source=scripts/carga/trava.sh
+source scripts/carga/trava.sh
 state="$PWD/tasks/fap-ghcr"
 results="$PWD/tasks/carga"
 test_name="${1:-}"
@@ -51,6 +53,8 @@ fi
 id="$(<"$state/id")"
 [[ "$id" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || exit 1
 project="ete-fap-${id:0:8}"
+# Antes da limpeza automática: quem não pegou a trava não pode mexer no banco.
+lock_laboratory "$state/carga.lock" || exit 1
 if [[ "$(docker inspect --format '{{.State.Running}}' "$project-proxy-1" 2>/dev/null)" != true ]]; then
   echo 'O laboratório está desligado. Rode: bash scripts/fap-local.sh subir' >&2
   exit 1
@@ -142,7 +146,7 @@ elif [[ "$test_name" == emissao ]]; then
   create_students
 fi
 
-watch_memory "$project-carga" "$memory_floor" &
+watch_memory "$project-carga" "$memory_floor" 9>&- &
 watcher=$!
 
 result=0
