@@ -356,6 +356,25 @@ async function main() {
       false,
       'Rotação de identificadores não contorna o orçamento global.',
     );
+    for (const action of ['registration', 'password-recovery'] as const)
+      assert.equal(
+        (await consumeAccessAttempt(db, action, 'fluxo-separado')).allowed,
+        true,
+        'Login cheio não pausa cadastro nem recuperação.',
+      );
+    await clear();
+    await consumeAccessAttempt(db, 'registration', 'cadastro-cheio');
+    await db.accessAttemptBucket.updateMany({ data: { used: 600 } });
+    assert.equal(
+      (await consumeAccessAttempt(db, 'registration', 'outro-cadastro'))
+        .allowed,
+      false,
+    );
+    assert.equal(
+      (await consumeAccessAttempt(db, 'login', 'login-livre')).allowed,
+      true,
+      'Cadastro cheio não pausa o login.',
+    );
     await expire();
     assert.equal(
       (await consumeAccessAttempt(db, 'login', 'nova-janela')).allowed,

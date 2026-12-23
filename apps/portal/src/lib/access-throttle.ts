@@ -18,12 +18,35 @@ export const accessPolicies = {
   issuance: { limit: 10, windowMs: 5 * 60_000 },
   'issued-file': { limit: 60, windowMs: 5 * 60_000 },
 } as const;
-const globalPolicy = { limit: 600, windowMs: 60_000 };
-const documentGlobalPolicy = { limit: 300, windowMs: 60_000 };
-const adminPolicy = { limit: 120, windowMs: 60_000 };
-const privateDocumentPolicy = { limit: 120, windowMs: 60_000 };
+const minute = 60_000;
+// Cada fluxo tem sua cota da escola inteira: cadastro cheio não derruba o login.
+const sharedPolicies = {
+  global: { limit: 600, windowMs: minute },
+  'global-registration': { limit: 600, windowMs: minute },
+  'global-recovery': { limit: 300, windowMs: minute },
+  'global-account': { limit: 300, windowMs: minute },
+  'global-public-document': { limit: 300, windowMs: minute },
+  'global-student-admin': { limit: 120, windowMs: minute },
+  'global-private-document': { limit: 120, windowMs: minute },
+} as const;
 export const accessBucketCapacity = 20_000;
 export type AccessAction = keyof typeof accessPolicies;
+const sharedBudget: Record<AccessAction, keyof typeof sharedPolicies> = {
+  login: 'global',
+  'login-account': 'global',
+  registration: 'global-registration',
+  'email-verification': 'global-registration',
+  'password-recovery': 'global-recovery',
+  'password-reset-token': 'global-recovery',
+  'account-change': 'global-account',
+  'media-change': 'global-account',
+  'document-lookup': 'global-public-document',
+  'document-name': 'global-public-document',
+  'student-admin-search': 'global-student-admin',
+  'student-admin-change': 'global-student-admin',
+  issuance: 'global-private-document',
+  'issued-file': 'global-private-document',
+};
 export type AccessDecision =
   { allowed: true } | { allowed: false; retryAfter: number };
 type Transaction = Prisma.TransactionClient;
@@ -68,7 +91,7 @@ async function consumeBucket(
   }
   // Limita também a quantidade de identificadores inventados; não cresce sem limite.
   if (!row && (await tx.accessAttemptBucket.count()) >= accessBucketCapacity)
-    return blocked(globalPolicy.windowMs);
+    return blocked(minute);
   await tx.$executeRaw`
     INSERT INTO access_attempt_buckets (key, used, window_started_at, expires_at)
     VALUES (${key}, 1, to_timestamp(${nowMs}::double precision / 1000),
@@ -102,29 +125,11 @@ export async function consumeAccessAttempt(
       }
       // A entrada HTTP já consumiu o orçamento global antes da consulta da conta.
       if (action !== 'login-account') {
-        const privateDocument =
-          action === 'issuance' || action === 'issued-file';
+        const budget = sharedBudget[action];
         const global = await consumeBucket(
           tx,
-          // Consultas públicas têm orçamento separado: não gastam admissões de login.
-          fingerprint(
-            state,
-            action.startsWith('student-admin-')
-              ? 'global-student-admin'
-              : privateDocument
-                ? 'global-private-document'
-                : action.startsWith('document-')
-                  ? 'global-public-document'
-                  : 'global',
-            '',
-          ),
-          action.startsWith('student-admin-')
-            ? adminPolicy
-            : privateDocument
-              ? privateDocumentPolicy
-              : action.startsWith('document-')
-                ? documentGlobalPolicy
-                : globalPolicy,
+          fingerprint(state, budget, ''),
+          sharedPolicies[budget],
           nowMs,
         );
         if (!global.allowed) return global;
