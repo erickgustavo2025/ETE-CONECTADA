@@ -342,3 +342,20 @@ jobs:
           if docker container inspect "$TEST_DB_CONTAINER" >/dev/null 2>&1; then
             docker rm --force "$TEST_DB_CONTAINER"
           fi
+
+  # Um job com matriz pulado não chega a criar as 3 partes, e a regra da main
+  # espera os 3 nomes. Em PR só de documentação, este job os registra. A condição
+  # é o contrário da de cima: os dois nunca rodam no mesmo PR.
+  browser-docs:
+    name: Jornadas em navegador (${{ matrix.shard }}/3)
+    needs: [scope, workflows]
+    if: needs.scope.outputs.docs_only == 'true'
+    runs-on: ubuntu-latest
+    permissions: {}
+    timeout-minutes: 2
+    strategy:
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - name: Registrar que não há jornada a testar
+        run: echo 'PR só de documentação, nenhuma jornada em navegador foi executada.'

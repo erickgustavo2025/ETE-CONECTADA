@@ -37,6 +37,8 @@ Checks do workflow CI, com origem GitHub Actions:
 | `Jornadas em navegador (1/3)`, `(2/3)` e `(3/3)`   | Specs de navegador divididos em 3 partes paralelas, cada uma com banco próprio |
 | `Barrar branch de demonstração`                    | Reprova PR que traz a branch `demo-fap` (direto ou por outra branch)           |
 
+Em PR só de documentação, os jobs de build, banco e navegador não testam nada. O GitHub aceita um job pulado como aprovado, mas não cria as 3 partes de uma matriz pulada. Por isso o job `browser-docs` registra os três nomes nesse caso, sem rodar jornada.
+
 Os nomes foram conferidos nos checks da `main`; se forem renomeados no workflow, atualize a regra. Não selecione os jobs genéricos do Dependabot como substitutos destes checks. A auditoria periódica mantém alertas Prisma conhecidos para triagem; não foi configurada como gate desta regra.
 
 A [documentação do GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches) informa que proteção em repositório privado depende de plano elegível. O administrador deve conferir a disponibilidade na conta proprietária; não tornar o repositório público para contornar a limitação. O [guia de configuração](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/managing-a-branch-protection-rule) detalha as opções e permissões necessárias.

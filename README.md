@@ -1,16 +1,20 @@
 # ETE Conectada
 
-O ETE Conectada reúne o site institucional e o portal da ETE Advogado José David Gil Rodrigues. Pelo portal, o aluno solicita sua declaração de vínculo e acompanha o atendimento, enquanto a secretaria confere os dados e prepara o documento para retirada.
+O ETE Conectada reúne o site institucional e o portal da ETE Advogado José David Gil Rodrigues. Pelo portal, o aluno gera sua declaração de vínculo em PDF, e quem recebe o documento confere a validade pelo QR Code. A secretaria cuida das matrículas e do conteúdo do site.
 
-O projeto está em desenvolvimento. Cadastro e login funcionam apenas nesse ambiente; a escola e a GRE ainda precisam validar o modelo e quem assina as declarações antes da emissão oficial.
+- Site: [www2.etegilrodrigues.com.br](https://www2.etegilrodrigues.com.br/)
+- Portal: [portal.etegilrodrigues.com.br](https://portal.etegilrodrigues.com.br/)
+
+Os dois rodam em imagens Docker numa VPS, com Dokploy e banco PostgreSQL no Neon. Veja como o acesso e a emissão são habilitados em [Produção](#produção).
 
 ## O que já funciona
 
-- Site institucional com acesso ao portal.
-- Primeiro acesso com matrícula, nascimento e nome completo de um dos pais, cadastro de CPF, e-mail e senha, confirmação de e-mail e login.
+- Site institucional com acesso ao portal e conteúdo editado pela secretaria.
+- Primeiro acesso com matrícula e nascimento, conferência da filiação quando ela consta no registro, cadastro de CPF, e-mail e senha e login.
 - Recuperação de senha pelo e-mail confirmado, com encerramento das sessões anteriores.
-- Solicitação de declaração pelo aluno e acompanhamento do pedido.
-- Atendimento pela secretaria, com busca por aluno ou turma e geração de PDF individual ou em lote.
+- Emissão da declaração de vínculo pelo próprio aluno, com PDF para abrir ou baixar.
+- Consulta pública da declaração por QR Code, sem expor CPF, nascimento ou o PDF.
+- Painel da secretaria para matrículas, turmas e declarações emitidas, com cancelamento.
 
 O código está organizado assim:
 
@@ -61,9 +65,9 @@ Para acessar pelo celular ou por outro computador na mesma rede, configure `NEXT
 
 ### Experimentar o primeiro acesso
 
-O aluno informa matrícula, nascimento e nome completo do pai ou da mãe, conforme o registro escolar; depois, CPF, e-mail, senha e confirmação da senha. A conta é ativada pelo link de confirmação. O login aceita CPF ou e-mail.
+O aluno informa matrícula e nascimento. Se o registro escolar tiver filiação, o portal pede também o nome completo do pai ou da mãe. Depois vêm CPF, e-mail, senha e confirmação da senha. Com o envio de e-mail configurado, a conta é ativada pelo link de confirmação. O login aceita CPF ou e-mail.
 
-O nome é uma conferência adicional. Se os dados estiverem ausentes ou diferentes, o aluno precisa procurar a secretaria. As regras e os limites dessa conferência estão em [Acesso e entrega de documentos](docs/acesso-e-documentos.md).
+O nome é uma conferência adicional. Se os dados não conferirem, o aluno precisa procurar a secretaria. As regras e os limites dessa conferência estão em [Acesso e entrega de documentos](docs/acesso-e-documentos.md).
 
 Para enviar o link por e-mail, configure `RESEND_API_KEY` e `EMAIL_FROM`. Sem essas variáveis, o link aparece na tela apenas em desenvolvimento, permitindo experimentar a ativação.
 
@@ -76,31 +80,34 @@ O envio exige `RESEND_API_KEY`, `EMAIL_FROM` e `PORTAL_PUBLIC_URL`, a origem do
 portal, como `http://localhost:3002` no desenvolvimento local. A recuperação não
 mostra links de teste na tela. Sem o envio configurado, não chega e-mail; a resposta
 permanece genérica para não revelar contas. As [regras de acesso](docs/acesso-e-documentos.md)
-explicam os limites e a configuração. Produção continua bloqueada.
+explicam os limites e a configuração.
 
 Há três alunos fictícios para os testes. A preparação do banco local descartável está no [guia de testes isolados](docs/testes-isolados.md), e as matrículas e acessos estão no [guia do banco](apps/portal/prisma/README.md). O seed e os testes usam esse banco separado, em vez do Neon configurado para a aplicação.
 
 ## Declaração de vínculo
 
-A área da secretaria exige uma conta com esse acesso. O atendimento funciona em três etapas:
+Com a emissão escolar habilitada, o aluno resolve tudo pelo portal:
 
-1. O aluno faz o pedido em `/declaracao` e acompanha a situação pelo portal.
-2. A secretaria confere os dados em `/secretaria/declaracoes` e gera o PDF. O pedido passa para **Em preparação**.
-3. Depois da impressão, das assinaturas e dos carimbos, a secretaria confirma que o documento está **Pronto para retirada**.
+1. Em `/declaracao`, ele escolhe **Gerar declaração** e confirma o estado e o município de nascimento.
+2. O servidor confere a conta, a matrícula e a vigência antes de emitir o PDF.
+3. O aluno abre ou baixa o documento. Uma nova emissão substitui a anterior da mesma matrícula.
+4. Quem recebe lê o QR Code e consulta a situação do documento. A [consulta pública](docs/verificacao-publica.md) mostra o nome parcialmente oculto.
 
-A liberação para retirada depende da confirmação da secretaria, depois de preparar o documento no papel. Se o aluno repetir o pedido enquanto houver uma solicitação aberta, o portal mostra a mesma solicitação.
+A secretaria acompanha as emissões em `/secretaria/declaracoes`, onde pode abrir o original e cancelar um documento. A área exige uma conta com esse acesso.
 
-Para gerar e liberar o documento, a matrícula precisa estar conferida pela secretaria, ativa e dentro da vigência registrada. O período do PDF deve corresponder ao cadastrado. Registros antigos começam como não conferidos; importar um aluno não confirma seu vínculo. Veja as [regras de situação e vigência](docs/vigencia-matriculas.md).
+Sem essa opção habilitada, o portal mantém o fluxo anterior: o aluno faz o pedido, a secretaria prepara o documento no papel e confirma quando ele está pronto para retirada.
 
-A secretaria pode gerar até 100 declarações por lote, uma por aluno. No integrado, a frequência é de 100%, conforme orientação da secretaria. O aluno confirma seu estado e município de nascimento no pedido; os dados disponíveis no cadastro já aparecem preenchidos para a conferência. Ajustes feitos no editor valem apenas para aquela minuta. Veja o [guia de preenchimento](docs/declaracao-vinculo/preenchimento.md).
+Nos dois casos, a matrícula precisa estar conferida pela secretaria, ativa e dentro da vigência registrada. O período do PDF deve corresponder ao cadastrado. Registros antigos começam como não conferidos; importar um aluno não confirma seu vínculo. Veja as [regras de situação e vigência](docs/vigencia-matriculas.md).
 
-A versão atual prepara o documento para impressão e assinatura no papel. Os [modelos e o exemplo fictício](output/pdf/) estão disponíveis para revisão. O subsequente usa seu próprio modelo, preenchido com curso, módulo, período e datas do calendário da turma, sem frequência. As declarações emitidas pelo registro têm [consulta pública por QR Code](docs/verificacao-publica.md). As assinaturas oficiais seguem o fluxo em papel. A pesquisa sobre a emissão está em [Declaração de vínculo](docs/declaracao-vinculo/viabilidade.md).
+No fluxo anterior, a secretaria pode gerar até 100 declarações por lote, uma por aluno. No integrado, a frequência é de 100%, conforme orientação da secretaria. O aluno confirma seu estado e município de nascimento no pedido; os dados disponíveis no cadastro já aparecem preenchidos para a conferência. Ajustes feitos no editor valem apenas para aquela minuta. Veja o [guia de preenchimento](docs/declaracao-vinculo/preenchimento.md).
+
+Os [modelos e o exemplo fictício](output/pdf/) estão disponíveis para revisão. O subsequente usa seu próprio modelo, preenchido com curso, módulo, período e datas do calendário da turma, sem frequência. A pesquisa sobre a emissão está em [Declaração de vínculo](docs/declaracao-vinculo/viabilidade.md).
 
 O [guia do banco](apps/portal/prisma/README.md) também explica a importação pelo backup JSON e a concessão de acesso à secretaria. O [núcleo de importação XLS](docs/importacao-nucleo.md) já valida arquivos, aplica alterações após confirmação e preserva o histórico das mudanças de matrícula pela API de desenvolvimento; a secretaria pode escolher a entrada do integrado ou do subsequente no menu do portal. Para o subsequente, cadastre antes o calendário da turma e do ingresso e confira as divergências de módulo e período na prévia.
 
 ## Verificações disponíveis
 
-O [guia Docker](docs/docker.md) explica como construir e testar as imagens separadas do site e do portal. Essas imagens mantêm os bloqueios de produção até a liberação do projeto para uso real.
+O [guia Docker](docs/docker.md) explica como construir e testar as imagens separadas do site e do portal. Em produção, o acesso e a emissão ficam bloqueados até a [configuração das chaves](#produção).
 
 Tipos, lint e formatação: veja os comandos e o escopo no [guia de qualidade](docs/qualidade.md).
 
@@ -133,7 +140,19 @@ O [GitHub Actions](.github/workflows/ci.yml) já compila os apps, aplica as migr
 
 O [Dependabot](.github/dependabot.yml) propõe atualizações semanais, que são revisadas antes do merge. A [auditoria de dependências](.github/workflows/dependency-audit.yml) também roda semanalmente e pode ser iniciada manualmente.
 
-## Operar uma release
+## Produção
+
+O [compose.vps.yaml](compose.vps.yaml) sobe as imagens do site e do portal publicadas no GHCR. Três variáveis do portal controlam o uso real:
+
+| Variável                    | Valor    | O que habilita                                   |
+| --------------------------- | -------- | ------------------------------------------------ |
+| `HTTPS_VERIFIED`            | `true`   | Confirma que o proxy HTTPS foi conferido         |
+| `PORTAL_ACCESS_MODE`        | `school` | Login e primeiro acesso, com o HTTPS conferido   |
+| `DECLARATION_ISSUANCE_MODE` | `school` | Emissão pelo aluno e consulta pública do QR Code |
+
+Sem essa configuração, o portal recusa o acesso e a emissão. A emissão escolar deve ser habilitada depois da aprovação dos modelos pela escola. O [guia do Dokploy](docs/operacao/dokploy.md) mostra a configuração completa.
+
+### Operar uma release
 
 Use o [procedimento de migração e retorno do portal](docs/operacao/migracoes-release.md) para preparar a manutenção do banco e conferir a compatibilidade da versão anterior. Veja a [checagem operacional](docs/operacao/monitoramento.md) para conferir os serviços e identificar falhas. Para a resposta e a passagem de responsabilidade, consulte o [guia de incidentes e manutenção](docs/operacao/incidentes-e-manutencao.md).
 
@@ -148,10 +167,10 @@ O [guia de contribuição](docs/contribuicao.md) mostra os comandos e o processo
 ## O que vem depois
 
 - Homologar com a escola as duas entradas de importação e criar a exportação. O importador de backup JSON continua separado.
-- Adequar e validar os modelos de declaração com a escola.
-- Definir com a escola a proteção do primeiro acesso e a recuperação de contas antes de liberar o portal em produção.
-- Concluir as verificações de qualidade, a proteção da `main` e a preparação de Docker, hospedagem e publicação.
-- Levantar os requisitos de certificados, histórico e diploma.
+- Acompanhar o uso do portal por alunos e secretaria.
+- Revisar com a escola os modelos de declaração, a proteção do primeiro acesso e a recuperação de contas.
+- Levantar os requisitos de outros documentos, como certificados, histórico e diploma.
+- Preparar a plataforma para outras escolas.
 
 ## Arquivos e dados
 
