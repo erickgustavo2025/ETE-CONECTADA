@@ -5,6 +5,7 @@ import {
   type AccountChangeProblem,
 } from './account-change-auth';
 import { getDb } from './db';
+import { weakPasswordMessage } from './password-strength';
 import {
   privateHeaders,
   readPrivateBody,
@@ -86,6 +87,7 @@ export function finishAccountChange() {
 const messages: Partial<Record<AccountChangeProblem, string>> = {
   link: 'Este link é inválido ou expirou. Solicite outro em Minha conta.',
   password: 'A senha atual está incorreta.',
+  weak: weakPasswordMessage,
 };
 
 export function accountChangeError(

@@ -5,6 +5,7 @@ import {
   hashPassword,
   markPasswordEmailUnverified,
 } from './password';
+import { weakPassword } from './password-strength';
 import {
   AccountChangeError,
   confirmCurrentPassword,
@@ -37,11 +38,20 @@ export async function changeAccountPassword(
     currentPassword,
   );
   if (newPassword === currentPassword) throw new AccountChangeError('same');
+  const { session } = credential;
+  const student = session.studentId
+    ? await db.student.findUnique({
+        where: { id: session.studentId },
+        select: { cpf: true, schoolRegistration: true, birthDate: true },
+      })
+    : null;
+  if (weakPassword(newPassword, { email: session.email, ...student }))
+    throw new AccountChangeError('weak');
   const newHash = await hashPassword(newPassword);
   const passwordHash = emailIsUnverified(credential.passwordHash)
     ? markPasswordEmailUnverified(newHash)
     : newHash;
-  const { accountId, email } = credential.session;
+  const { accountId, email } = session;
 
   return db.$transaction(
     async (tx) => {

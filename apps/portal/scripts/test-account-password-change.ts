@@ -62,6 +62,17 @@ async function main() {
       (error: unknown) =>
         error instanceof AccountChangeError && error.reason === 'password',
     );
+    // Senha comum e data de nascimento do titular não são aceitas.
+    for (const weak of ['Senha@2026', 'jo01012000'])
+      await assert.rejects(
+        changeAccountPassword(runtime, first, {
+          ...fields,
+          newPassword: weak,
+          confirmPassword: weak,
+        }),
+        (error: unknown) =>
+          error instanceof AccountChangeError && error.reason === 'weak',
+      );
     await assert.rejects(
       changeAccountPassword(runtime, credential(), fields),
       (error: unknown) =>
