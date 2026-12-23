@@ -51,6 +51,7 @@ try_lock "$dir/a.lock" || fail 'A trava precisa ser solta quando o teste morre.'
 # O roteiro real pega a trava antes de registrar a limpeza que troca o banco.
 lock_line="$(grep -n '^lock_laboratory ' scripts/carga-local.sh | cut -d: -f1)"
 trap_line="$(grep -n '^trap finish EXIT' scripts/carga-local.sh | cut -d: -f1)"
-[[ -n "$lock_line" && -n "$trap_line" ]] && ((lock_line < trap_line)) ||
+if [[ -z "$lock_line" || -z "$trap_line" || "$lock_line" -ge "$trap_line" ]]; then
   fail 'A trava precisa vir antes da limpeza do banco.'
+fi
 echo 'Trava do teste de carga conferida.'
