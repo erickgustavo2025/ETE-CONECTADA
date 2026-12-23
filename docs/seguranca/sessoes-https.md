@@ -39,7 +39,8 @@ isolado do teste aceita esse certificado temporário. O servidor de teste contin
 sendo iniciado pelo próprio helper; TEST_BASE_URL permanece recusada.
 
 Antes da implantação, conferir a origem HTTPS definitiva, TLS/proxy e cookies no
-endereço real. Acesso de produção continua bloqueado. Não compartilhar a base ou
+endereço real. O acesso de produção só abre pela
+[configuração do servidor](../operacao/dokploy.md). Não compartilhar a base ou
 as contas de demonstração com produção; a habilitação e invalidação de sessões
 anteriores pertencem à etapa de liberação. Cookies seguros complementam a
 verificação de origem e a autorização no servidor.

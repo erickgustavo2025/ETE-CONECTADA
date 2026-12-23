@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { MediaItemState } from '@/lib/media-library';
+import { useConfirm } from '@/components/confirm-dialog';
 import { prepareImage, toBase64 } from '@/components/image-upload';
 import { MediaCrops } from './media-crops';
 import styles from './media-library.module.css';
@@ -426,6 +427,7 @@ function EditDialog({
   onClose: (changed: string | null) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const { ask, confirmation } = useConfirm();
   const [details, setDetails] = useState(detailsOf(item));
   const [file, setFile] = useState<File | null>(null);
   const [poster, setPoster] = useState<File | null | undefined>(undefined);
@@ -496,152 +498,159 @@ function EditDialog({
   );
 
   return (
-    <dialog
-      ref={dialog}
-      className={styles.dialog}
-      aria-labelledby="media-edit-title"
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) onClose(stale ? 'Lista atualizada.' : null);
-      }}
-    >
-      <h2 id="media-edit-title">Editar {item.title}</h2>
-      <Preview item={item} />
-      {item.image && !item.removed && (
-        <MediaCrops src={fileUrl(item.versionId)} />
-      )}
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      {item.removed ? (
-        <p>
-          Este item foi removido e não aparece no site. Restaure uma versão
-          abaixo para usá-lo de novo.
-        </p>
-      ) : (
-        <form className={styles.form} onSubmit={save}>
-          <DetailFields
-            value={details}
-            onChange={setDetails}
-            disabled={busy || stale}
-            prefix="edit"
-            video={isVideo}
-          />
-          <label htmlFor="edit-file">
-            {isVideo
-              ? 'Trocar o vídeo (opcional)'
-              : 'Trocar a imagem (opcional)'}
-          </label>
-          <input
-            id="edit-file"
-            type="file"
-            accept={(isVideo ? videoTypes : imageTypes).join(',')}
-            disabled={busy || stale}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-          />
-          {isVideo && (
-            <>
-              <label htmlFor="edit-poster">Trocar a capa (opcional)</label>
-              <input
-                id="edit-poster"
-                type="file"
-                accept={imageTypes.join(',')}
-                disabled={busy || stale}
-                onChange={(e) => setPoster(e.target.files?.[0] ?? undefined)}
-              />
-              {item.video?.poster && (
-                <label className={styles.check}>
-                  <input
-                    type="checkbox"
-                    checked={poster === null}
-                    disabled={busy || stale}
-                    onChange={(e) =>
-                      setPoster(e.target.checked ? null : undefined)
-                    }
-                  />
-                  Tirar a capa
-                </label>
-              )}
-            </>
-          )}
-          <div className={styles.actions}>
-            <button
-              type="submit"
-              className="ete-button"
-              disabled={busy || stale}
-            >
-              Salvar alterações
-            </button>
-            <button
-              type="button"
-              className="ete-button ete-button--secondary"
-              disabled={busy || stale}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    'Remover este item? Ele sai do site, mas continua no histórico e pode ser restaurado.',
-                  )
-                )
-                  void run(
-                    async () => ({
-                      operation: 'remove',
-                      mediaId: item.id,
-                      expectedVersion: item.version,
-                    }),
-                    'Item removido. Ele pode ser restaurado pelo histórico.',
-                  );
-              }}
-            >
-              Remover
-            </button>
-          </div>
-        </form>
-      )}
-      <section aria-labelledby="media-history-title">
-        <h3 id="media-history-title">Histórico</h3>
-        {!history ? (
-          !error && <p role="status">Carregando o histórico…</p>
-        ) : (
-          <ol className={styles.history}>
-            {history.map((version) => (
-              <li key={version.versionId}>
-                <span>
-                  Versão {version.version}: {actionLabel[version.action]}
-                  {version.restoredFrom
-                    ? ` a partir da versão ${version.restoredFrom}`
-                    : ''}{' '}
-                  por {version.updatedBy ?? 'Secretaria'} em{' '}
-                  {dateFormat.format(new Date(version.updatedAt))}
-                  {version.public && !version.removed ? ' · no site' : ''}
-                </span>
-                {version.version !== item.version && !version.removed && (
-                  <button
-                    type="button"
-                    className="ete-button ete-button--secondary"
-                    disabled={busy || stale}
-                    onClick={() =>
-                      void run(
-                        async () => ({
-                          operation: 'restore',
-                          mediaId: item.id,
-                          expectedVersion: item.version,
-                          version: version.version,
-                        }),
-                        `Versão ${version.version} restaurada.`,
-                      )
-                    }
-                  >
-                    Restaurar a versão {version.version}
-                  </button>
-                )}
-              </li>
-            ))}
-          </ol>
+    <>
+      <dialog
+        ref={dialog}
+        className={styles.dialog}
+        aria-labelledby="media-edit-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          if (!busy) onClose(stale ? 'Lista atualizada.' : null);
+        }}
+      >
+        <h2 id="media-edit-title">Editar {item.title}</h2>
+        <Preview item={item} />
+        {item.image && !item.removed && (
+          <MediaCrops src={fileUrl(item.versionId)} />
         )}
-      </section>
-      <div className={styles.actions}>{closeButton}</div>
-    </dialog>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {item.removed ? (
+          <p>
+            Este item foi removido e não aparece no site. Restaure uma versão
+            abaixo para usá-lo de novo.
+          </p>
+        ) : (
+          <form className={styles.form} onSubmit={save}>
+            <DetailFields
+              value={details}
+              onChange={setDetails}
+              disabled={busy || stale}
+              prefix="edit"
+              video={isVideo}
+            />
+            <label htmlFor="edit-file">
+              {isVideo
+                ? 'Trocar o vídeo (opcional)'
+                : 'Trocar a imagem (opcional)'}
+            </label>
+            <input
+              id="edit-file"
+              type="file"
+              accept={(isVideo ? videoTypes : imageTypes).join(',')}
+              disabled={busy || stale}
+              onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            />
+            {isVideo && (
+              <>
+                <label htmlFor="edit-poster">Trocar a capa (opcional)</label>
+                <input
+                  id="edit-poster"
+                  type="file"
+                  accept={imageTypes.join(',')}
+                  disabled={busy || stale}
+                  onChange={(e) => setPoster(e.target.files?.[0] ?? undefined)}
+                />
+                {item.video?.poster && (
+                  <label className={styles.check}>
+                    <input
+                      type="checkbox"
+                      checked={poster === null}
+                      disabled={busy || stale}
+                      onChange={(e) =>
+                        setPoster(e.target.checked ? null : undefined)
+                      }
+                    />
+                    Tirar a capa
+                  </label>
+                )}
+              </>
+            )}
+            <div className={styles.actions}>
+              <button
+                type="submit"
+                className="ete-button"
+                disabled={busy || stale}
+              >
+                Salvar alterações
+              </button>
+              <button
+                type="button"
+                className="ete-button ete-button--secondary"
+                disabled={busy || stale}
+                onClick={async () => {
+                  if (
+                    await ask({
+                      title: `Remover ${item.title}?`,
+                      message:
+                        'Ele sai do site, mas continua no histórico e pode ser restaurado.',
+                      action: 'Remover do site',
+                      danger: true,
+                    })
+                  )
+                    void run(
+                      async () => ({
+                        operation: 'remove',
+                        mediaId: item.id,
+                        expectedVersion: item.version,
+                      }),
+                      'Item removido. Ele pode ser restaurado pelo histórico.',
+                    );
+                }}
+              >
+                Remover
+              </button>
+            </div>
+          </form>
+        )}
+        <section aria-labelledby="media-history-title">
+          <h3 id="media-history-title">Histórico</h3>
+          {!history ? (
+            !error && <p role="status">Carregando o histórico…</p>
+          ) : (
+            <ol className={styles.history}>
+              {history.map((version) => (
+                <li key={version.versionId}>
+                  <span>
+                    Versão {version.version}: {actionLabel[version.action]}
+                    {version.restoredFrom
+                      ? ` a partir da versão ${version.restoredFrom}`
+                      : ''}{' '}
+                    por {version.updatedBy ?? 'Secretaria'} em{' '}
+                    {dateFormat.format(new Date(version.updatedAt))}
+                    {version.public && !version.removed ? ' · no site' : ''}
+                  </span>
+                  {version.version !== item.version && !version.removed && (
+                    <button
+                      type="button"
+                      className="ete-button ete-button--secondary"
+                      disabled={busy || stale}
+                      onClick={() =>
+                        void run(
+                          async () => ({
+                            operation: 'restore',
+                            mediaId: item.id,
+                            expectedVersion: item.version,
+                            version: version.version,
+                          }),
+                          `Versão ${version.version} restaurada.`,
+                        )
+                      }
+                    >
+                      Restaurar a versão {version.version}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <div className={styles.actions}>{closeButton}</div>
+      </dialog>
+      {confirmation}
+    </>
   );
 }

@@ -35,6 +35,11 @@ async function main() {
       nonces.add(nonce);
       assert.ok(!csp.includes('valor-forjado'));
       const html = await response.text();
+      assert.equal(response.headers.get('x-powered-by'), null);
+      if (path === '/pagina-inexistente') {
+        assert.match(html, /Página não encontrada/);
+        assert.doesNotMatch(html, /This page could not be found/);
+      }
       const scripts = html.match(/<script\b[^>]*>/g) ?? [];
       assert.ok(scripts.length > 0);
       for (const script of scripts)

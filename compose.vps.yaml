@@ -14,6 +14,8 @@ services:
       PORTAL_INTERNAL_URL: http://portal:3000
       PUBLIC_SCHOOL_NUMBERS_ENABLED: ${PUBLIC_SCHOOL_NUMBERS_ENABLED:-false}
       HTTPS_VERIFIED: ${HTTPS_VERIFIED:-false}
+      # Arquivo estático: a página inicial consulta o banco e impede o Neon de dormir.
+      HEALTHCHECK_PATH: /images/ete-conectada-light.svg
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
 
@@ -56,6 +58,8 @@ services:
       PORTAL_ACCESS_MODE: ${PORTAL_ACCESS_MODE:-}
       PUBLIC_SCHOOL_NUMBERS_ENABLED: ${PUBLIC_SCHOOL_NUMBERS_ENABLED:-false}
       DECLARATION_ISSUANCE_MODE: ${DECLARATION_ISSUANCE_MODE:-}
+      # Arquivo estático: /login consulta o banco e impede o Neon de dormir.
+      HEALTHCHECK_PATH: /icons/login.png
       # Vídeos da biblioteca do site (EC-142). Entra no backup da VPS.
       MEDIA_STORAGE_DIR: /data/midia
     volumes:

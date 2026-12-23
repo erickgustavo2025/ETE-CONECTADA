@@ -96,8 +96,10 @@ async function editorState(tx: Tx) {
         : (published?.number ?? null),
       updatedAt: draft?.updatedAt.toISOString() ?? null,
       updatedBy: draft?.updatedBy.staffName ?? null,
+      // Sem rascunho salvo não há o que publicar: o site já mostra este texto.
       unpublished:
-        !publishedContent || !sameContent(draftContent, publishedContent),
+        draft !== null &&
+        (!publishedContent || !sameContent(draftContent, publishedContent)),
     },
     published: published && {
       number: published.number,

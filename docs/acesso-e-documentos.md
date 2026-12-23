@@ -55,8 +55,9 @@ validação. A coluna aditiva pode permanecer; não há necessidade de apagar co
 nem remover a coluna durante um rollback de código.
 
 Esse mecanismo **não comprova sozinho a identidade da pessoa**: familiares podem
-ser conhecidos por terceiros. A produção continua bloqueada; limitação de tentativas
-e demais proteções de acesso seguem seus cards, especialmente EC-060. Códigos de
+ser conhecidos por terceiros. As rotas de acesso têm [limite de
+tentativas](seguranca/limites-acesso.md), e a produção só abre pela
+[configuração do servidor](operacao/dokploy.md). Códigos de
 exceção, autoedição de filiação e atendimento de divergências não foram liberados.
 A orientação segue as limitações de perguntas pessoais descritas pela
 [OWASP](https://cheatsheetseries.owasp.org/cheatsheets/Choosing_and_Using_Security_Questions_Cheat_Sheet.html).

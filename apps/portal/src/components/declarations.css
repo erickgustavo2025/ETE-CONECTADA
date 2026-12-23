@@ -1,3 +1,11 @@
+/* Ações da tela inteira, acima do cartão principal. */
+.page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-bottom: 18px;
+}
 .document-page {
   max-width: 100%;
   margin: 0 auto;

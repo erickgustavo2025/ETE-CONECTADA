@@ -119,6 +119,7 @@ test('secretaria consulta o histórico de ações e o aluno não tem acesso', as
     await expect(actions.getByText('Operação ' + operation)).toBeVisible();
 
     await page.getByLabel('Nome ou matrícula do aluno').fill('IRIS FICTICIA');
+    await page.getByText('Mais filtros', { exact: true }).click();
     await page
       .getByLabel('Responsável', { exact: true })
       .fill('secretaria ficticia');

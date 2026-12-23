@@ -4,7 +4,10 @@ import { declarationPortalEnabled } from './declaration-documents';
 import { RequestError, validRequestId } from './declaration-requests';
 import { readStudentAdminInput } from './student-administration-input';
 import type { StudentAccessInput } from './student-administration-input';
-import type { StudentAdminResult } from './student-administration-types';
+import type {
+  SchoolClassName,
+  StudentAdminResult,
+} from './student-administration-types';
 
 const select = {
   id: true,
@@ -153,6 +156,34 @@ async function change(
       where: { account: { studentId: input.studentId, role: 'student' } },
     });
   return true;
+}
+// Nomes das turmas para o filtro de Alunos. Não leva dado de aluno.
+export async function listClassNames(
+  actorId: string,
+  value: unknown,
+): Promise<{ classes: SchoolClassName[] }> {
+  if (!declarationPortalEnabled())
+    throw new RequestError('Página não disponível.', 404);
+  if (!validRequestId(actorId))
+    throw new RequestError('Acesso não autorizado.', 403);
+  if (Object.keys(value as object).some((key) => key !== 'operation'))
+    throw new RequestError('Confira os dados e tente novamente.', 400);
+  const actor = await getDb().account.count({
+    where: { id: actorId, role: 'secretary', status: 'active' },
+  });
+  if (!actor)
+    throw new RequestError(
+      'Seu acesso à secretaria mudou. Entre novamente.',
+      403,
+    );
+  const classes = await getDb().enrollment.findMany({
+    where: { student: studentOnly },
+    select: { mode: true, className: true },
+    distinct: ['mode', 'className'],
+    orderBy: [{ mode: 'asc' }, { className: 'asc' }],
+    take: 400,
+  });
+  return { classes };
 }
 export async function administerStudents(
   actorId: string,
