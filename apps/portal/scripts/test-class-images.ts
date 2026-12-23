@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { cleanImage } from '../src/lib/clean-image';
 import { randomUUID } from 'node:crypto';
 import { openTestEnvironment, reportTestFailure } from './test-environment';
 import { hashPassword } from '../src/lib/password';
@@ -99,11 +101,16 @@ async function main() {
     assert.equal((await card()).imageable, true);
     assert.equal((await card()).imageId, null);
 
-    const jpeg = (fill: number) =>
-      Buffer.concat([
-        Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
-        Buffer.alloc(400, fill),
-      ]).toString('base64');
+    // Imagens de verdade: o portal regrava o arquivo antes de guardar.
+    const pictures = await Promise.all(
+      ['#2563eb', '#facc15'].map((background) =>
+        sharp({ create: { width: 40, height: 20, channels: 3, background } })
+          .withExif({ IFD0: { Make: 'CelularFicticio' } })
+          .jpeg()
+          .toBuffer(),
+      ),
+    );
+    const jpeg = (n: 1 | 2) => pictures[n - 1].toString('base64');
     const save = (
       imageBase64: string,
       extra: object = {},
@@ -159,9 +166,9 @@ async function main() {
     );
     assert.equal(read.status, 200);
     assert.equal(read.headers.get('content-type'), 'image/jpeg');
-    assert.equal(
-      Buffer.from(await read.arrayBuffer()).toString('base64'),
-      jpeg(1),
+    assert.deepEqual(
+      Buffer.from(await read.arrayBuffer()),
+      (await cleanImage(pictures[0], 'image/jpeg')).bytes,
     );
     assert.equal(
       (
