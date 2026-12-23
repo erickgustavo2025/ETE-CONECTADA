@@ -12,7 +12,9 @@ atributos, exceto Secure. Isso permite a demonstração atual em localhost/LAN.
 Configuração inválida ou ambiente diferente de desenvolvimento nunca relaxa
 Secure. O nome antigo não serve como fallback de autenticação em HTTPS.
 
-A duração atual é de **sete dias desde o login**, tanto no cookie quanto no banco.
+A duração é de **sete dias desde o login** para alunos e de **12 horas** para a
+secretaria, tanto no cookie quanto no banco. A consulta confere também a hora do
+login da secretaria, o que inclui sessões abertas antes dessa regra.
 Não é um prazo por inatividade. Fechar o navegador ou reiniciar o servidor não
 encerra uma sessão válida. O prazo não é renovado apenas por navegar. Logout,
 troca de senha, bloqueio ou revogação da conta seguem as verificações do servidor;
@@ -20,6 +22,16 @@ o token puro não é armazenado no banco. A remoção do cookie no logout repete
 atributos de criação e usa expiração passada/Max-Age zero. Se o banco estiver
 indisponível durante logout, o navegador perde o cookie, mas não há confirmação
 de revogação do token no banco até a indisponibilidade ser tratada.
+
+Em **Minha conta**, "Sair de todos os aparelhos" apaga todas as sessões da própria
+conta, inclusive a do aparelho em uso. A senha continua a mesma.
+
+## Senhas novas
+
+Cadastro, troca, recuperação e convite da secretaria recusam senhas só com
+números, sequências, palavras comuns com números em volta e senhas formadas por
+e-mail, CPF, matrícula ou nascimento da pessoa. A regra não se aplica ao login:
+senhas antigas continuam entrando até serem trocadas.
 
 ## Como foi verificado
 
