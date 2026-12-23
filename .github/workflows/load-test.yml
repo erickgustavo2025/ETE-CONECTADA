@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - .github/scripts/test-carga-memoria.sh
+      - .github/scripts/simular-distancia.sh
+      - .github/scripts/portal-desta-branch.sh
       - .github/workflows/load-test.yml
       - compose.fap.yaml
       - scripts/carga-local.sh
@@ -15,6 +17,16 @@ on:
         type: choice
         default: turma
         options: [turma, pico, escola]
+      distancia:
+        description: Atraso do banco em ms, como se estivesse em outra cidade
+        type: choice
+        default: '0'
+        options: ['0', '10', '120']
+      portal:
+        description: Portal medido
+        type: choice
+        default: publicado
+        options: [publicado, desta branch]
 
 permissions: {}
 
@@ -32,6 +44,8 @@ jobs:
     env:
       # O PR confere se o roteiro funciona. A capacidade é medida à mão.
       PERFIL: ${{ inputs.perfil || 'leve' }}
+      DISTANCIA: ${{ inputs.distancia || '0' }}
+      PORTAL: ${{ inputs.portal || 'publicado' }}
     steps:
       - name: Obter código
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,6 +60,10 @@ jobs:
         run: |
           trap 'bash scripts/fap-local.sh parar' EXIT
           bash scripts/fap-local.sh subir
+          if [[ "$PORTAL" == 'desta branch' ]]; then
+            bash .github/scripts/portal-desta-branch.sh
+          fi
+          bash .github/scripts/simular-distancia.sh "$DISTANCIA"
           bash scripts/carga-local.sh emissao "$PERFIL" 2>&1 | tee resumo.txt
       - name: Mostrar o resultado
         if: always()
