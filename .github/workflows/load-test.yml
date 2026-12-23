@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - .github/scripts/test-carga-memoria.sh
+      - .github/scripts/test-carga-trava.sh
       - .github/scripts/simular-distancia.sh
       - .github/scripts/portal-desta-branch.sh
       - .github/workflows/load-test.yml
@@ -54,6 +55,8 @@ jobs:
           fetch-depth: 0
       - name: Conferir a proteção de memória
         run: bash .github/scripts/test-carga-memoria.sh
+      - name: Conferir que só um teste roda por vez
+        run: bash .github/scripts/test-carga-trava.sh
       - name: Emitir no laboratório, sem tocar no site da escola
         # Com shell explícito, uma falha antes do tee reprova o passo.
         shell: bash
