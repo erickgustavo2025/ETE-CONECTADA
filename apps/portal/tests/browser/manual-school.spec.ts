@@ -111,10 +111,7 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
         exact: true,
       })
       .click();
-    const list = row.getByRole('form', {
-      name: 'Importar lista de alunos',
-      exact: true,
-    });
+    const list = page.getByRole('dialog', { name: 'Importar lista de alunos' });
     await list
       .getByRole('textbox', { name: 'Lista de alunos', exact: true })
       .fill(

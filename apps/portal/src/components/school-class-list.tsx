@@ -192,6 +192,14 @@ export default function SchoolClassList({
           }}
         />
       )}
+      {importing && (
+        <ClassListImport
+          mode={mode}
+          target={importing}
+          onClose={() => setImporting(null)}
+          onSaved={saved}
+        />
+      )}
       {editing && (
         <ManualSchoolForm
           mode={mode}
@@ -350,16 +358,6 @@ export default function SchoolClassList({
                       </button>
                     )}
                   </div>
-                  {importing === row && (
-                    <div className={cards.form}>
-                      <ClassListImport
-                        mode={mode}
-                        target={row}
-                        onClose={() => setImporting(null)}
-                        onSaved={saved}
-                      />
-                    </div>
-                  )}
                 </li>
               ))}
             </ul>
