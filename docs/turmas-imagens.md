@@ -6,7 +6,7 @@ Em **Alunos**, cada turma aparece num cartão com capa. Sem imagem enviada, a ca
 
 ## Turma inteira sem a planilha do sistema
 
-Quando a turma não vem pela exportação XLS, a secretaria usa **Cadastrar turma** (código, curso, série ou módulo e ano). Logo depois de salvar, **Editar turma** abre para dar nome e foto, que são opcionais.
+Quando a turma não vem pela exportação XLS, a secretaria usa **Cadastrar turma** (código, curso, série ou módulo e ano). **Cadastrar turma**, **Adicionar aluno** e **Importar lista de alunos** abrem em janela, sem sair da lista de turmas. Logo depois de salvar, **Editar turma** abre para dar nome e foto, que são opcionais.
 
 No cartão da turma, **Importar lista de alunos** recebe as linhas coladas da planilha (Excel ou Google Planilhas): matrícula, nome, nascimento e até duas filiações. A linha de títulos é ignorada. A prévia (`previewStudents` em `POST /api/secretaria/alunos/administracao`) não grava nada e mostra o que acontece com cada linha. A confirmação (`confirmStudents`) inclui a lista inteira numa transação, pelas mesmas regras do cadastro individual, com um registro de cadastro manual por aluno. Até 80 alunos por vez. Se uma linha tiver problema, nenhum aluno entra e o erro informa a linha e a matrícula. As matrículas entram como "a conferir", como no cadastro individual.
 

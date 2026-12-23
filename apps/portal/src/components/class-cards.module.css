@@ -90,10 +90,6 @@
   box-shadow: 0 16px 40px #0a203f1a;
   transform: translateY(-2px);
 }
-.card[data-editing='true'] {
-  grid-column: 1 / -1;
-  transform: none;
-}
 
 .coverWrap {
   position: relative;
@@ -138,6 +134,7 @@
   position: absolute;
   inset: 0;
   display: grid;
+  grid-template-rows: 100%;
   place-items: center;
 }
 .art img {
@@ -257,9 +254,6 @@
   padding: 0 12px;
   font: 650 14px var(--font-body);
 }
-.form {
-  padding: 0 20px 20px;
-}
 .footer {
   display: flex;
   flex-wrap: wrap;
@@ -294,6 +288,7 @@
   position: relative;
   aspect-ratio: 16 / 9;
   overflow: hidden;
+  margin-bottom: 16px;
   border-radius: 18px;
   background: var(--bg);
 }
@@ -301,30 +296,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-.dropArea {
-  display: grid;
-  gap: 6px;
-  margin-top: 16px;
-  padding: 18px;
-  border: 2px dashed var(--control-border);
-  border-radius: 16px;
-  background: var(--bg);
-  text-align: center;
-  transition:
-    border-color 0.15s ease,
-    background 0.15s ease;
-}
-.dropArea[data-dragging='true'] {
-  border-color: var(--blue);
-  background: var(--pale);
-}
-.dropArea input {
-  justify-self: center;
-  max-width: 100%;
-}
-.dropArea small {
-  color: var(--muted);
 }
 .dialogActions {
   display: flex;
@@ -346,10 +317,16 @@
   .dialog {
     padding: 20px;
   }
+  /* No celular a foto é só conferência: menor, para os botões caberem na tela. */
+  .dialogPreview {
+    aspect-ratio: 5 / 2;
+  }
+  .dialogActions > button {
+    flex: 1 1 auto;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .card,
-  .dropArea {
+  .card {
     transition: none;
   }
   .card:hover {

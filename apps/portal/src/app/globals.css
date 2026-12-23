@@ -26,6 +26,20 @@ input,
 select {
   font: inherit;
 }
+/* Campos de arquivo que ainda usam o botão do navegador. */
+input[type='file'] {
+  max-width: 100%;
+}
+::file-selector-button {
+  margin-inline-end: 12px;
+  padding: 9px 16px;
+  border: 1px solid #cbd8e9;
+  border-radius: 10px;
+  background: var(--white);
+  color: var(--navy);
+  font: 650 15px/1.35 var(--font-body);
+  cursor: pointer;
+}
 a {
   color: var(--blue);
 }
@@ -33,9 +47,15 @@ a:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
+textarea:focus-visible,
 summary:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 4px;
+}
+/* Títulos recebem foco só por código, para o leitor de tela anunciar a etapa.
+   Eles não são controles: o contorno do navegador parecia um campo quebrado. */
+:is(h1, h2, h3)[tabindex='-1']:focus {
+  outline: none;
 }
 .skip-link {
   position: absolute;
@@ -489,10 +509,10 @@ summary:focus-visible {
 .password-wrap {
   position: relative;
 }
-.auth-form .password-wrap input {
+.password-wrap input {
   padding-right: 83px;
 }
-.auth-form .password-toggle {
+.password-wrap .password-toggle {
   position: absolute;
   right: 5px;
   top: 5px;
@@ -500,6 +520,9 @@ summary:focus-visible {
   margin: 0;
   padding: 8px 11px;
   font-size: 13px;
+}
+.declaration-field .password-toggle {
+  top: 2px;
 }
 .field-error {
   font-size: 14px;

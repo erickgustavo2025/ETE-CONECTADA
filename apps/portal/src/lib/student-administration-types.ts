@@ -38,6 +38,10 @@ export type StudentAdminResult = {
   pageSize: number;
   created?: boolean;
 };
+export type SchoolClassName = {
+  mode: 'INTEGRADO' | 'SUBSEQUENTE';
+  className: string;
+};
 export type SchoolClassSummary = {
   stage?: number | null;
   mode: 'INTEGRADO' | 'SUBSEQUENTE';
