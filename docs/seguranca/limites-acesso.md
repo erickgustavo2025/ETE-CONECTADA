@@ -10,15 +10,15 @@ O portal recusa rajadas no servidor, antes de verificar senha, filiação ou tok
 | Solicitação de recuperação                        | 5 tentativas por e-mail, exista conta ou não | 15 minutos |
 | Confirmação de recuperação                        | 10 tentativas por token                      | 5 minutos  |
 
-Há também um orçamento global de 600 entradas por minuto, somando essas rotas. Ele contém trabalho no banco e no cálculo de senha diante de rotação de identificadores. O limite adicional por conta não cobra o orçamento global novamente. As janelas começam na primeira tentativa; uma requisição recusada não estende a pausa individual. Requisições inválidas recusadas na validação inicial continuam sujeitas ao limite de corpo de 4 KB.
+Há também um orçamento global de 600 entradas por minuto, somando essas rotas. Emitir a declaração e abrir o PDF usam outro orçamento, de 120 por minuto para a escola inteira. Ele contém trabalho no banco e no cálculo de senha diante de rotação de identificadores. O limite adicional por conta não cobra o orçamento global novamente. As janelas começam na primeira tentativa; uma requisição recusada não estende a pausa individual. Requisições inválidas recusadas na validação inicial continuam sujeitas ao limite de corpo de 4 KB.
 
 CPF e e-mail que pertencem à mesma conta compartilham o limite dessa conta. Um login correto limpa os contadores individuais dos dois identificadores, depois da criação de sessão conferida. A recuperação confirmada também os limpa na transação que troca a senha e revoga as sessões e tokens antigos. O orçamento global permanece. Os controles anteriores de envio da recuperação — intervalo e quantidade de links — continuam valendo.
 
 ## Armazenamento e tempo
 
-Os contadores ficam no PostgreSQL existente, compartilhados entre processos e reinícios. A admissão é uma transação curta com lock de um estado técnico; cálculo de senha e envio de e-mail ficam fora dela. Falha do armazenamento recusa a operação com erro genérico; não há fallback que libere acesso.
+Os contadores ficam no PostgreSQL existente, compartilhados entre processos e reinícios. A admissão é uma única instrução SQL, que cobra o orçamento global e depois o individual. Ela é atômica e segura a linha global só dentro do banco, sem esperar a rede; cálculo de senha e envio de e-mail ficam fora dela. Falha do armazenamento recusa a operação com erro genérico; não há fallback que libere acesso.
 
-As chaves dos contadores são HMAC-SHA256, com material aleatório persistente criado pela migração. Não se guardam CPF, e-mail, filiação, senha ou token puro nessas tabelas. Isso é pseudonimização, não anonimização nem criptografia do banco: quem comprometer também o material da chave pode testar hipóteses de identificadores. A conta do banco precisa das restrições de acesso e backup previstas para produção.
+As chaves dos contadores são HMAC-SHA256, com material aleatório persistente criado pela migração. O portal guarda esse material em memória e cada admissão confere se ele ainda é o do banco. Não se guardam CPF, e-mail, filiação, senha ou token puro nessas tabelas. Isso é pseudonimização, não anonimização nem criptografia do banco: quem comprometer também o material da chave pode testar hipóteses de identificadores. A conta do banco precisa das restrições de acesso e backup previstas para produção.
 
 O limite de cardinalidade é de 20 mil contadores ativos ou ainda não coletados. Uma coleta remove expirados no máximo uma vez por minuto, quando há requisições. Os cálculos e gravações de tempo usam epoch e funções SQL do PostgreSQL, evitando diferenças de fuso na representação de timestamps pelo driver. O comportamento geral de datas do restante da aplicação segue a revisão EC-119.
 
