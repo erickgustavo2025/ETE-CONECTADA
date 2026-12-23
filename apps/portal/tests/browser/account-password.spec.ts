@@ -106,6 +106,16 @@ test('titular altera a senha e precisa entrar novamente', async ({ page }) => {
     });
     expect(current.status()).toBe(200);
     expect(await env.db.accountSecurityEvent.count()).toBe(1);
+
+    // O login acima deixou a sessão no navegador; encerra em todos os aparelhos.
+    await page.goto(env.base + '/conta');
+    await page
+      .getByRole('button', { name: 'Sair de todos os aparelhos' })
+      .click();
+    await expect(page).toHaveURL(/\/login$/);
+    expect(
+      await env.db.session.count({ where: { accountId: account.id } }),
+    ).toBe(0);
   } finally {
     await env.close();
   }
