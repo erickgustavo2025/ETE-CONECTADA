@@ -4,6 +4,7 @@ import {
   decodePDFRawStream,
   PDFArray,
   PDFDocument,
+  PDFName,
   PDFRawStream,
 } from 'pdf-lib';
 import sharp from 'sharp';
@@ -233,4 +234,23 @@ test('falha de conteúdo no segundo PDF identifica o item e não entrega lote pa
     (error: unknown) =>
       error instanceof DeclarationValidationError && error.itemIndex === 1,
   );
+});
+test('logo do governo entra no PDF sem perder nenhum pixel', async () => {
+  const pdf = await PDFDocument.load(
+    await createDeclarationPdf(student, fields),
+  );
+  const images = pdf.context
+    .enumerateIndirectObjects()
+    .map(([, object]) => object)
+    .filter(
+      (object): object is PDFRawStream =>
+        object instanceof PDFRawStream &&
+        object.dict.get(PDFName.of('Subtype')) === PDFName.of('Image'),
+    );
+  assert.equal(images.length, 1);
+  const { data } = await sharp('public/images/governo.png')
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  assert.ok(Buffer.from(decodePDFRawStream(images[0]).decode()).equals(data));
 });

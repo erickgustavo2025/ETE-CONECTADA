@@ -147,15 +147,13 @@ async function handlePOST(request: Request) {
         { status: 401 },
       );
     const deviceId = known ? device?.id : undefined;
-    await db.$transaction((tx) =>
-      deviceId
-        ? clearDeviceAttempts(tx, deviceId)
-        : clearLoginAttempts(tx, {
-            id: row.id,
-            email: row.email,
-            cpf: row.student?.cpf ?? null,
-          }),
-    );
+    if (deviceId) await clearDeviceAttempts(db, deviceId);
+    else
+      await clearLoginAttempts(db, {
+        id: row.id,
+        email: row.email,
+        cpf: row.student?.cpf ?? null,
+      });
     const devicePass = createDevicePass(await deviceKey(db), row, deviceId);
     const sessionFinished = performance.now();
     const response = NextResponse.json({ ok: true });

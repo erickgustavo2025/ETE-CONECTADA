@@ -7,6 +7,7 @@ import { requestPasswordReset } from '../src/lib/password-reset';
 import {
   consumeAccessAttempt,
   accessBucketCapacity,
+  accessBucketReserve,
 } from '../src/lib/access-throttle';
 import { openTestEnvironment, reportTestFailure } from './test-environment';
 
@@ -481,6 +482,56 @@ async function main() {
     console.log(
       'OK: janela global, teto de cardinalidade e coleta de expirados.',
     );
+
+    const fillUntil = async (total: number) => {
+      const missing = total - (await db.accessAttemptBucket.count());
+      await db.$executeRaw`INSERT INTO access_attempt_buckets (key, used, window_started_at, expires_at)
+        SELECT md5('vaga-a-' || n::text) || md5('vaga-b-' || n::text), 1, now(), now() + interval '15 minutes'
+        FROM generate_series(1, ${missing}::integer) n`;
+    };
+    const together = async (prefix: string) =>
+      (
+        await Promise.all(
+          Array.from({ length: 40 }, (_, n) =>
+            consumeAccessAttempt(db, 'login', `${prefix}-${n}`),
+          ),
+        )
+      ).filter((decision) => decision.allowed).length;
+    // Repete porque a disputa pela última vaga depende do momento.
+    for (let round = 0; round < 5; round++) {
+      await clear();
+      await consumeAccessAttempt(db, 'login', 'vaga-inicial');
+      await fillUntil(accessBucketCapacity - 5);
+      assert.equal(
+        await together(`disputa-${round}`),
+        5,
+        'Só entram as tentativas que cabem nas vagas restantes.',
+      );
+      assert.equal(await db.accessAttemptBucket.count(), accessBucketCapacity);
+    }
+    assert.equal(
+      (await consumeAccessAttempt(db, 'login', 'vaga-inicial')).allowed,
+      true,
+      'Quem já tem contador continua sendo atendido com a tabela cheia.',
+    );
+    // Uma vaga só, e o contador global ainda não existe: os dois não cabem.
+    await clear();
+    await fillUntil(accessBucketCapacity - 1);
+    assert.equal(
+      (await consumeAccessAttempt(db, 'login', 'sem-vaga')).allowed,
+      false,
+    );
+    assert.equal(await db.accessAttemptBucket.count(), accessBucketCapacity);
+    // Na passagem para a contagem exclusiva, ninguém é recusado à toa.
+    await clear();
+    await consumeAccessAttempt(db, 'login', 'vaga-inicial');
+    await fillUntil(accessBucketCapacity - accessBucketReserve - 3);
+    assert.equal(await together('passagem'), 40);
+    assert.equal(
+      await db.accessAttemptBucket.count(),
+      accessBucketCapacity - accessBucketReserve + 37,
+    );
+    console.log('OK: teto respeitado com tentativas simultâneas.');
 
     await clear();
     await consumeAccessAttempt(db, 'login', 'rollback-prime');

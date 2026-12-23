@@ -15,7 +15,8 @@ export function getDb(): PrismaClient {
   const adapter = new PrismaPg({
     connectionString: utcPostgresUrl(connectionString, process.env.PGOPTIONS),
     onConnect: assertPortalDatabaseRole,
-    max: 5,
+    // O menor banco do Neon aceita cerca de 105 conexões diretas.
+    max: 15,
     connectionTimeoutMillis: 15000,
     idleTimeoutMillis: 60000,
   });

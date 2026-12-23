@@ -78,7 +78,7 @@ npm run test:db --workspace @ete-conectada/portal
 
 `test:db` exige configuração e identidade do banco descartável. Inicia seu próprio portal em loopback/porta livre, com e-mail desativado, e encerra o processo ao terminar. `TEST_BASE_URL` não é aceito. Cria um aluno sintético temporário e remove somente esse aluno ao terminar. Verifica concorrência na reivindicação, confirmação única, login CPF/e-mail, sessão e logout.
 
-O runtime limita o pool a cinco conexões com espera de conexão de 15 segundos. Guarde a credencial fora do Git.
+O runtime limita o pool a 15 conexões com espera de conexão de 15 segundos. Guarde a credencial fora do Git.
 
 ## Solicitações de declaração
 

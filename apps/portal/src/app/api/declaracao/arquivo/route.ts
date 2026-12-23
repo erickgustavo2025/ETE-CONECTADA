@@ -1,3 +1,4 @@
+import { logUnexpectedError } from '@/lib/unexpected-error';
 import { withApiCanonicalPath } from '@/lib/api-route';
 import { getDb } from '@/lib/db';
 import { currentSession } from '@/lib/session';
@@ -72,6 +73,8 @@ async function handlePOST(request: Request) {
       },
     });
   } catch (error) {
+    if (!(error instanceof PdfArchiveError))
+      logUnexpectedError('abrir a declaração', error);
     return Response.json(
       {
         error:
