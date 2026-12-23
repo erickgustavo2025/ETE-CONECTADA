@@ -8,6 +8,7 @@ import {
 } from '@/lib/audit-history-input';
 import { useClientReady } from './use-client-ready';
 import styles from './document-registry.module.css';
+import history from './audit-history.module.css';
 
 const categoryLabel: Record<AuditCategory, string> = {
   ACESSO: 'Acesso',
@@ -67,11 +68,73 @@ function formatTime(value: string) {
     : 'Data indisponível';
 }
 
+const hour = new Intl.DateTimeFormat('pt-BR', {
+  timeStyle: 'short',
+  timeZone: 'America/Recife',
+});
+function formatHour(value: AuditPage['events'][number]['at']) {
+  const date = new Date(value);
+  return Number.isFinite(date.valueOf()) ? hour.format(date) : '';
+}
+
 // Datas no fuso da escola, no formato do campo de data (aaaa-mm-dd).
+const isoDay = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Recife',
+});
 function recifeDay(offset: number) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'America/Recife',
-  }).format(new Date(Date.now() + offset * 86_400_000));
+  return isoDay.format(new Date(Date.now() + offset * 86_400_000));
+}
+// A lista chega da ação mais nova para a mais antiga; cada dia vira um grupo.
+function groupByDay(events: AuditPage['events']) {
+  const groups: { day: string; events: AuditPage['events'] }[] = [];
+  for (const event of events) {
+    const date = new Date(event.at);
+    const day = Number.isFinite(date.valueOf()) ? isoDay.format(date) : '';
+    const last = groups.at(-1);
+    if (last?.day === day) last.events.push(event);
+    else groups.push({ day, events: [event] });
+  }
+  return groups;
+}
+const longDay = new Intl.DateTimeFormat('pt-BR', {
+  weekday: 'long',
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+function dayLabel(day: string) {
+  if (!day) return 'Data indisponível';
+  if (day === recifeDay(0)) return 'Hoje';
+  if (day === recifeDay(-1)) return 'Ontem';
+  const label = longDay.format(new Date(day + 'T00:00:00Z'));
+  return label[0].toLocaleUpperCase('pt-BR') + label.slice(1);
+}
+const categoryIcon: Record<AuditCategory, string> = {
+  ACESSO:
+    'M7 11h10a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-6a2 2 0 0 1 2-2M8 11V7a4 4 0 0 1 8 0v4',
+  MATRICULA: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21a8 8 0 0 1 16 0',
+  IMPORTACAO: 'M12 16V5M7 10l5-5 5 5M4 16v3h16v-3',
+  CALENDARIO:
+    'M5 5h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M3 10h18M8 3v4M16 3v4',
+  DECLARACAO: 'M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6',
+};
+function CategoryIcon({ category }: { category: AuditCategory }) {
+  return (
+    <svg
+      aria-hidden="true"
+      width="21"
+      height="21"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d={categoryIcon[category]} />
+    </svg>
+  );
 }
 const quickRanges: [string, number][] = [
   ['Hoje', 0],
@@ -241,12 +304,8 @@ export function AuditHistory() {
       </form>
       <div role="status">
         {pending && <p>Consultando histórico…</p>}
-        {result && (
-          <p>
-            {result.events.length
-              ? `Página ${page}`
-              : 'Nenhuma ação encontrada. Ajuste os filtros e busque novamente.'}
-          </p>
+        {result && !result.events.length && (
+          <p>Nenhuma ação encontrada. Ajuste os filtros e busque novamente.</p>
         )}
       </div>
       {error && (
@@ -263,57 +322,82 @@ export function AuditHistory() {
       )}
       {result && (
         <>
-          <ol className={styles.rows} aria-label="Ações registradas">
-            {result.events.map((event) => (
-              <li
-                className={styles.row}
-                key={`${event.category}:${event.id}:${event.action}`}
-              >
-                <time dateTime={event.at}>{formatTime(event.at)}</time>
-                <h2>{actionLabel[event.action] ?? 'Ação registrada'}</h2>
-                <p>
-                  {[
-                    event.student,
-                    event.registration
-                      ? `Matrícula ${event.registration}`
-                      : null,
-                    event.subject,
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || categoryLabel[event.category]}
-                </p>
-                <p>
-                  {event.automatic
-                    ? 'Execução automática.'
-                    : event.actor
-                      ? `Responsável: ${event.actor}`
-                      : 'Responsável indisponível.'}
-                  {event.automatic && event.confirmedAt && (
-                    <>
-                      {' '}
-                      Confirmação anterior{' '}
-                      {event.confirmedBy
-                        ? `por ${event.confirmedBy} `
-                        : ''}em {formatTime(event.confirmedAt)}.
-                    </>
-                  )}
-                </p>
-                {event.reason && <p>{event.reason}</p>}
-                <details>
-                  <summary>Referência do registro</summary>
-                  <p>Registro {event.id}</p>
-                  {event.operation !== event.id && (
-                    <p>Operação {event.operation}</p>
-                  )}
-                  {event.correctsEventId && (
-                    <p>Corrige o registro {event.correctsEventId}.</p>
-                  )}
-                </details>
+          <ol className={history.days} aria-label="Ações registradas">
+            {groupByDay(result.events).map((group) => (
+              <li key={group.day}>
+                <h2 className={history.day}>{dayLabel(group.day)}</h2>
+                <ol className={history.events}>
+                  {group.events.map((event) => (
+                    <li
+                      className={history.event}
+                      key={`${event.category}:${event.id}:${event.action}`}
+                    >
+                      <span
+                        className={history.icon}
+                        data-category={event.category}
+                        title={categoryLabel[event.category]}
+                      >
+                        <CategoryIcon category={event.category} />
+                      </span>
+                      <div>
+                        <div className={history.head}>
+                          <h3>
+                            {actionLabel[event.action] ?? 'Ação registrada'}
+                          </h3>
+                          <time dateTime={String(event.at)}>
+                            {formatHour(event.at)}
+                          </time>
+                        </div>
+                        <p>
+                          {[
+                            event.student,
+                            event.registration
+                              ? `Matrícula ${event.registration}`
+                              : null,
+                            event.subject,
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || categoryLabel[event.category]}
+                        </p>
+                        <p className={history.actor}>
+                          {event.automatic
+                            ? 'Execução automática.'
+                            : event.actor
+                              ? `Responsável: ${event.actor}`
+                              : 'Responsável indisponível.'}
+                          {event.automatic && event.confirmedAt && (
+                            <>
+                              {' '}
+                              Confirmação anterior{' '}
+                              {event.confirmedBy
+                                ? `por ${event.confirmedBy} `
+                                : ''}
+                              em {formatTime(event.confirmedAt)}.
+                            </>
+                          )}
+                        </p>
+                        {event.reason && (
+                          <p className={history.reason}>{event.reason}</p>
+                        )}
+                        <details className={history.reference}>
+                          <summary>Referência do registro</summary>
+                          <p>Registro {event.id}</p>
+                          {event.operation !== event.id && (
+                            <p>Operação {event.operation}</p>
+                          )}
+                          {event.correctsEventId && (
+                            <p>Corrige o registro {event.correctsEventId}.</p>
+                          )}
+                        </details>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
               </li>
             ))}
           </ol>
           {(page > 1 || result.hasNext) && (
-            <nav aria-label="Páginas do histórico" className={styles.actions}>
+            <nav aria-label="Páginas do histórico" className={history.pages}>
               <button
                 type="button"
                 className="ete-button ete-button--secondary"
@@ -324,6 +408,7 @@ export function AuditHistory() {
               >
                 Página anterior
               </button>
+              <span>Página {page}</span>
               <button
                 type="button"
                 className="ete-button ete-button--secondary"
