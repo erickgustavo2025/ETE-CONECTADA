@@ -271,6 +271,26 @@ async function main() {
       429,
       'O aparelho conhecido também tem limite.',
     );
+    // Com a conta livre, o aparelho não ganha outras dez tentativas pela cota comum.
+    await clear();
+    for (let n = 0; n < 10; n++)
+      assert.equal(
+        (await login(a.email, wrong, { Cookie: device })).status,
+        401,
+      );
+    const paused = await login(a.email, wrong, { Cookie: device });
+    assert.equal(
+      paused.status,
+      429,
+      'Depois de dez erros, o aparelho conhecido espera.',
+    );
+    const pause = Number(paused.headers.get('retry-after'));
+    assert.ok(pause > 60 && pause <= 300);
+    assert.equal(
+      (await login(a.email, password)).status,
+      200,
+      'A pausa do aparelho não gasta as tentativas da conta.',
+    );
     await clear();
     for (let n = 0; n < 10; n++)
       assert.equal((await login(b.email, wrong)).status, 401);
