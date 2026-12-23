@@ -59,10 +59,7 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
         exact: true,
       })
       .click();
-    const student = row.getByRole('form', {
-      name: 'Cadastro individual',
-      exact: true,
-    });
+    const student = page.getByRole('dialog', { name: 'Adicionar aluno' });
     await student
       .getByLabel('Nome completo do aluno')
       .fill('Aluna Fictícia de Teste');

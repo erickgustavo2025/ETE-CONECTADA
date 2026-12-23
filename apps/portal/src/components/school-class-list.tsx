@@ -192,10 +192,10 @@ export default function SchoolClassList({
           }}
         />
       )}
-      {editing === 'class' && (
+      {editing && (
         <ManualSchoolForm
-          key={mode}
           mode={mode}
+          target={editing === 'class' ? undefined : editing}
           onClose={() => setEditing(null)}
           onSaved={saved}
         />
@@ -233,7 +233,6 @@ export default function SchoolClassList({
               {result.classes.map((row) => (
                 <li
                   className={cards.card}
-                  data-editing={editing === row}
                   key={JSON.stringify([
                     row.className,
                     row.periodLabel,
@@ -357,16 +356,6 @@ export default function SchoolClassList({
                         mode={mode}
                         target={row}
                         onClose={() => setImporting(null)}
-                        onSaved={saved}
-                      />
-                    </div>
-                  )}
-                  {editing === row && (
-                    <div className={cards.form}>
-                      <ManualSchoolForm
-                        mode={mode}
-                        target={row}
-                        onClose={() => setEditing(null)}
                         onSaved={saved}
                       />
                     </div>

@@ -90,10 +90,6 @@
   box-shadow: 0 16px 40px #0a203f1a;
   transform: translateY(-2px);
 }
-.card[data-editing='true'] {
-  grid-column: 1 / -1;
-  transform: none;
-}
 
 .coverWrap {
   position: relative;
