@@ -1,3 +1,4 @@
+import { logUnexpectedError } from './unexpected-error';
 import { validitySelect, documentStanding } from './document-validity';
 import { RequestError } from './request-error';
 export { RequestError } from './request-error';
@@ -354,6 +355,7 @@ export function requestFailure(error: unknown) {
     return { error: error.message, status: error.status };
   if (error instanceof DeclarationValidationError)
     return { error: error.message, status: 422 };
+  logUnexpectedError('atender a solicitação', error);
   return {
     error:
       'Não foi possível concluir. Seus dados foram preservados; tente novamente.',

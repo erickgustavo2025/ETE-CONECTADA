@@ -1,13 +1,18 @@
 import {
+  degrees,
+  drawImage,
   PDFDocument,
+  PDFRawStream,
   rgb,
   type PDFFont,
-  type PDFImage,
   type PDFPage,
+  type PDFRef,
 } from 'pdf-lib';
 import fontkit from '@pdf-lib/fontkit';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
+import { deflate } from 'node:zlib';
 import sharp from 'sharp';
 import { drawDeclarationQr, type PdfVerification } from './declaration-qr';
 import { declarationValidityNotice } from './declaration-expiration';
@@ -30,14 +35,63 @@ import {
   type DeclarationFields,
 } from './declarations';
 
-let assets: Promise<Buffer[]> | undefined;
+type Logo = { width: number; height: number; compressed: Buffer };
+let assets: Promise<[Buffer, Buffer, Logo]> | undefined;
+
+// Comprime os pixels uma vez. O embedPng refaz isso em cada declaração.
+async function compressLogo(bytes: Buffer): Promise<Logo> {
+  const { data, info } = await sharp(bytes)
+    .toColourspace('srgb')
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return {
+    width: info.width,
+    height: info.height,
+    compressed: await promisify(deflate)(data, { level: 9 }),
+  };
+}
+
+function embedLogo(pdf: PDFDocument, logo: Logo) {
+  return pdf.context.register(
+    PDFRawStream.of(
+      pdf.context.obj({
+        Type: 'XObject',
+        Subtype: 'Image',
+        Width: logo.width,
+        Height: logo.height,
+        ColorSpace: 'DeviceRGB',
+        BitsPerComponent: 8,
+        Filter: 'FlateDecode',
+        Length: logo.compressed.length,
+      }),
+      logo.compressed,
+    ),
+  );
+}
+
+function drawLogo(
+  page: PDFPage,
+  logo: PDFRef,
+  position: { x: number; y: number; width: number; height: number },
+) {
+  page.pushOperators(
+    ...drawImage(page.node.newXObject('Logo', logo), {
+      ...position,
+      rotate: degrees(0),
+      xSkew: degrees(0),
+      ySkew: degrees(0),
+    }),
+  );
+}
+
 function loadAssets() {
   assets ??= Promise.all([
     readFile(path.join(process.cwd(), 'src/assets/fonts/DejaVuSans.ttf')),
     readFile(path.join(process.cwd(), 'src/assets/fonts/DejaVuSans-Bold.ttf')),
     // A imagem fornecida tem extensão .png, mas seus bytes são WebP.
     readFile(path.join(process.cwd(), 'public/images/governo.png')).then(
-      (bytes) => sharp(bytes).png().toBuffer(),
+      compressLogo,
     ),
   ]).catch((error) => {
     assets = undefined;
@@ -99,7 +153,7 @@ async function drawConfiguredModel(
   page: PDFPage,
   font: PDFFont,
   heading: PDFFont,
-  logo: PDFImage,
+  logo: PDFRef,
   model: DeclarationModelForPdf,
   body: DeclarationBodyParts,
   socialName: string,
@@ -146,7 +200,7 @@ async function drawConfiguredModel(
     headerHeight - 8,
     Math.floor(headerWidth * 0.29),
   );
-  page.drawImage(logo, {
+  drawLogo(page, logo, {
     x: headerX + 4,
     y: top('header') - 4 - logoSize,
     width: logoSize,
@@ -269,7 +323,7 @@ export async function createDeclarationModelPreview(
   pdf.registerFontkit(fontkit);
   const font = await pdf.embedFont(regular, { subset: true });
   const heading = await pdf.embedFont(bold, { subset: true });
-  const logo = await pdf.embedPng(government);
+  const logo = embedLogo(pdf, government);
   const page = pdf.addPage([declarationPage.width, declarationPage.height]);
   drawModelWatermark(
     page,
@@ -357,7 +411,7 @@ export async function createDeclarationsPdf(
   pdf.registerFontkit(fontkit);
   const font = await pdf.embedFont(regular, { subset: true });
   const heading = await pdf.embedFont(bold, { subset: true });
-  const logo = await pdf.embedPng(government);
+  const logo = embedLogo(pdf, government);
   const margin = 45;
   const width = 505.28;
   const school = items.every((item) => item.verification?.purpose === 'SCHOOL');
@@ -413,7 +467,7 @@ export async function createDeclarationsPdf(
             color: rgb(0.35, 0.35, 0.35),
           },
         );
-      page.drawImage(logo, { x: 35, y: 641, width: 145, height: 145 });
+      drawLogo(page, logo, { x: 35, y: 641, width: 145, height: 145 });
       page.drawText('Secretaria de Educação', {
         x: 190,
         y: 742,

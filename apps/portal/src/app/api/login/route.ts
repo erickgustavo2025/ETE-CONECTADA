@@ -118,13 +118,11 @@ async function handlePOST(request: Request) {
         },
         { status: 401 },
       );
-    await db.$transaction((tx) =>
-      clearLoginAttempts(tx, {
-        id: row.id,
-        email: row.email,
-        cpf: row.student?.cpf ?? null,
-      }),
-    );
+    await clearLoginAttempts(db, {
+      id: row.id,
+      email: row.email,
+      cpf: row.student?.cpf ?? null,
+    });
     const sessionFinished = performance.now();
     const response = NextResponse.json({ ok: true });
     const cookie = sessionCookiePolicy();
