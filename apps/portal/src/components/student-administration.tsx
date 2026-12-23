@@ -9,6 +9,7 @@ import { newRequestKey } from '@/lib/request-key';
 import { useFormValidation } from './use-form-validation';
 import type {
   AdminStudent,
+  SchoolClassName,
   StudentAdminResult,
 } from '@/lib/student-administration-types';
 import type {
@@ -139,6 +140,10 @@ export default function StudentAdministration() {
     [uncertain, setUncertain] = useState(false),
     [conflict, setConflict] = useState(false),
     [message, setMessage] = useState('');
+  // `catalogue` muda quando a secretaria inclui turma ou aluno nesta tela.
+  const [classNames, setClassNames] = useState<SchoolClassName[] | null>(null),
+    [classNamesFailed, setClassNamesFailed] = useState(false),
+    [catalogue, setCatalogue] = useState(0);
   const resultHeading = useRef<HTMLHeadingElement>(null);
   const detailDialog = useRef<HTMLDialogElement>(null),
     detailTrigger = useRef<HTMLElement | null>(null);
@@ -179,6 +184,27 @@ export default function StudentAdministration() {
     setFilters(next);
     setApplied(next);
   }, []);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/secretaria/alunos/administracao', {
+      method: 'POST',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ operation: 'classNames' }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]),
+    })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.classes)) throw new Error();
+        if (controller.signal.aborted) return;
+        setClassNames(data.classes);
+        setClassNamesFailed(false);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setClassNamesFailed(true);
+      });
+    return () => controller.abort();
+  }, [catalogue]);
   useEffect(() => {
     if (!applied) return;
     const controller = new AbortController();
@@ -451,8 +477,7 @@ export default function StudentAdministration() {
           </label>
           <label className="declaration-field">
             Turma
-            <input
-              maxLength={120}
+            <select
               value={filters.className}
               onChange={(e) =>
                 setFilters({
@@ -462,14 +487,43 @@ export default function StudentAdministration() {
                   courseLabel: '',
                 })
               }
-              list="student-classes"
-              placeholder="Ex.: 1 A DS ou 1ads"
-            />
-            <datalist id="student-classes">
-              {(results?.classes ?? []).map((name) => (
-                <option key={name} value={name} />
-              ))}
-            </datalist>
+            >
+              <option value="">Todas as turmas</option>
+              {/* Turma aberta pelo cartão que ainda não está na lista. */}
+              {filters.className &&
+                !classNames?.some(
+                  (row) =>
+                    row.className === filters.className &&
+                    (!filters.mode || row.mode === filters.mode),
+                ) && (
+                  <option value={filters.className}>{filters.className}</option>
+                )}
+              {(['INTEGRADO', 'SUBSEQUENTE'] as const)
+                .filter((mode) => !filters.mode || mode === filters.mode)
+                .map((mode) => {
+                  const options = (classNames ?? [])
+                    .filter((row) => row.mode === mode)
+                    .map((row) => (
+                      <option key={row.className} value={row.className}>
+                        {row.className}
+                      </option>
+                    ));
+                  return options.length ? (
+                    <optgroup
+                      key={mode}
+                      label={mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente'}
+                    >
+                      {options}
+                    </optgroup>
+                  ) : null;
+                })}
+            </select>
+            {classNamesFailed && (
+              <span role="status">
+                A lista não carregou. Abra a turma pelos cartões abaixo ou
+                atualize a página.
+              </span>
+            )}
           </label>
           <label className="declaration-field">
             Situação
@@ -696,6 +750,7 @@ export default function StudentAdministration() {
         </section>
       )}
       <SchoolClassList
+        onChanged={() => setCatalogue((n) => n + 1)}
         onConfirmed={() => {
           if (applied) setRefresh((n) => n + 1);
         }}

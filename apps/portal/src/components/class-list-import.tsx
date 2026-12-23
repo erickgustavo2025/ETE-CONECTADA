@@ -1,11 +1,12 @@
 'use client';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import {
   parseClassListPaste,
   type PastedStudent,
 } from '@/lib/class-list-paste';
 import type { SchoolClassSummary } from '@/lib/student-administration-types';
-import styles from './document-registry.module.css';
+import FormDialog from './form-dialog';
+import styles from './form-dialog.module.css';
 
 type Row = {
   line: number;
@@ -40,10 +41,6 @@ export default function ClassListImport({
   const [token, setToken] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    area.current?.focus();
-  }, []);
 
   function reset(next: string) {
     setText(next);
@@ -126,90 +123,108 @@ export default function ClassListImport({
 
   const blocked = rows?.filter((row) => row.problem) ?? [];
   return (
-    <form
-      onSubmit={submit}
-      aria-label="Importar lista de alunos"
-      className={styles.row}
+    <FormDialog
+      title="Importar lista de alunos"
+      subtitle={
+        <>
+          <strong>{target.className}</strong> · {target.periodLabel}
+        </>
+      }
+      busy={busy}
+      onClose={onClose}
     >
-      <h3>Importar lista para a turma {target.className}</h3>
-      <p>
-        Copie as linhas da planilha (Excel ou Google Planilhas) e cole abaixo,
-        um aluno por linha, nesta ordem: <strong>matrícula</strong>,{' '}
-        <strong>nome completo</strong>, <strong>data de nascimento</strong>{' '}
-        (dia/mês/ano) e, se constarem, <strong>pai ou mãe</strong> e{' '}
-        <strong>outro responsável</strong>. A linha de títulos pode vir junto:
-        ela é ignorada. Até 80 alunos por vez.
-      </p>
-      <fieldset disabled={busy} className={styles.filters}>
-        <label className={styles.wide} style={{ display: 'grid', gap: '8px' }}>
-          Lista de alunos
-          <textarea
-            ref={area}
-            name="students"
-            rows={8}
-            value={text}
-            onChange={(e) => reset(e.target.value)}
-            spellCheck={false}
-            style={{ width: '100%', minHeight: '10rem' }}
-            autoComplete="off"
-            placeholder={
-              '9900306\tNome Completo do Aluno\t06/06/2008\tNome da Mãe'
-            }
-          />
-        </label>
-      </fieldset>
-      {problems.length > 0 && (
-        <div role="alert">
-          <p>Corrija a lista e confira de novo:</p>
-          <ul>
-            {problems.slice(0, 10).map((problem) => (
-              <li key={problem}>{problem}</li>
-            ))}
-          </ul>
-          {problems.length > 10 && <p>E mais {problems.length - 10} linhas.</p>}
-        </div>
-      )}
-      {error && <p role="alert">{error}</p>}
-      {rows && (
-        <section aria-label="Conferência da lista">
-          <p role="status">
-            {blocked.length
-              ? `${blocked.length} ${blocked.length === 1 ? 'linha precisa' : 'linhas precisam'} de conferência. Nada foi gravado: corrija e confira de novo.`
-              : `${rows.length} ${rows.length === 1 ? 'aluno conferido' : 'alunos conferidos'}. Nada foi gravado ainda.`}
+      <form onSubmit={submit} aria-label="Importar lista de alunos">
+        <div className={styles.help}>
+          <p>
+            Copie as linhas da planilha (Excel ou Google Planilhas) e cole
+            abaixo, um aluno por linha, nesta ordem:
           </p>
-          <ul>
-            {rows.map((row) => (
-              <li key={row.line}>
-                <strong>
-                  {row.line}. {row.fullName}
-                </strong>{' '}
-                ({row.registration}): {row.problem ?? actionText[row.action]}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      <div className={styles.actions}>
-        <button
-          disabled={busy || (!!rows && !token)}
-          type="submit"
-          className="ete-button"
-        >
-          {busy
-            ? 'Aguarde…'
-            : rows && token
-              ? `Incluir ${rows.length} ${rows.length === 1 ? 'aluno' : 'alunos'} na turma`
-              : 'Conferir lista'}
-        </button>
-        <button
-          disabled={busy}
-          type="button"
-          className="ete-button ete-button--secondary"
-          onClick={onClose}
-        >
-          Fechar importação
-        </button>
-      </div>
-    </form>
+          <ol>
+            <li>Matrícula</li>
+            <li>Nome completo</li>
+            <li>Data de nascimento (dia/mês/ano)</li>
+            <li>Pai ou mãe, se constar</li>
+            <li>Outro responsável, se constar</li>
+          </ol>
+          <p>Até 80 alunos por vez. A linha de títulos pode vir junto.</p>
+        </div>
+        <fieldset disabled={busy} className={styles.fields}>
+          <label className={'declaration-field ' + styles.wide}>
+            Lista de alunos
+            <textarea
+              name="students"
+              rows={8}
+              value={text}
+              onChange={(e) => reset(e.target.value)}
+              spellCheck={false}
+              autoComplete="off"
+              placeholder={
+                '9900306\tNome Completo do Aluno\t06/06/2008\tNome da Mãe'
+              }
+            />
+          </label>
+        </fieldset>
+        {problems.length > 0 && (
+          <div role="alert" className={styles.error}>
+            Corrija a lista e confira de novo:
+            <ul>
+              {problems.slice(0, 10).map((problem) => (
+                <li key={problem}>{problem}</li>
+              ))}
+            </ul>
+            {problems.length > 10 && <>E mais {problems.length - 10} linhas.</>}
+          </div>
+        )}
+        {error && (
+          <p role="alert" className={styles.error}>
+            {error}
+          </p>
+        )}
+        {rows && (
+          <section aria-label="Conferência da lista">
+            <p
+              role="status"
+              className={blocked.length ? styles.error : styles.status}
+            >
+              {blocked.length
+                ? `${blocked.length} ${blocked.length === 1 ? 'linha precisa' : 'linhas precisam'} de conferência. Nada foi gravado: corrija e confira de novo.`
+                : `${rows.length} ${rows.length === 1 ? 'aluno conferido' : 'alunos conferidos'}. Nada foi gravado ainda.`}
+            </p>
+            <ul className={styles.rows}>
+              {rows.map((row) => (
+                <li key={row.line} data-problem={!!row.problem}>
+                  <strong>
+                    {row.line}. {row.fullName}
+                  </strong>{' '}
+                  ({row.registration})
+                  <span>{row.problem ?? actionText[row.action]}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className={styles.actions}>
+          <button
+            disabled={busy || (!!rows && !token)}
+            type="submit"
+            className="ete-button"
+          >
+            {busy
+              ? 'Aguarde…'
+              : rows && token
+                ? `Incluir ${rows.length} ${rows.length === 1 ? 'aluno' : 'alunos'} na turma`
+                : 'Conferir lista'}
+          </button>
+          <button
+            disabled={busy}
+            type="button"
+            className="ete-button ete-button--secondary"
+            onClick={onClose}
+          >
+            Voltar
+          </button>
+        </div>
+      </form>
+    </FormDialog>
   );
 }

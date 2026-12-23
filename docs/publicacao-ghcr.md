@@ -28,7 +28,7 @@ O workflow só prossegue se a execução informada for de **Imagens Docker**, ap
 - Usa o `GITHUB_TOKEN` temporário da execução, com `packages: write` somente neste job, mais `contents: read` e `actions: read`. Não usa PAT nem outros segredos.
 - Só roda por execução manual a partir da `main`; PRs e branches não publicam.
 - As imagens não contêm `.env`, banco nem credenciais. `DATABASE_URL`, e-mail e demais configurações entram ao iniciar o container, por mecanismo externo, como descrito em [Imagens Docker](docker.md).
-- Publicar não libera o uso real: cadastro, login e operações de produção do portal continuam bloqueados pela própria aplicação.
+- Publicar não libera o uso real: cadastro, login e operações do portal seguem bloqueados até a configuração do servidor habilitar o acesso, como descrito em [Site e portal no Dokploy](operacao/dokploy.md).
 
 ## Primeira publicação e acesso sem login
 

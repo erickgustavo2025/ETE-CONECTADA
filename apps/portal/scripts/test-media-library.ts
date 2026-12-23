@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import { cleanImage } from '../src/lib/clean-image';
 import { createHash, randomUUID } from 'node:crypto';
 import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -93,24 +95,19 @@ async function main() {
         body: new Uint8Array(bytes),
       });
 
-    // JPEG 32x16 (marcador SOF0) e PNG 40x30, com enchimento até 100 bytes.
-    const jpeg = (fill: number) =>
-      Buffer.concat([
-        Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x11, 0x08]),
-        Buffer.from([0x00, 0x10, 0x00, 0x20, 0x03]),
-        Buffer.alloc(120, fill),
-      ]);
-    const png = () => {
-      const header = Buffer.alloc(24);
-      Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(
-        header,
-      );
-      header.writeUInt32BE(13, 8);
-      header.write('IHDR', 12, 'latin1');
-      header.writeUInt32BE(40, 16);
-      header.writeUInt32BE(30, 20);
-      return Buffer.concat([header, Buffer.alloc(100, 7)]);
-    };
+    // Imagens de verdade: o portal regrava o arquivo antes de guardar.
+    const picture = (width: number, height: number) =>
+      sharp({
+        create: { width, height, channels: 3, background: '#2563eb' },
+      });
+    const jpegBytes = await picture(32, 16)
+      .withExif({ IFD0: { Make: 'CelularFicticio' } })
+      .jpeg()
+      .toBuffer();
+    const pngBytes = await picture(40, 30).png().toBuffer();
+    const jpeg = () => jpegBytes;
+    const png = () => pngBytes;
+    const stored = (await cleanImage(jpegBytes, 'image/jpeg')).bytes;
     const mp4 = (fill: number) =>
       Buffer.concat([
         Buffer.from([0x00, 0x00, 0x00, 0x18]),
@@ -124,7 +121,7 @@ async function main() {
       credit: null,
       public: true,
     };
-    const createImage = (requestKey: string, bytes = jpeg(1), extra = {}) => ({
+    const createImage = (requestKey: string, bytes = jpeg(), extra = {}) => ({
       operation: 'create',
       kind: 'IMAGE',
       requestKey,
@@ -153,7 +150,7 @@ async function main() {
       mime: 'image/jpeg',
       width: 32,
       height: 16,
-      size: jpeg(1).length,
+      size: stored.length,
     });
     assert.equal(created.item.updatedBy, 'Secretaria fictícia da biblioteca');
     const again = await ok(createImage(firstKey));
@@ -164,12 +161,12 @@ async function main() {
 
     // Recusas de conteúdo e de campos.
     await status(createImage(randomUUID(), Buffer.alloc(200, 65)), 422);
-    await status(createImage(randomUUID(), jpeg(1), { altText: 'abc' }), 422);
-    await status(createImage(randomUUID(), jpeg(1), { title: 'x' }), 422);
-    await status(createImage(randomUUID(), jpeg(1), { public: 'sim' }), 400);
-    await status(createImage(randomUUID(), jpeg(1), { extra: 1 }), 400);
+    await status(createImage(randomUUID(), jpeg(), { altText: 'abc' }), 422);
+    await status(createImage(randomUUID(), jpeg(), { title: 'x' }), 422);
+    await status(createImage(randomUUID(), jpeg(), { public: 'sim' }), 400);
+    await status(createImage(randomUUID(), jpeg(), { extra: 1 }), 400);
     await status(
-      createImage(randomUUID(), jpeg(1), { caption: 'a\u0000b' }),
+      createImage(randomUUID(), jpeg(), { caption: 'a\u0000b' }),
       422,
     );
     await status({ operation: 'apagar', mediaId: id }, 400);
@@ -191,7 +188,7 @@ async function main() {
     const publicFile = await fetch(base + '/api/publico/midia/' + id);
     assert.equal(publicFile.status, 200);
     assert.equal(publicFile.headers.get('content-type'), 'image/jpeg');
-    assert.deepEqual(Buffer.from(await publicFile.arrayBuffer()), jpeg(1));
+    assert.deepEqual(Buffer.from(await publicFile.arrayBuffer()), stored);
     assert.equal(
       (await fetch(base + '/api/publico/midia/' + randomUUID())).status,
       404,
@@ -253,7 +250,7 @@ async function main() {
     assert.equal((await fetch(base + '/api/publico/midia/' + id)).status, 404);
     // A versão antiga continua guardada para a secretaria.
     const old = await fetch(privateUrl, { headers: { Cookie: staffCookie } });
-    assert.deepEqual(Buffer.from(await old.arrayBuffer()), jpeg(1));
+    assert.deepEqual(Buffer.from(await old.arrayBuffer()), stored);
 
     // Remover, editar removido, reenviar a remoção e restaurar.
     const removed = await ok({

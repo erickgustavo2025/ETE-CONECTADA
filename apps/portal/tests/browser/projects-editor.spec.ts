@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { openTestEnvironment } from '../../scripts/test-environment';
 import { hashPassword } from '../../src/lib/password';
+import { answerWithKeyboard } from './confirm';
 
 // EC-150: a secretaria cria um projeto com foto liberada, tira outro do
 // site e publica; o conteúdo público passa a trazer a lista nova.
@@ -128,6 +129,35 @@ test('a secretaria cria, oculta e publica projetos com foto da biblioteca', asyn
       visivel: true,
     });
     expect(new URL(page.url()).search).toBe('');
+
+    // Apagar só vale depois de confirmar; Esc mantém o projeto na lista.
+    const remove = added.getByRole('button', { name: 'Apagar projeto' });
+    await added.locator('summary').first().click();
+    await answerWithKeyboard(page, remove, false);
+    await expect(page.locator('form > details')).toHaveCount(4);
+    await expect(remove).toBeFocused();
+    await answerWithKeyboard(page, remove, true);
+    await expect(page.locator('form > details')).toHaveCount(3);
+    await expect(page.getByText('Feira fictícia de saúde')).toHaveCount(0);
+
+    // Outra aba salvou antes: recarregar avisa que a edição será perdida.
+    const api = base + '/api/secretaria/site';
+    const request = (data: object) =>
+      page.request.post(api, { headers: { Origin: base }, data });
+    const { draft } = await (await request({ operation: 'read' })).json();
+    const elsewhere = await request({
+      operation: 'save',
+      revision: draft.revision,
+      content: { ...draft.content, schoolName: 'Escola de outra aba' },
+    });
+    expect(elsewhere.ok()).toBe(true);
+    await page.getByRole('button', { name: 'Salvar rascunho' }).click();
+    await answerWithKeyboard(
+      page,
+      page.getByRole('button', { name: 'Recarregar projetos' }),
+      true,
+    );
+    await expect(page.locator('form > details')).toHaveCount(4);
     const buttons = page.locator('main button:visible');
     for (let i = 0; i < (await buttons.count()); i++) {
       const button = buttons.nth(i);

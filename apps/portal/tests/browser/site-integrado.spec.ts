@@ -66,7 +66,6 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
   page.on('console', (message) => {
     if (message.type() === 'error') consoleErrors.push(message.text());
   });
-  page.on('dialog', (dialog) => void dialog.accept());
   const extra: Browser[] = [];
   const contexts: BrowserContext[] = [];
   try {
@@ -208,6 +207,10 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
 
     // 1e. Publicar: o site mostra curso, projetos, sala e foto.
     await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Publicar' })
+      .click();
     await eventually(async () => {
       await home.goto(site.base + '/');
       await expect(
@@ -267,6 +270,10 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
     await page.getByRole('button', { name: 'Salvar rascunho' }).first().click();
     await expect(page.getByText(/Rascunho salvo/).first()).toBeVisible();
     await page.getByRole('button', { name: 'Publicar no site' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Publicar' })
+      .click();
     await eventually(async () => {
       await home.goto(site.base + '/estrutura/salas-de-aula');
       await expect(
@@ -274,6 +281,10 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
       ).toBeVisible({ timeout: 5_000 });
     });
     await page.getByRole('button', { name: 'Restaurar versão 1' }).click();
+    await page
+      .getByRole('alertdialog')
+      .getByRole('button', { name: 'Restaurar e publicar' })
+      .click();
     await eventually(async () => {
       await home.goto(site.base + '/estrutura/salas-de-aula');
       await expect(
@@ -326,26 +337,33 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
 
     // 3a. Painéis: a secretaria liga e desliga as duas manutenções.
     await page.goto(env.base + '/secretaria/site');
-    for (const [title, field, on, off] of [
+    for (const [title, field, action, on, off] of [
       [
         'Manutenção do site público',
         'Mostrar aviso de manutenção no site',
+        'Mostrar o aviso',
         'Manutenção do site ativada.',
         'Site público disponível.',
       ],
       [
         'Manutenção do portal do aluno',
         'Colocar o portal em manutenção para os alunos',
+        'Colocar em manutenção',
         'Manutenção do portal ativada',
         'Portal disponível para os alunos.',
       ],
     ] as const) {
       const panel = await openPanel(page, title, field);
+      const question = page.getByRole('alertdialog');
       await panel.getByLabel(field).check();
       await panel.getByRole('button', { name: 'Aplicar manutenção' }).click();
+      await question.getByRole('button', { name: action }).click();
       await expect(page.getByText(on).first()).toBeVisible();
       await panel.getByLabel(field).uncheck();
       await panel.getByRole('button', { name: 'Aplicar manutenção' }).click();
+      await question
+        .getByRole('button', { name: 'Encerrar manutenção' })
+        .click();
       await expect(page.getByText(off).first()).toBeVisible();
     }
 

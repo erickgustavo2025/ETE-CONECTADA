@@ -52,6 +52,7 @@ import {
   spaceLimits,
   type SpaceEdit,
 } from '../../../../../../shared/site-content/site-spaces';
+import { useConfirm } from '@/components/confirm-dialog';
 import styles from './site-editor.module.css';
 import SiteMaintenancePanel from './site-maintenance-panel';
 import LibraryImagePicker from './portrait-picker';
@@ -106,6 +107,7 @@ const dateFormat = new Intl.DateTimeFormat('pt-BR', {
 });
 
 export default function SiteEditor() {
+  const { ask, confirmation } = useConfirm();
   const [state, setState] = useState<EditorState | null>(null);
   const [content, setContent] = useState<SiteContent | null>(null);
   const [busy, setBusy] = useState(false);
@@ -199,8 +201,10 @@ export default function SiteEditor() {
   // do Next.js não passa por ele.
   useEffect(() => {
     if (!dirty) return;
+    let answered = false;
     function confirmLeaving(event: globalThis.MouseEvent) {
       if (
+        answered ||
         event.defaultPrevented ||
         event.button !== 0 ||
         event.metaKey ||
@@ -220,18 +224,25 @@ export default function SiteEditor() {
         destination.search === location.search
       )
         return;
-      if (
-        window.confirm('Sair do editor e descartar as alterações por salvar?')
-      ) {
-        leaveConfirmed.current = true;
-        return;
-      }
+      // O clique para aqui e é repetido se a pessoa confirmar.
       event.preventDefault();
       event.stopPropagation();
+      void ask({
+        title: 'Sair sem salvar?',
+        message: 'As alterações que ainda não foram salvas serão perdidas.',
+        action: 'Sair do editor',
+        danger: true,
+      }).then((accepted) => {
+        if (!accepted) return;
+        leaveConfirmed.current = true;
+        answered = true;
+        link.click();
+        answered = false;
+      });
     }
     window.addEventListener('click', confirmLeaving, true);
     return () => window.removeEventListener('click', confirmLeaving, true);
-  }, [dirty]);
+  }, [ask, dirty]);
 
   const hero = content?.hero ?? initialHero;
   const identityMedia = content?.identityMedia ?? {};
@@ -507,12 +518,16 @@ export default function SiteEditor() {
           type="button"
           className="ete-button ete-button--secondary"
           disabled={busy}
-          onClick={() => {
+          onClick={async () => {
             if (
               !dirty ||
-              window.confirm(
-                'Descartar suas alterações e carregar a versão mais recente?',
-              )
+              (await ask({
+                title: 'Descartar suas alterações?',
+                message:
+                  'A versão mais recente será carregada no lugar do que você editou.',
+                action: 'Descartar e recarregar',
+                danger: true,
+              }))
             )
               void run({ operation: 'read' }, 'Editor atualizado.');
           }}
@@ -520,6 +535,7 @@ export default function SiteEditor() {
           Recarregar conteúdo
         </button>
       )}
+      {confirmation}
       {!state || !content ? (
         !error && <p role="status">Carregando conteúdo…</p>
       ) : (
@@ -1350,8 +1366,15 @@ export default function SiteEditor() {
                   state.draft.revision === 0 ||
                   !state.draft.unpublished
                 }
-                onClick={() => {
-                  if (window.confirm('Publicar este rascunho no site?'))
+                onClick={async () => {
+                  if (
+                    await ask({
+                      title: 'Publicar este rascunho no site?',
+                      message:
+                        'Quem abrir o site já verá o conteúdo novo. A versão anterior fica no histórico.',
+                      action: 'Publicar',
+                    })
+                  )
                     void run(
                       { operation: 'publish', revision: state.draft.revision },
                       'Conteúdo publicado no site.',
@@ -1392,11 +1415,15 @@ export default function SiteEditor() {
                         type="button"
                         className="ete-button ete-button--secondary"
                         disabled={busy || conflict}
-                        onClick={() => {
+                        onClick={async () => {
                           if (
-                            window.confirm(
-                              `Publicar a versão ${version.number} e substituir o rascunho atual?`,
-                            )
+                            await ask({
+                              title: `Voltar o site para a versão ${version.number}?`,
+                              message:
+                                'Ela será publicada agora e substituirá o rascunho atual.',
+                              action: 'Restaurar e publicar',
+                              danger: true,
+                            })
                           )
                             void run(
                               {

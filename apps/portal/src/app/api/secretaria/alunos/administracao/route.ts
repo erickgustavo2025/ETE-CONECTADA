@@ -3,7 +3,10 @@ import { SheetImportError } from '@/lib/sheet-import-input';
 import { currentSession } from '@/lib/session';
 import { declarationPortalEnabled } from '@/lib/declaration-documents';
 import { listSchoolClasses } from '@/lib/school-class-catalogue';
-import { administerStudents } from '@/lib/student-administration';
+import {
+  administerStudents,
+  listClassNames,
+} from '@/lib/student-administration';
 import { requestFailure } from '@/lib/declaration-requests';
 import {
   privateHeaders,
@@ -80,7 +83,9 @@ async function handlePOST(request: Request) {
         ? await manualSchoolOperation(session.accountId, input.body)
         : input.body.operation === 'classes'
           ? await listSchoolClasses(session.accountId, input.body)
-          : await administerStudents(session.accountId, input.body),
+          : input.body.operation === 'classNames'
+            ? await listClassNames(session.accountId, input.body)
+            : await administerStudents(session.accountId, input.body),
       { headers: privateHeaders },
     );
   } catch (error) {

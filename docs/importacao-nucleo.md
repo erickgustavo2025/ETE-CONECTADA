@@ -2,7 +2,7 @@
 
 > Atualização EC125: a tela atual usa turma e período do cabeçalho e cria a referência semestral na confirmação, sem cadastro prévio de calendário. Consulte [Turmas e períodos a partir do XLS](importacao-automatica-turmas.md). As descrições de escolha manual abaixo registram o contrato anterior, mantido para compatibilidade.
 
-A API de desenvolvimento `POST /api/secretaria/importacao` lê XLS e prepara uma prévia antes de alterar cadastros. É exclusiva de uma sessão ativa da secretaria, exige a mesma origem e responde com `private, no-store`. O acesso em produção continua bloqueado. A secretaria acessa a entrada do integrado em `/secretaria/importacao/integrado`, pelo menu do portal. A entrada do subsequente continua na EC-106, após a configuração acadêmica da EC-108.
+A API `POST /api/secretaria/importacao` lê XLS e prepara uma prévia antes de alterar cadastros. É exclusiva de uma sessão ativa da secretaria, exige a mesma origem e responde com `private, no-store`. Em produção, só responde com o [acesso do portal habilitado](operacao/dokploy.md). A secretaria acessa as entradas em `/secretaria/importacao/integrado` e `/secretaria/importacao/subsequente`, pelo menu do portal.
 
 ## Leitura
 
@@ -17,7 +17,7 @@ A distribuição oficial [SheetJS CE](https://docs.sheetjs.com/docs/getting-star
 3. Marque a conferência de cada aba e gere a prévia. Ela é limitada a 5 mil linhas pelo contrato e renderizada em páginas locais de 20, com filtro por resultado, dados de entrada e diferenças. Campos, arquivo, token e página ficam somente em memória, fora de URL, storage e logs gerais.
 4. Se houver matrícula antiga sem associação, confira as opções exibidas por aluno. Uma única opção compatível não encerrada pode ser selecionada em lote por ação explícita. Escolhas precisam voltar à conferência das abas e gerar outra prévia. Se realmente for outro vínculo, a opção de inclusão separada é explícita; não encerra ou substitui automaticamente o anterior.
 5. Conflitos impedem aplicar. Após conferir, **Aplicar importação** abre confirmação com foco na opção de continuar conferindo. Alterações de identidade exigem aceite adicional. Envio em andamento impede nova confirmação e fechamento; depois de falha de rede, mantenha a prévia e repita o mesmo envio, que é idempotente. Uma resposta perdida pode corresponder a um lote já aplicado; a tela não afirma que foi desfeito.
-6. O resultado mostra contagens e permite importar outro arquivo. Matrículas importadas não são ativadas nem conferidas automaticamente; dados ausentes não são apagados. Navegação com arquivo pendente pede descarte explícito. Sessão/permissão são reconferidas no servidor; produção continua bloqueada.
+6. O resultado mostra contagens e permite importar outro arquivo. Matrículas importadas não são ativadas nem conferidas automaticamente; dados ausentes não são apagados. Navegação com arquivo pendente pede descarte explícito. Sessão/permissão são reconferidas no servidor.
 
 O catálogo e as opções de associação mostram apenas campos escolares necessários à secretaria, nunca credenciais. O importador JSON histórico continua separado; o catálogo não deduz associação por matrícula/nome de turma e não inclui vínculos do subsequente nesta entrada.
 

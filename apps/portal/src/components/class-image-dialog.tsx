@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SchoolClassSummary } from '@/lib/student-administration-types';
 import { ClassCover } from './class-cover';
+import FilePicker from './file-picker';
 import styles from './class-cards.module.css';
 import { prepareImage as prepare, toBase64 } from './image-upload';
 
@@ -17,10 +18,11 @@ export default function ClassImageDialog({
   const dialog = useRef<HTMLDialogElement>(null),
     back = useRef<HTMLButtonElement>(null),
     input = useRef<HTMLInputElement>(null);
-  const [chosen, setChosen] = useState<{ blob: Blob; url: string } | null>(
-      null,
-    ),
-    [dragging, setDragging] = useState(false),
+  const [chosen, setChosen] = useState<{
+      blob: Blob;
+      url: string;
+      name: string;
+    } | null>(null),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [nickname, setNickname] = useState(target.nickname ?? '');
@@ -41,7 +43,7 @@ export default function ClassImageDialog({
     setError('');
     try {
       const blob = await prepare(file);
-      setChosen({ blob, url: URL.createObjectURL(blob) });
+      setChosen({ blob, url: URL.createObjectURL(blob), name: file.name });
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Escolha outra imagem.');
       if (input.current) input.current.value = '';
@@ -122,34 +124,16 @@ export default function ClassImageDialog({
           <ClassCover row={target} />
         )}
       </div>
-      <label
-        className={styles.dropArea}
-        data-dragging={dragging}
-        onDragOver={(event) => {
-          event.preventDefault();
-          if (!busy) setDragging(true);
-        }}
-        onDragLeave={() => setDragging(false)}
-        onDrop={(event) => {
-          event.preventDefault();
-          setDragging(false);
-          if (!busy) void pick(event.dataTransfer.files[0]);
-        }}
-      >
-        <input
-          ref={input}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          disabled={busy}
-          onChange={(event) => void pick(event.target.files?.[0])}
-        />
-        <span>
-          <strong>Escolher imagem</strong> ou arrastar para cá
-        </span>
-        <small>
-          JPG, PNG ou WebP. Fotos grandes são reduzidas automaticamente.
-        </small>
-      </label>
+      <FilePicker
+        inputRef={input}
+        accept="image/jpeg,image/png,image/webp"
+        aria-label="Escolher imagem da turma"
+        action="Escolher imagem"
+        fileName={chosen?.name}
+        hint="JPG, PNG ou WebP. Fotos grandes são reduzidas automaticamente."
+        disabled={busy}
+        onChange={(event) => void pick(event.target.files?.[0])}
+      />
       {error && (
         <p role="alert" className="declaration-feedback request-error">
           {error}

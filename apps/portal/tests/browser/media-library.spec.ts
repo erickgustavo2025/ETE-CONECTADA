@@ -137,8 +137,17 @@ test('a secretaria adiciona, edita, remove e restaura uma foto', async ({
 
     // Remover sai da lista e do site; continua com "Mostrar removidos".
     await page.getByRole('button', { name: 'Editar Fachada fictícia' }).click();
-    page.once('dialog', (confirm) => void confirm.accept());
-    await dialog.getByRole('button', { name: 'Remover', exact: true }).click();
+    const remove = dialog.getByRole('button', { name: 'Remover', exact: true });
+    const question = page.getByRole('alertdialog', {
+      name: 'Remover Fachada fictícia?',
+    });
+    // Cancelar volta para a edição, sem remover nem fechar a janela de baixo.
+    await remove.click();
+    await question.getByRole('button', { name: 'Cancelar' }).click();
+    await expect(question).toHaveCount(0);
+    await expect(remove).toBeFocused();
+    await remove.click();
+    await question.getByRole('button', { name: 'Remover do site' }).click();
     await expect(page.getByText(/Item removido/)).toBeVisible();
     await expect(page.getByText('Nenhum item ainda.')).toBeVisible();
     expect(

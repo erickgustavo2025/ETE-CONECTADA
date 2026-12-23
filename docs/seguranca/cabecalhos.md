@@ -39,8 +39,8 @@ HSTS fica desativado por padrão. Somente configurar `HTTPS_VERIFIED=true` no
 servidor de produção após verificar certificado, renovação, proxy e URL real.
 A aplicação usa `max-age=15552000`, sem `includeSubDomains`. Cabeçalhos forwarded
 recebidos não ligam HSTS. Erros e redirects produzidos pelo proxy externo também
-precisam das políticas apropriadas na implantação. Acesso de produção segue
-bloqueado até sua etapa de aprovação.
+precisam das políticas apropriadas na implantação. O acesso de produção
+depende também dessa variável e de `PORTAL_ACCESS_MODE=school`.
 
 ## Como verificar
 

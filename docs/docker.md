@@ -4,7 +4,7 @@ Para preparar acessos, recuperação e manutenção do servidor autorizado, cons
 
 Site e portal têm imagens separadas, construídas pelo `Dockerfile` da raiz. Elas usam Node 26 e o servidor standalone do Next.js. Não é preciso instalar dependências ao iniciar o container.
 
-O portal continua com cadastro, login e operações de produção bloqueados. Este empacotamento permite conferir a versão de produção com segurança; a liberação para alunos, o banco definitivo, o domínio e o deploy seguem suas etapas próprias. O healthcheck confirma que a página inicial responde, sem atestar conexão com banco ou autorização de uso real.
+Sem configuração, a imagem do portal inicia com cadastro, login e operações de produção bloqueados. O acesso só abre com `PORTAL_ACCESS_MODE=school`, `HTTPS_VERIFIED=true` e origem HTTPS em `PORTAL_PUBLIC_URL`; a emissão de declarações depende também de `DECLARATION_ISSUANCE_MODE=school`. A ordem de liberação está em [Site e portal no Dokploy](operacao/dokploy.md). O healthcheck confirma que o servidor responde, sem atestar conexão com banco ou autorização de uso real.
 
 ## Construir
 
@@ -13,8 +13,6 @@ Na raiz, com Docker e BuildKit disponíveis:
 ```bash
 docker build --target site -t ete-site:local .
 ```
-
-Forneça `PORTAL_LOGIN_URL` ao iniciar o site, com a URL HTTPS pública do portal. O argumento de build `NEXT_PUBLIC_PORTAL_LOGIN_URL` permanece disponível para versões anteriores. Consulte o [Compose do Dokploy](operacao/dokploy.md).
 
 Forneça `PORTAL_LOGIN_URL` ao iniciar o site, com a URL HTTPS pública do portal. O argumento de build `NEXT_PUBLIC_PORTAL_LOGIN_URL` segue disponível para instalações anteriores. Guarde senhas e conexões do banco no ambiente de execução. Consulte o [Compose do Dokploy](operacao/dokploy.md).
 

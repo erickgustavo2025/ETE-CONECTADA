@@ -2,6 +2,8 @@
 
 A conferência responde se o site e o portal estão acessíveis, se o portal consegue chegar ao banco com a própria credencial e se disco, backup ou certificados precisam de atenção. Ela roda em um terminal autorizado e não acrescenta um endereço público ao sistema.
 
+Para acompanhar gráficos e receber alertas sem abrir o terminal, use o [painel de monitoramento](painel-monitoramento.md).
+
 ## Executar a conferência
 
 Forneça as configurações por meio do ambiente do operador. Reserve o segredo do banco a um processo na rede autorizada. Rode o comando na instalação do código que fornece as permissões daquela versão do portal.

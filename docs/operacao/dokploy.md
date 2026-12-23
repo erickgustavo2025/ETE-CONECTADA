@@ -39,6 +39,10 @@ O cadastro escolar de aluno funciona com o SMTP vazio. O convite para criar uma 
 
 O portal monta o volume `midia` em `/data/midia` para os vídeos da biblioteca do site (EC-142). Ele é criado no primeiro deploy e não deve ser apagado ao recriar o serviço; inclua-o no [backup](backup-restauracao.md).
 
+O Docker confere a saúde do site e do portal a cada 30 segundos. No Compose da VPS, `HEALTHCHECK_PATH` aponta para arquivos estáticos, porque a página inicial do site e o login consultam o banco: com eles, o Neon nunca ficaria os 5 minutos sem uso de que precisa para dormir. A checagem mostra se a aplicação responde, não se o banco funciona. Para conferir o banco, use a [conferência de saúde](monitoramento.md).
+
 O site recebe o endereço público do portal ao iniciar pelo Compose. Assim a mesma imagem validada pode atender ambientes com endereços diferentes.
+
+O [painel de monitoramento](painel-monitoramento.md) sobe em outro serviço do Dokploy, com o próprio Compose.
 
 [Domínios no Dokploy](https://docs.dokploy.com/docs/core/docker-compose/domains)

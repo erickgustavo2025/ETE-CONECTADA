@@ -1,6 +1,6 @@
 # Painel de declarações
 
-Correção da EC073 na revisão da fase de teste. A própria página `/secretaria/declaracoes` reúne consulta dos documentos e das solicitações. Disponível apenas em desenvolvimento/teste com `DECLARATION_REGISTRY_PREVIEW=true`; produção permanece recusada.
+Correção da EC073 na revisão da fase de teste. A própria página `/secretaria/declaracoes` reúne consulta dos documentos e das solicitações. Em produção, abre com `DECLARATION_ISSUANCE_MODE=school` e o [acesso do portal habilitado](operacao/dokploy.md). `DECLARATION_REGISTRY_PREVIEW=true` serve somente a desenvolvimento/teste e não vale em produção.
 
 ## Consulta
 
