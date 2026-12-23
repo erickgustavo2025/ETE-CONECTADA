@@ -13,6 +13,8 @@ export const accessPolicies = {
   'password-recovery': { limit: 5, windowMs: 15 * 60_000 },
   'password-reset-token': { limit: 10, windowMs: 5 * 60_000 },
   'login-account': { limit: 10, windowMs: 5 * 60_000 },
+  // Aparelho que já entrou na conta: tentativas próprias, fora das de estranhos.
+  'login-device': { limit: 10, windowMs: 5 * 60_000 },
   'document-lookup': { limit: 60, windowMs: 5 * 60_000 },
   'document-name': { limit: 10, windowMs: 5 * 60_000 },
   issuance: { limit: 10, windowMs: 5 * 60_000 },
@@ -34,6 +36,7 @@ export type AccessAction = keyof typeof accessPolicies;
 const sharedBudget: Record<AccessAction, keyof typeof sharedPolicies> = {
   login: 'global',
   'login-account': 'global',
+  'login-device': 'global',
   registration: 'global-registration',
   'email-verification': 'global-registration',
   'password-recovery': 'global-recovery',
@@ -174,4 +177,12 @@ export async function clearLoginAttempts(
     keys.push(fingerprint(state, 'login', account.cpf.replace(/\D/g, '')));
   // Autenticação ou recuperação já conferida; mantém o orçamento global contra abuso.
   await tx.accessAttemptBucket.deleteMany({ where: { key: { in: keys } } });
+}
+
+// Entrada por aparelho conhecido: não devolve tentativas a quem está tentando de fora.
+export async function clearDeviceAttempts(tx: Transaction, deviceId: string) {
+  const state = await lockState(tx);
+  await tx.accessAttemptBucket.deleteMany({
+    where: { key: fingerprint(state, 'login-device', deviceId) },
+  });
 }

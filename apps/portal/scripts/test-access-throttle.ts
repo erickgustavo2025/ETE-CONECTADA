@@ -217,6 +217,69 @@ async function main() {
       );
     console.log('OK: aliases, expiração e autenticação correta.');
 
+    // Quem erra de outro aparelho não deixa de fora o aparelho que já entrou.
+    await clear();
+    const deviceOf = (response: Response) =>
+      response.headers
+        .getSetCookie()
+        .find((value) => value.startsWith('ete_portal_device='))!
+        .split(';')[0];
+    const first = await login(a.email, password);
+    const device = deviceOf(first);
+    assert.match(
+      first.headers.getSetCookie().join('\n'),
+      /ete_portal_device=[^\n]*HttpOnly/i,
+    );
+    const lock = async () => {
+      for (let n = 0; n < 10; n++)
+        assert.equal((await login(a.email, wrong)).status, 401);
+      assert.equal((await login(a.email, wrong)).status, 429);
+    };
+    await lock();
+    const back = await login(a.email, password, { Cookie: device });
+    assert.equal(back.status, 200, 'Aparelho conhecido entra durante a pausa.');
+    assert.equal(
+      deviceOf(back).split('.')[0],
+      device.split('.')[0],
+      'Entrar de novo mantém o mesmo aparelho.',
+    );
+    assert.equal(
+      (await login(a.email, wrong)).status,
+      429,
+      'A entrada do dono não devolve tentativas a quem está de fora.',
+    );
+    assert.equal(
+      (await login(a.email, password)).status,
+      429,
+      'Sem o cookie, a pausa continua valendo.',
+    );
+    const forged = `${device.slice(0, -4)}AAAA`;
+    assert.equal(
+      (await login(a.email, password, { Cookie: forged })).status,
+      429,
+      'Cookie alterado não abre tentativas.',
+    );
+    assert.equal(
+      (await login(a.email, wrong, { Cookie: device })).status,
+      401,
+      'O aparelho conhecido ainda precisa da senha.',
+    );
+    for (let n = 0; n < 9; n++) await login(a.email, wrong, { Cookie: device });
+    assert.equal(
+      (await login(a.email, password, { Cookie: device })).status,
+      429,
+      'O aparelho conhecido também tem limite.',
+    );
+    await clear();
+    for (let n = 0; n < 10; n++)
+      assert.equal((await login(b.email, wrong)).status, 401);
+    assert.equal(
+      (await login(b.email, password, { Cookie: device })).status,
+      429,
+      'O cookie de uma conta não vale para outra.',
+    );
+    console.log('OK: aparelho conhecido tem tentativas próprias e limitadas.');
+
     await clear();
     const unknown = `ausente-${randomBytes(8).toString('hex')}@eteconectada.invalid`;
     for (let n = 0; n < 10; n++)
@@ -311,6 +374,13 @@ async function main() {
       'Reset confirmado libera login com a nova senha.',
     );
     assert.equal((await login(a.email, password)).status, 401);
+    await clear();
+    for (let n = 0; n < 10; n++) await login(a.email, wrong);
+    assert.equal(
+      (await login(a.email, nextPassword, { Cookie: device })).status,
+      429,
+      'Trocar a senha esquece os aparelhos conhecidos.',
+    );
     console.log(
       'OK: recuperação conferida libera nova senha sem remover o orçamento global.',
     );
