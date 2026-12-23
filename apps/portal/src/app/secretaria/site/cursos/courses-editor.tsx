@@ -226,7 +226,9 @@ export default function CoursesEditor() {
           <p className={styles.help}>
             {state.draft.unpublished
               ? 'O rascunho tem mudanças que o site ainda não mostra. Publicar envia todo o rascunho do site, inclusive as outras partes do editor.'
-              : 'O site mostra o rascunho salvo.'}
+              : state.draft.revision === 0
+                ? 'Nenhum rascunho salvo. O site já mostra este conteúdo.'
+                : 'O site mostra o rascunho salvo.'}
           </p>
           <div className={styles.actions}>
             <button
