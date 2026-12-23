@@ -480,10 +480,10 @@ summary:focus-visible {
 .password-wrap {
   position: relative;
 }
-.auth-form .password-wrap input {
+.password-wrap input {
   padding-right: 83px;
 }
-.auth-form .password-toggle {
+.password-wrap .password-toggle {
   position: absolute;
   right: 5px;
   top: 5px;
@@ -491,6 +491,9 @@ summary:focus-visible {
   margin: 0;
   padding: 8px 11px;
   font-size: 13px;
+}
+.declaration-field .password-toggle {
+  top: 2px;
 }
 .field-error {
   font-size: 14px;
