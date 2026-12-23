@@ -149,14 +149,7 @@ for (const mode of ['INTEGRADO', 'SUBSEQUENTE'] as const) {
       } finally {
         await warm.close();
       }
-      await page.goto(env.base + '/secretaria/alunos');
-      await expect(
-        page.getByRole('heading', { name: 'Alunos e acesso', exact: true }),
-      ).toBeVisible();
-      const result = page.getByRole('region', {
-        name: 'Resultado da busca de alunos',
-      });
-      if (mode === 'INTEGRADO') {
+      if (mode === 'INTEGRADO')
         await env.db.student.create({
           data: {
             fullName: 'Estudante fictício sem conta',
@@ -171,8 +164,19 @@ for (const mode of ['INTEGRADO', 'SUBSEQUENTE'] as const) {
             },
           },
         });
-        const turma = page.getByLabel('Turma', { exact: true });
-        await turma.fill('2 a ds');
+      await page.goto(env.base + '/secretaria/alunos');
+      await expect(
+        page.getByRole('heading', { name: 'Alunos e acesso', exact: true }),
+      ).toBeVisible();
+      const result = page.getByRole('region', {
+        name: 'Resultado da busca de alunos',
+      });
+      if (mode === 'INTEGRADO') {
+        const turma = page.getByRole('combobox', {
+          name: 'Turma',
+          exact: true,
+        });
+        await turma.selectOption('TDS2IN-A');
         await page
           .getByRole('button', { name: 'Buscar alunos', exact: true })
           .click();
@@ -181,7 +185,7 @@ for (const mode of ['INTEGRADO', 'SUBSEQUENTE'] as const) {
         ).toBeVisible();
         await expect(result.getByText(/Sem conta no portal/)).toBeVisible();
         await expect(result.getByText(/Conta ativa/)).toBeVisible();
-        await turma.fill('');
+        await turma.selectOption('');
       }
       await page
         .getByLabel('Nome ou matrícula do aluno')

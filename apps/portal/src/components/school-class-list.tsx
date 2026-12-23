@@ -12,9 +12,11 @@ import ClassListImport from './class-list-import';
 import { ClassCover, courseNames } from './class-cover';
 export default function SchoolClassList({
   onSelect,
+  onChanged,
   onConfirmed,
 }: {
   onSelect: (row: SchoolClassSummary) => void;
+  onChanged?: () => void;
   onConfirmed?: () => void;
 }) {
   const [confirming, setConfirming] = useState<SchoolClassSummary | null>(null);
@@ -43,6 +45,7 @@ export default function SchoolClassList({
     setCursor(null);
     setRefresh((n) => n + 1);
     if (created) setPicture(created);
+    onChanged?.();
   }
   useEffect(() => {
     const c = new AbortController();
