@@ -8,7 +8,7 @@ export function validResetToken(value: unknown): value is string {
   return typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
 }
 
-export type ResetProblem = 'invalid' | 'password' | 'mismatch';
+export type ResetProblem = 'invalid' | 'password' | 'mismatch' | 'weak';
 export function resetProblem(input: {
   token: unknown;
   password: unknown;

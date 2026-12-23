@@ -13,6 +13,7 @@ import {
   completePasswordReset,
   PasswordResetError,
 } from '@/lib/password-reset';
+import { weakPasswordMessage } from '@/lib/password-strength';
 import { recoveryMailer } from '@/lib/recovery-mail';
 import { resetProblem, type ResetProblem } from '@/lib/password-reset-input';
 
@@ -24,10 +25,14 @@ function rejected(reason: ResetProblem) {
           ? 'Este link é inválido ou expirou. Solicite outro link.'
           : reason === 'password'
             ? 'Use uma senha de 8 a 128 caracteres.'
-            : 'As senhas precisam ser iguais.',
+            : reason === 'weak'
+              ? weakPasswordMessage
+              : 'As senhas precisam ser iguais.',
       ...(reason === 'invalid'
         ? {}
-        : { field: reason === 'password' ? 'newPassword' : 'confirmPassword' }),
+        : {
+            field: reason === 'mismatch' ? 'confirmPassword' : 'newPassword',
+          }),
     },
     { status: 400, headers: privateHeaders },
   );

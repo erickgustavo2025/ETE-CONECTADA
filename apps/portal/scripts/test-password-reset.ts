@@ -159,6 +159,16 @@ async function main() {
     assert.equal(login.status, 200);
     const cookie = login.headers.get('set-cookie')!.split(';')[0];
     assert.equal(
+      (
+        await reset(token, {
+          password: 'Senha@2026',
+          confirmPassword: 'Senha@2026',
+        })
+      ).status,
+      400,
+      'Senha comum é recusada sem gastar o link.',
+    );
+    assert.equal(
       (await reset(token, { password: 'curta', confirmPassword: 'curta' }))
         .status,
       400,

@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Account, PrismaClient } from '../generated/prisma/client';
 import { normalizeEmail } from './registration';
 import { clearLoginAttempts } from './access-throttle';
+import { weakPassword } from './password-strength';
 import { invalidateAccountCredentials } from './account-change-auth';
 import { emailIsUnverified, hashPassword } from './password';
 import {
@@ -155,7 +156,15 @@ export async function completePasswordReset(
   const tokenHash = hash(input.token as string);
   const preview = await db.passwordResetToken.findUnique({
     where: { tokenHash },
-    include: { account: true },
+    include: {
+      account: {
+        include: {
+          student: {
+            select: { cpf: true, schoolRegistration: true, birthDate: true },
+          },
+        },
+      },
+    },
   });
   if (
     !preview ||
@@ -163,6 +172,10 @@ export async function completePasswordReset(
     !confirmsCredential(preview.account, preview.credentialHash)
   )
     throw new PasswordResetError('invalid');
+  // Só depois de conferir o link: a recusa não revela dados a quem não o tem.
+  const { email, student: owner } = preview.account;
+  if (weakPassword(input.password as string, { email, ...owner }))
+    throw new PasswordResetError('weak');
   const passwordHash = await hashPassword(input.password as string);
   return db.$transaction(
     async (tx) => {
