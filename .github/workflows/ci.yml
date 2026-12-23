@@ -131,6 +131,7 @@ jobs:
         run: |
           npm run test:unit
           npm run test:guards
+          node scripts/test-healthcheck-path.mjs
 
       - name: Conferir leitura do QR nos dois PDFs
         run: |
@@ -140,6 +141,22 @@ jobs:
 
       - name: Compilar portal e site
         run: npm run build
+
+  monitoring:
+    name: Configuração do monitoramento
+    needs: [scope, workflows]
+    if: needs.scope.outputs.docs_only == 'false'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 10
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Conferir imagens, regras de alerta e painel
+        run: bash .github/scripts/test-monitoring.sh
 
   migrations:
     name: Migrações e integração em PostgreSQL descartável

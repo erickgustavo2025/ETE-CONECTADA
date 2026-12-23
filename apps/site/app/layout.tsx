@@ -4,13 +4,13 @@ import './globals.css';
 import localFont from 'next/font/local';
 
 const display = localFont({
-  src: '../../../shared/fonts/manrope.ttf',
+  src: '../../../shared/fonts/manrope.woff2',
   weight: '200 800',
   variable: '--font-manrope',
   display: 'swap',
 });
 const body = localFont({
-  src: '../../../shared/fonts/source-sans-3.ttf',
+  src: '../../../shared/fonts/source-sans-3.woff2',
   weight: '200 900',
   variable: '--font-source',
   display: 'swap',

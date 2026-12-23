@@ -12,9 +12,11 @@ import ClassListImport from './class-list-import';
 import { ClassCover, courseNames } from './class-cover';
 export default function SchoolClassList({
   onSelect,
+  onChanged,
   onConfirmed,
 }: {
   onSelect: (row: SchoolClassSummary) => void;
+  onChanged?: () => void;
   onConfirmed?: () => void;
 }) {
   const [confirming, setConfirming] = useState<SchoolClassSummary | null>(null);
@@ -43,6 +45,7 @@ export default function SchoolClassList({
     setCursor(null);
     setRefresh((n) => n + 1);
     if (created) setPicture(created);
+    onChanged?.();
   }
   useEffect(() => {
     const c = new AbortController();
@@ -192,10 +195,18 @@ export default function SchoolClassList({
           }}
         />
       )}
-      {editing === 'class' && (
-        <ManualSchoolForm
-          key={mode}
+      {importing && (
+        <ClassListImport
           mode={mode}
+          target={importing}
+          onClose={() => setImporting(null)}
+          onSaved={saved}
+        />
+      )}
+      {editing && (
+        <ManualSchoolForm
+          mode={mode}
+          target={editing === 'class' ? undefined : editing}
           onClose={() => setEditing(null)}
           onSaved={saved}
         />
@@ -233,7 +244,6 @@ export default function SchoolClassList({
               {result.classes.map((row) => (
                 <li
                   className={cards.card}
-                  data-editing={editing === row}
                   key={JSON.stringify([
                     row.className,
                     row.periodLabel,
@@ -351,26 +361,6 @@ export default function SchoolClassList({
                       </button>
                     )}
                   </div>
-                  {importing === row && (
-                    <div className={cards.form}>
-                      <ClassListImport
-                        mode={mode}
-                        target={row}
-                        onClose={() => setImporting(null)}
-                        onSaved={saved}
-                      />
-                    </div>
-                  )}
-                  {editing === row && (
-                    <div className={cards.form}>
-                      <ManualSchoolForm
-                        mode={mode}
-                        target={row}
-                        onClose={() => setEditing(null)}
-                        onSaved={saved}
-                      />
-                    </div>
-                  )}
                 </li>
               ))}
             </ul>

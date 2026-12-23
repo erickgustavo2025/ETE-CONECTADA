@@ -7,6 +7,7 @@ import {
 } from '../../../../../../shared/site-content/site-maintenance';
 import { defaultPortalMaintenanceMessage } from '../../../../../../shared/site-content/portal-maintenance';
 import type { siteMaintenanceOperation } from '@/lib/site-maintenance';
+import { useConfirm } from '@/components/confirm-dialog';
 import styles from './site-editor.module.css';
 
 type Maintenance = Awaited<ReturnType<typeof siteMaintenanceOperation>>;
@@ -20,8 +21,17 @@ const kinds = {
     defaultMessage: defaultMaintenanceMessage,
     enabledNotice: 'Manutenção do site ativada.',
     disabledNotice: 'Site público disponível.',
-    confirmOn: 'Mostrar o aviso de manutenção no site público?',
-    confirmOff: 'Encerrar a manutenção e voltar a mostrar o site?',
+    confirmOn: {
+      title: 'Colocar o site em manutenção?',
+      message: 'Quem abrir o site verá o aviso no lugar das páginas.',
+      action: 'Mostrar o aviso',
+      danger: true,
+    },
+    confirmOff: {
+      title: 'Encerrar a manutenção do site?',
+      message: 'O site volta a aparecer para todos.',
+      action: 'Encerrar manutenção',
+    },
     stateOn: 'O site está em manutenção.',
     stateOff: 'O site está disponível.',
     toggle: 'Mostrar aviso de manutenção no site',
@@ -33,9 +43,17 @@ const kinds = {
     enabledNotice:
       'Manutenção do portal ativada. Alunos veem o aviso; a secretaria continua com acesso.',
     disabledNotice: 'Portal disponível para os alunos.',
-    confirmOn:
-      'Colocar o portal em manutenção? Alunos não conseguirão pedir declarações nem mudar a conta.',
-    confirmOff: 'Encerrar a manutenção e liberar o portal para os alunos?',
+    confirmOn: {
+      title: 'Colocar o portal em manutenção?',
+      message: 'Alunos não conseguirão pedir declarações nem mudar a conta.',
+      action: 'Colocar em manutenção',
+      danger: true,
+    },
+    confirmOff: {
+      title: 'Encerrar a manutenção do portal?',
+      message: 'O portal volta a funcionar para os alunos.',
+      action: 'Encerrar manutenção',
+    },
     stateOn: 'O portal está em manutenção para os alunos.',
     stateOff: 'O portal está disponível para os alunos.',
     toggle: 'Colocar o portal em manutenção para os alunos',
@@ -55,6 +73,7 @@ export default function SiteMaintenancePanel({
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [conflict, setConflict] = useState(false);
+  const { ask, confirmation } = useConfirm();
   const panel = useRef<HTMLDetailsElement>(null);
 
   async function request(set: boolean) {
@@ -113,103 +132,108 @@ export default function SiteMaintenancePanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (window.confirm(enabled ? text.confirmOn : text.confirmOff))
+    if (await ask(enabled ? text.confirmOn : text.confirmOff))
       void request(true);
   }
 
   return (
-    <details
-      ref={panel}
-      className={styles.form}
-      suppressHydrationWarning
-      onToggle={(event) => {
-        if (event.currentTarget.open && !current && !busy && !error)
-          void request(false);
-      }}
-    >
-      <summary>{text.title}</summary>
-      {error && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-      {notice && (
-        <p className={styles.notice} role="status">
-          {notice}
-        </p>
-      )}
-      {(!current || conflict) && error && (
-        <button
-          type="button"
-          className="ete-button ete-button--secondary"
-          disabled={busy}
-          onClick={() => void request(false)}
-        >
-          Recarregar manutenção
-        </button>
-      )}
-      {current ? (
-        <form className={styles.paragraph} onSubmit={submit}>
-          <p>{current.state.enabled ? text.stateOn : text.stateOff}</p>
-          <label className={styles.spaceVisibility}>
-            <input
-              type="checkbox"
-              checked={enabled}
-              disabled={busy || conflict}
-              onChange={(event) => setEnabled(event.target.checked)}
-            />
-            {text.toggle}
-          </label>
-          {enabled && (
-            <label>
-              Aviso público
-              <input
-                value={message}
-                onChange={(event) => setMessage(event.target.value)}
-                required
-                minLength={3}
-                maxLength={siteMaintenanceMessageLimit}
-                disabled={busy || conflict}
-              />
-            </label>
-          )}
+    <>
+      <details
+        ref={panel}
+        className={styles.form}
+        suppressHydrationWarning
+        onToggle={(event) => {
+          if (event.currentTarget.open && !current && !busy && !error)
+            void request(false);
+        }}
+      >
+        <summary>{text.title}</summary>
+        {error && (
+          <p className={styles.error} role="alert">
+            {error}
+          </p>
+        )}
+        {notice && (
+          <p className={styles.notice} role="status">
+            {notice}
+          </p>
+        )}
+        {(!current || conflict) && error && (
           <button
-            className="ete-button ete-button--primary"
-            disabled={
-              busy ||
-              conflict ||
-              (enabled === current.state.enabled &&
-                (!enabled || message.trim() === current.state.message))
-            }
+            type="button"
+            className="ete-button ete-button--secondary"
+            disabled={busy}
+            onClick={() => void request(false)}
           >
-            Aplicar manutenção
+            Recarregar manutenção
           </button>
-          {current.events.length > 0 && (
-            <details>
-              <summary>Histórico de manutenção</summary>
-              <ul>
-                {current.events.map((event) => (
-                  <li key={event.revision}>
-                    {event.enabled ? `Ativada · ${event.message}` : 'Encerrada'}
-                    {' · '}
-                    {event.createdBy || 'Secretaria'}
-                    {' · '}
-                    {new Intl.DateTimeFormat('pt-BR', {
-                      dateStyle: 'short',
-                      timeStyle: 'short',
-                      timeZone: 'America/Recife',
-                    }).format(new Date(event.createdAt))}
-                  </li>
-                ))}
-              </ul>
-            </details>
-          )}
-        </form>
-      ) : (
-        busy && <p role="status">Consultando manutenção…</p>
-      )}
-    </details>
+        )}
+        {current ? (
+          <form className={styles.paragraph} onSubmit={submit}>
+            <p>{current.state.enabled ? text.stateOn : text.stateOff}</p>
+            <label className={styles.spaceVisibility}>
+              <input
+                type="checkbox"
+                checked={enabled}
+                disabled={busy || conflict}
+                onChange={(event) => setEnabled(event.target.checked)}
+              />
+              {text.toggle}
+            </label>
+            {enabled && (
+              <label>
+                Aviso público
+                <input
+                  value={message}
+                  onChange={(event) => setMessage(event.target.value)}
+                  required
+                  minLength={3}
+                  maxLength={siteMaintenanceMessageLimit}
+                  disabled={busy || conflict}
+                />
+              </label>
+            )}
+            <button
+              className="ete-button ete-button--primary"
+              disabled={
+                busy ||
+                conflict ||
+                (enabled === current.state.enabled &&
+                  (!enabled || message.trim() === current.state.message))
+              }
+            >
+              Aplicar manutenção
+            </button>
+            {current.events.length > 0 && (
+              <details>
+                <summary>Histórico de manutenção</summary>
+                <ul>
+                  {current.events.map((event) => (
+                    <li key={event.revision}>
+                      {event.enabled
+                        ? `Ativada · ${event.message}`
+                        : 'Encerrada'}
+                      {' · '}
+                      {event.createdBy || 'Secretaria'}
+                      {' · '}
+                      {new Intl.DateTimeFormat('pt-BR', {
+                        dateStyle: 'short',
+                        timeStyle: 'short',
+                        timeZone: 'America/Recife',
+                      }).format(new Date(event.createdAt))}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </form>
+        ) : (
+          busy && <p role="status">Consultando manutenção…</p>
+        )}
+      </details>
+      {confirmation}
+    </>
   );
 }

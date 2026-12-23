@@ -15,6 +15,7 @@ import {
   CardGrid,
   ProjectCard,
 } from '../../../../../../../shared/site-content/site-cards';
+import { useConfirm } from '@/components/confirm-dialog';
 import styles from '../midia/media-library.module.css';
 import preview from '../site-preview.module.css';
 import { libraryPhotos, libraryVideo } from '../library-preview';
@@ -59,6 +60,7 @@ const modeLabel = (mode: ProjectEdit['modalidade']) =>
   mode === 'INTEGRADO' ? 'Integrado' : 'Subsequente';
 
 export default function ProjectsEditor() {
+  const { ask, confirmation } = useConfirm();
   const [state, setState] = useState<EditorState | null>(null);
   const [projects, setProjects] = useState<ProjectEdit[] | null>(null);
   const [photos, setPhotos] = useState<MediaItemState[]>([]);
@@ -197,12 +199,16 @@ export default function ProjectsEditor() {
             type="button"
             className="ete-button ete-button--secondary"
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
               if (
                 !dirty ||
-                window.confirm(
-                  'Descartar suas alterações e carregar a versão mais recente?',
-                )
+                (await ask({
+                  title: 'Descartar suas alterações?',
+                  message:
+                    'A versão mais recente será carregada no lugar do que você editou.',
+                  action: 'Descartar e recarregar',
+                  danger: true,
+                }))
               ) {
                 setStale(false);
                 void run(
@@ -216,6 +222,7 @@ export default function ProjectsEditor() {
           </button>
         </div>
       )}
+      {confirmation}
       {!state || !projects ? (
         !error && <p role="status">Carregando os projetos…</p>
       ) : (
@@ -268,11 +275,15 @@ export default function ProjectsEditor() {
                   type="button"
                   className="ete-button ete-button--secondary"
                   disabled={busy || stale}
-                  onClick={() => {
+                  onClick={async () => {
                     if (
-                      window.confirm(
-                        `Apagar ${project.titulo}? A versão publicada continua no histórico do site.`,
-                      )
+                      await ask({
+                        title: `Apagar ${project.titulo || 'este projeto'}?`,
+                        message:
+                          'A versão publicada continua no histórico do site.',
+                        action: 'Apagar',
+                        danger: true,
+                      })
                     )
                       setProjects((list) =>
                         list!.filter((p) => p.id !== project.id),
@@ -299,7 +310,9 @@ export default function ProjectsEditor() {
           <p className={styles.help}>
             {state.draft.unpublished
               ? 'O rascunho tem mudanças que o site ainda não mostra. Publicar envia todo o rascunho do site, inclusive as outras partes do editor.'
-              : 'O site mostra o rascunho salvo.'}
+              : state.draft.revision === 0
+                ? 'Nenhum rascunho salvo. O site já mostra este conteúdo.'
+                : 'O site mostra o rascunho salvo.'}
           </p>
           <div className={styles.actions}>
             <button

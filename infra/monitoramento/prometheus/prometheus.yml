@@ -1,0 +1,45 @@
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/alertas.yml
+
+scrape_configs:
+  - job_name: prometheus
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: maquina
+    static_configs:
+      - targets: ['maquina:9100']
+
+  # Arquivos estáticos: provam que DNS, HTTPS, proxy e aplicação respondem
+  # sem consultar o banco. O Neon só dorme se ninguém tocar nele por 5 minutos.
+  - job_name: disponibilidade
+    scrape_interval: 60s
+    metrics_path: /probe
+    params:
+      module: [pagina]
+    file_sd_configs:
+      - files: [/etc/prometheus/alvos/disponibilidade.yml]
+    relabel_configs: &sonda
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: sonda:9115
+
+  # Esta rota responde 503 quando o banco falha. Cada visita acorda o Neon por
+  # cerca de 5 minutos, por isso o intervalo é longo.
+  - job_name: banco
+    scrape_interval: 30m
+    scrape_timeout: 20s
+    metrics_path: /probe
+    params:
+      module: [banco]
+    file_sd_configs:
+      - files: [/etc/prometheus/alvos/banco.yml]
+    relabel_configs: *sonda

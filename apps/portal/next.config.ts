@@ -7,6 +7,7 @@ import {
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  poweredByHeader: false,
   outputFileTracingRoot: path.join(__dirname, '../..'),
   devIndicators: false,
   skipTrailingSlashRedirect: true,

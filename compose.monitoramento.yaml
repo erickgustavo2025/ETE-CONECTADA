@@ -1,0 +1,101 @@
+name: ete-monitoramento
+
+# Serviço separado do site e do portal no Dokploy. Só o Grafana recebe domínio.
+x-restrito: &restrito
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: '3' }
+
+services:
+  prometheus:
+    <<: *restrito
+    build:
+      context: infra/monitoramento
+      target: prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d
+      - --storage.tsdb.retention.size=1GB
+    expose: ['9090']
+    volumes:
+      - metricas:/prometheus
+    read_only: true
+    mem_limit: 384m
+    healthcheck:
+      test: [CMD, promtool, check, healthy]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+  sonda:
+    <<: *restrito
+    build:
+      context: infra/monitoramento
+      target: sonda
+    expose: ['9115']
+    read_only: true
+    mem_limit: 64m
+
+  # Lê CPU e memória pelo /proc e o disco pela camada do próprio contêiner.
+  # Não monta pastas da máquina nem o socket do Docker.
+  maquina:
+    <<: *restrito
+    image: prom/node-exporter:v1.13.1@sha256:7296504d4ada44b7d7ab4431e27e9f9900d8488f8d55842f4b12ae2704e16dfe
+    command:
+      - --collector.disable-defaults
+      - --collector.cpu
+      - --collector.meminfo
+      - --collector.loadavg
+      - --collector.filesystem
+      - --collector.filesystem.fs-types-exclude=^(proc|sysfs|tmpfs|devpts|mqueue|cgroup2?)$$
+      - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|etc)($$|/)
+    expose: ['9100']
+    read_only: true
+    mem_limit: 64m
+
+  grafana:
+    <<: *restrito
+    build:
+      context: infra/monitoramento
+      target: grafana
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    expose: ['3000']
+    environment:
+      GF_SERVER_ROOT_URL: https://${GRAFANA_DOMINIO:?Informe o domínio do Grafana, sem https}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_SENHA:?Defina a senha do administrador do Grafana}
+      GF_SECURITY_COOKIE_SECURE: ${GRAFANA_COOKIE_SEGURO:-true}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_USERS_DEFAULT_LANGUAGE: pt-BR
+      GF_AUTH_ANONYMOUS_ENABLED: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/paineis/visao-geral.json
+      # Alertas por e-mail: desligados até ALERTA_POR_EMAIL=true.
+      ALERTA_EMAIL: ${ALERTA_EMAIL:-alertas@example.invalid}
+      GF_SMTP_ENABLED: ${ALERTA_POR_EMAIL:-false}
+      GF_SMTP_HOST: ${SMTP_HOST:-smtp.hostinger.com}:${SMTP_PORT:-465}
+      GF_SMTP_USER: ${SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${EMAIL_FROM:-alertas@example.invalid}
+      GF_SMTP_FROM_NAME: ETE Conectada
+    volumes:
+      - grafana:/var/lib/grafana
+    mem_limit: 512m
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:3000/api/health']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+
+volumes:
+  metricas:
+  grafana:

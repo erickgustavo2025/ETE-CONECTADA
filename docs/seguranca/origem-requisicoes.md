@@ -41,8 +41,8 @@ inválida falha de modo fechado e não é incluída na mensagem pública de erro
   existentes. O portal próprio de teste recebe sua origem em porta livre.
 
 Essas verificações usam dados fictícios e banco descartável. A configuração real
-do domínio/proxy precisa ser conferida antes da implantação; os bloqueios de
-autenticação e emissão em produção permanecem.
+do domínio/proxy precisa ser conferida antes da implantação. Autenticação e
+emissão em produção só abrem pela [configuração do servidor](../operacao/dokploy.md).
 
 Referências: [OWASP: prevenção de CSRF](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html),
 [OWASP: links de recuperação](https://cheatsheetseries.owasp.org/cheatsheets/Forgot_Password_Cheat_Sheet.html)

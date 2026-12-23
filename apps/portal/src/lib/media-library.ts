@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Prisma } from '../generated/prisma/client';
+import { cleanImage } from './clean-image';
 import { getDb } from './db';
 import {
   readMediaOperation,
@@ -225,8 +226,18 @@ const contentOf = (row: VersionRow): Content => ({
   posterSha256: row.poster_sha256,
 });
 
+const withoutMetadata = async (image: ImageFile): Promise<ImageFile> => ({
+  mime: image.mime,
+  ...(await cleanImage(image.bytes, image.mime)),
+});
+
 export async function mediaLibraryOperation(actorId: string, value: unknown) {
   const input = readMediaOperation(value);
+  // Fora da transação: regravar a imagem não deve segurar conexão do banco.
+  if (input.operation === 'create' || input.operation === 'update') {
+    if (input.image) input.image = await withoutMetadata(input.image);
+    if (input.poster) input.poster = await withoutMetadata(input.poster);
+  }
   const result = await getDb().$transaction(
     async (tx) => {
       await authorize(tx, actorId);

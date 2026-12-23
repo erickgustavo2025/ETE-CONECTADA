@@ -24,6 +24,7 @@ import {
   type ModelImageKey,
   type SignatureOptions,
 } from '@/lib/declaration-model-layout';
+import { useConfirm } from '@/components/confirm-dialog';
 import styles from './model-editor.module.css';
 import SignatureImage from './signature-image';
 
@@ -72,6 +73,7 @@ async function modelRequest(
 export default function DeclarationModelEditor() {
   const [mode, setMode] = useState<DeclarationModelMode>('INTEGRADO');
   const [active, setActive] = useState<EditorState>();
+  const { ask, confirmation } = useConfirm();
   const [layout, setLayout] = useState(defaultDeclarationModel);
   const [images, setImages] = useState<ImageChanges>({});
   const [selection, setSelection] = useState<ModelBlock>('qr');
@@ -149,10 +151,15 @@ export default function DeclarationModelEditor() {
     clearPreview();
   }
 
-  function loadMode(value: DeclarationModelMode) {
+  async function loadMode(value: DeclarationModelMode) {
     if (
       dirty &&
-      !window.confirm('Descartar as alterações que ainda estão neste editor?')
+      !(await ask({
+        title: 'Descartar as alterações?',
+        message: 'O que você mudou neste editor e não ativou será perdido.',
+        action: 'Descartar',
+        danger: true,
+      }))
     )
       return;
     setActive(undefined);
@@ -226,7 +233,7 @@ export default function DeclarationModelEditor() {
             id="declaration-model-mode"
             value={mode}
             onChange={(event) =>
-              loadMode(event.target.value as DeclarationModelMode)
+              void loadMode(event.target.value as DeclarationModelMode)
             }
             disabled={busy}
           >
@@ -248,7 +255,7 @@ export default function DeclarationModelEditor() {
             className="ete-button"
             type="button"
             disabled={busy}
-            onClick={() => loadMode(mode)}
+            onClick={() => void loadMode(mode)}
           >
             Recarregar versão
           </button>
@@ -655,6 +662,7 @@ export default function DeclarationModelEditor() {
       )}
       {error && <p role="alert">{error}</p>}
       <p aria-live="polite">{busy ? 'Processando…' : status}</p>
+      {confirmation}
     </section>
   );
 }

@@ -15,6 +15,12 @@ export async function portalDestination() {
   );
 }
 
+// Tela do portal de onde a secretaria abre a prévia do site.
+export async function siteEditorHref() {
+  const portal = await portalDestination();
+  return portal && new URL('/secretaria/site', portal.href).href;
+}
+
 export type SchoolNumbers = NonNullable<
   ReturnType<typeof parseEnrollmentTotals>
 >;

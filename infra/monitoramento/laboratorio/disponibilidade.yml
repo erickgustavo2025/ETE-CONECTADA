@@ -1,0 +1,4 @@
+- targets: ['http://site:3000/images/ete-conectada-light.svg']
+  labels: { servico: site }
+- targets: ['http://portal:3000/icons/login.png']
+  labels: { servico: portal }
