@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useState } from 'react';
+
 // EC-161: faixa fixa da prévia privada, para ninguém confundir o rascunho
 // com o site publicado. "Sair da prévia" apaga o cookie e volta ao editor.
 export default function PreviewBar({
@@ -9,6 +11,9 @@ export default function PreviewBar({
   expiresAt: string;
   editorHref: string | null;
 }) {
+  // Antes de a página terminar de carregar, o toque se perderia sem aviso.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
   const until = new Date(expiresAt).toLocaleTimeString('pt-BR', {
     hour: '2-digit',
     minute: '2-digit',
@@ -26,6 +31,7 @@ export default function PreviewBar({
       <button
         type="button"
         className="ete-button ete-button--secondary"
+        disabled={!ready}
         onClick={() => {
           void fetch('/previa/sessao', { method: 'DELETE' }).finally(() => {
             // O portal abre a prévia em outra aba: fechar esta devolve a pessoa
