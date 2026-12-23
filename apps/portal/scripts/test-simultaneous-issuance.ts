@@ -97,7 +97,10 @@ async function main() {
     await Promise.all(busy);
     // A secretaria segura a trava e os primeiros alunos ocupam o pool; os outros
     // só conseguem abrir a transação final depois de 2 s.
-    const secretary = hold('SELECT pg_advisory_xact_lock(774056)::text', 6000);
+    const secretary = hold(
+      'SELECT pg_advisory_xact_lock(774056)::text',
+      10_000,
+    );
     await sleep(300);
     const waited = await Promise.all(students.map((s) => issue(s)));
     assert.ok(waited.every((result) => result.created));
