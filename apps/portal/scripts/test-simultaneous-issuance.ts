@@ -13,7 +13,8 @@ async function main() {
   const env = await openTestEnvironment();
   const { db } = env;
   try {
-    const students = [];
+    const students: { id: string; accountId: string; enrollmentId: string }[] =
+      [];
     for (let n = 0; n < 20; n++) {
       const student = await db.student.create({
         data: {
@@ -84,21 +85,24 @@ async function main() {
     assert.equal(await db.declarationCurrentIssue.count(), 20);
     console.log('OK: 20 alunos emitem juntos, sem falha nem repetição.');
 
-    // Com o pool cheio por mais de 2 s, emitir e abrir esperam a vez.
+    // Com o pool cheio por mais de 2 s, abrir o PDF espera a vez.
     const busy = Array.from({ length: 15 }, () => hold('SELECT 1', 3000));
-    await sleep(500);
-    const [late, file] = await Promise.all([
-      issue(students[0]),
-      readStudentDeclarationPdf(
-        db,
-        students[1].accountId,
-        issued[1].document.id,
-      ),
-    ]);
-    assert.equal(late.created, true);
+    await sleep(300);
+    const file = await readStudentDeclarationPdf(
+      db,
+      students[1].accountId,
+      issued[1].document.id,
+    );
     assert.equal(file.pageCount, 1);
     await Promise.all(busy);
-    console.log('OK: pool ocupado por 3 s não derruba a emissão nem o PDF.');
+    // A secretaria segura a trava e os primeiros alunos ocupam o pool; os outros
+    // só conseguem abrir a transação final depois de 2 s.
+    const secretary = hold('SELECT pg_advisory_xact_lock(774056)::text', 6000);
+    await sleep(300);
+    const waited = await Promise.all(students.map((s) => issue(s)));
+    assert.ok(waited.every((result) => result.created));
+    await secretary;
+    console.log('OK: pool ocupado não derruba a emissão nem o PDF.');
 
     // Outro aluno emitindo não segura a fila; a secretaria mudando dados, sim.
     let finished = false;
