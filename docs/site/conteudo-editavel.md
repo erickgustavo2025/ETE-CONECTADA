@@ -105,7 +105,7 @@ As prévias da Personalização usam os mesmos componentes do site, em `shared/s
 
 ## Prévia privada do site inteiro (EC-161)
 
-Em **Personalização do site**, **Salvar e abrir prévia** salva o que estiver por salvar e abre o site inteiro com o rascunho numa aba nova (`/previa` no site). A página inicial e as páginas dos espaços usam os mesmos componentes do site publicado (`components/home-page.tsx` e `components/space-page.tsx`), com os links internos dentro de `/previa`. Uma faixa amarela fixa avisa que é o rascunho e mostra até quando a prévia vale, com **Sair da prévia**.
+Em **Personalização do site**, **Salvar e abrir prévia** salva o que estiver por salvar e abre o site inteiro com o rascunho numa aba nova (`/previa` no site). A página inicial e as páginas dos espaços usam os mesmos componentes do site publicado (`components/home-page.tsx` e `components/space-page.tsx`), com os links internos dentro de `/previa`. Uma faixa amarela fixa avisa que é o rascunho e mostra até quando a prévia vale, com **Sair da prévia**, que fecha a aba e devolve a pessoa ao editor. Se o navegador não deixar fechar a aba, ela vai para o editor no portal.
 
 O site fica em outra origem e não recebe o cookie do portal. A ponte é um **passe** sem tabela nova no banco (`apps/portal/src/lib/site-preview-pass.ts`):
 
