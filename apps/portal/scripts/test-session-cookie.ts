@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   sessionCookiePolicy,
+  secretarySessionSeconds,
   sessionDurationSeconds,
+  sessionSecondsFor,
 } from '../src/lib/session-cookie';
 
 test('HTTP de desenvolvimento preserva demonstração local; HTTPS usa cookie host-only seguro', () => {
@@ -42,6 +44,9 @@ test('HTTP de desenvolvimento preserva demonstração local; HTTPS usa cookie ho
     assert.equal('domain' in cookie.options, false);
   }
   assert.equal(sessionDurationSeconds, 604800);
+  assert.equal(sessionSecondsFor('student'), 604800);
+  assert.equal(sessionSecondsFor('secretary'), secretarySessionSeconds);
+  assert.equal(secretarySessionSeconds, 43200);
 });
 
 test('configuração inválida e ambientes sem liberação nunca relaxam Secure', () => {

@@ -20,6 +20,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Prisma } from '@/generated/prisma/client';
 import { claimAccount, RegistrationConflict } from '@/lib/account-registration';
 import { hashPassword } from '@/lib/password';
+import { weakPassword, weakPasswordMessage } from '@/lib/password-strength';
 import {
   databaseErrorResponse,
   disabledResponse,
@@ -76,6 +77,18 @@ async function handlePOST(request: Request) {
     return Response.json(
       { error: 'As senhas precisam ser iguais.', field: 'confirmPassword' },
       { status: 400 },
+    );
+  if (
+    weakPassword(password, {
+      email,
+      cpf,
+      schoolRegistration,
+      birthDate: body.birthDate,
+    })
+  )
+    return Response.json(
+      { error: weakPasswordMessage, field: 'newPassword' },
+      { status: 400, headers: privateHeaders },
     );
 
   const directActivation = registrationWithoutEmail();

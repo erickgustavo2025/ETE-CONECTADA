@@ -218,6 +218,89 @@ async function main() {
       );
     console.log('OK: aliases, expiração e autenticação correta.');
 
+    // Quem erra de outro aparelho não deixa de fora o aparelho que já entrou.
+    await clear();
+    const deviceOf = (response: Response) =>
+      response.headers
+        .getSetCookie()
+        .find((value) => value.startsWith('ete_portal_device='))!
+        .split(';')[0];
+    const first = await login(a.email, password);
+    const device = deviceOf(first);
+    assert.match(
+      first.headers.getSetCookie().join('\n'),
+      /ete_portal_device=[^\n]*HttpOnly/i,
+    );
+    const lock = async () => {
+      for (let n = 0; n < 10; n++)
+        assert.equal((await login(a.email, wrong)).status, 401);
+      assert.equal((await login(a.email, wrong)).status, 429);
+    };
+    await lock();
+    const back = await login(a.email, password, { Cookie: device });
+    assert.equal(back.status, 200, 'Aparelho conhecido entra durante a pausa.');
+    assert.equal(
+      deviceOf(back).split('.')[0],
+      device.split('.')[0],
+      'Entrar de novo mantém o mesmo aparelho.',
+    );
+    assert.equal(
+      (await login(a.email, wrong)).status,
+      429,
+      'A entrada do dono não devolve tentativas a quem está de fora.',
+    );
+    assert.equal(
+      (await login(a.email, password)).status,
+      429,
+      'Sem o cookie, a pausa continua valendo.',
+    );
+    const forged = `${device.slice(0, -4)}AAAA`;
+    assert.equal(
+      (await login(a.email, password, { Cookie: forged })).status,
+      429,
+      'Cookie alterado não abre tentativas.',
+    );
+    assert.equal(
+      (await login(a.email, wrong, { Cookie: device })).status,
+      401,
+      'O aparelho conhecido ainda precisa da senha.',
+    );
+    for (let n = 0; n < 9; n++) await login(a.email, wrong, { Cookie: device });
+    assert.equal(
+      (await login(a.email, password, { Cookie: device })).status,
+      429,
+      'O aparelho conhecido também tem limite.',
+    );
+    // Com a conta livre, o aparelho não ganha outras dez tentativas pela cota comum.
+    await clear();
+    for (let n = 0; n < 10; n++)
+      assert.equal(
+        (await login(a.email, wrong, { Cookie: device })).status,
+        401,
+      );
+    const paused = await login(a.email, wrong, { Cookie: device });
+    assert.equal(
+      paused.status,
+      429,
+      'Depois de dez erros, o aparelho conhecido espera.',
+    );
+    const pause = Number(paused.headers.get('retry-after'));
+    assert.ok(pause > 60 && pause <= 300);
+    assert.equal(
+      (await login(a.email, password)).status,
+      200,
+      'A pausa do aparelho não gasta as tentativas da conta.',
+    );
+    await clear();
+    for (let n = 0; n < 10; n++)
+      assert.equal((await login(b.email, wrong)).status, 401);
+    assert.equal(
+      (await login(b.email, password, { Cookie: device })).status,
+      429,
+      'O cookie de uma conta não vale para outra.',
+    );
+    console.log('OK: aparelho conhecido tem tentativas próprias e limitadas.');
+
     await clear();
     const unknown = `ausente-${randomBytes(8).toString('hex')}@eteconectada.invalid`;
     for (let n = 0; n < 10; n++)
@@ -312,6 +395,13 @@ async function main() {
       'Reset confirmado libera login com a nova senha.',
     );
     assert.equal((await login(a.email, password)).status, 401);
+    await clear();
+    for (let n = 0; n < 10; n++) await login(a.email, wrong);
+    assert.equal(
+      (await login(a.email, nextPassword, { Cookie: device })).status,
+      429,
+      'Trocar a senha esquece os aparelhos conhecidos.',
+    );
     console.log(
       'OK: recuperação conferida libera nova senha sem remover o orçamento global.',
     );
@@ -356,6 +446,25 @@ async function main() {
       (await consumeAccessAttempt(db, 'login', 'novo-identificador')).allowed,
       false,
       'Rotação de identificadores não contorna o orçamento global.',
+    );
+    for (const action of ['registration', 'password-recovery'] as const)
+      assert.equal(
+        (await consumeAccessAttempt(db, action, 'fluxo-separado')).allowed,
+        true,
+        'Login cheio não pausa cadastro nem recuperação.',
+      );
+    await clear();
+    await consumeAccessAttempt(db, 'registration', 'cadastro-cheio');
+    await db.accessAttemptBucket.updateMany({ data: { used: 600 } });
+    assert.equal(
+      (await consumeAccessAttempt(db, 'registration', 'outro-cadastro'))
+        .allowed,
+      false,
+    );
+    assert.equal(
+      (await consumeAccessAttempt(db, 'login', 'login-livre')).allowed,
+      true,
+      'Cadastro cheio não pausa o login.',
     );
     await expire();
     assert.equal(

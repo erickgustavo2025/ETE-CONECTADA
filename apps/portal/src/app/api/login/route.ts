@@ -10,17 +10,46 @@ import {
   consumeAccessAttempt,
   accessLimitResponse,
   clearLoginAttempts,
+  clearDeviceAttempts,
 } from '@/lib/access-throttle';
 import { randomBytes } from 'node:crypto';
 import { getDb } from '@/lib/db';
 import { verifyPassword } from '@/lib/password';
 import { createVerifiedSession } from '@/lib/session-record';
-import { hashSessionToken, sessionDurationSeconds } from '@/lib/session';
+import { hashSessionToken } from '@/lib/session';
 
-import { sessionCookiePolicy } from '@/lib/session-cookie';
+import {
+  createDevicePass,
+  deviceCookiePolicy,
+  deviceKey,
+  readDevicePass,
+  validDevicePass,
+} from '@/lib/known-device';
+import { sessionCookiePolicy, sessionSecondsFor } from '@/lib/session-cookie';
 import { portalAccessEnabled } from '@/lib/portal-access';
 
 export const runtime = 'nodejs';
+
+function findAccount(value: string, cpf: string) {
+  return getDb().account.findFirst({
+    where: {
+      status: 'active',
+      ...(process.env.NODE_ENV === 'production'
+        ? { OR: [{ role: 'student' }, { studentId: null }] }
+        : {}),
+      ...(value.includes('@')
+        ? { email: { equals: value, mode: 'insensitive' as const } }
+        : { role: 'student', student: { cpf } }),
+    },
+    select: {
+      id: true,
+      role: true,
+      passwordHash: true,
+      email: true,
+      student: { select: { cpf: true } },
+    },
+  });
+}
 
 async function handlePOST(request: Request) {
   if (!portalAccessEnabled()) {
@@ -57,35 +86,35 @@ async function handlePOST(request: Request) {
     const normalizedIdentifier = value.includes('@')
       ? value.toLowerCase()
       : cpf;
-    const limit = accessLimitResponse(
-      await consumeAccessAttempt(db, 'login', normalizedIdentifier),
-    );
-    if (limit) return limit;
     const started = performance.now();
-    const row = await getDb().account.findFirst({
-      where: {
-        status: 'active',
-        ...(process.env.NODE_ENV === 'production'
-          ? { OR: [{ role: 'student' }, { studentId: null }] }
-          : {}),
-        ...(value.includes('@')
-          ? { email: { equals: value, mode: 'insensitive' as const } }
-          : { role: 'student', student: { cpf } }),
-      },
-      select: {
-        id: true,
-        passwordHash: true,
-        email: true,
-        student: { select: { cpf: true } },
-      },
-    });
-    const lookupFinished = performance.now();
-    if (row) {
-      const accountLimit = accessLimitResponse(
-        await consumeAccessAttempt(db, 'login-account', row.id),
+    // Aparelho que já entrou nesta conta usa tentativas próprias. Assim, quem
+    // erra a senha de propósito em outro aparelho não deixa o dono de fora.
+    const device = readDevicePass(request);
+    let row: Awaited<ReturnType<typeof findAccount>> | undefined;
+    let known = false;
+    if (device) {
+      const deviceLimit = accessLimitResponse(
+        await consumeAccessAttempt(db, 'login-device', device.id),
       );
-      if (accountLimit) return accountLimit;
+      row = await findAccount(value, cpf);
+      known = row ? validDevicePass(await deviceKey(db), row, device) : false;
+      // Aparelho conhecido em pausa não passa para a cota comum da conta.
+      if (known && deviceLimit) return deviceLimit;
     }
+    if (!known) {
+      const limit = accessLimitResponse(
+        await consumeAccessAttempt(db, 'login', normalizedIdentifier),
+      );
+      if (limit) return limit;
+      if (row === undefined) row = await findAccount(value, cpf);
+      if (row) {
+        const accountLimit = accessLimitResponse(
+          await consumeAccessAttempt(db, 'login-account', row.id),
+        );
+        if (accountLimit) return accountLimit;
+      }
+    }
+    const lookupFinished = performance.now();
     // Ausente/inativo também executa scrypt: a resposta não pula o trabalho de senha.
     const dummyHash = `scrypt$${'0'.repeat(32)}$${'0'.repeat(128)}`;
     const valid = await verifyPassword(
@@ -103,13 +132,14 @@ async function handlePOST(request: Request) {
     }
 
     const token = randomBytes(32).toString('base64url');
+    const sessionSeconds = sessionSecondsFor(row.role);
     const created = await createVerifiedSession(
       getDb(),
-      row!.id,
-      row!.passwordHash!,
+      row.id,
+      row.passwordHash!,
       row.email,
       hashSessionToken(token),
-      new Date(Date.now() + sessionDurationSeconds * 1000),
+      new Date(Date.now() + sessionSeconds * 1000),
     );
     if (!created)
       return NextResponse.json(
@@ -118,15 +148,24 @@ async function handlePOST(request: Request) {
         },
         { status: 401 },
       );
-    await clearLoginAttempts(db, {
-      id: row.id,
-      email: row.email,
-      cpf: row.student?.cpf ?? null,
-    });
+    const deviceId = known ? device?.id : undefined;
+    if (deviceId) await clearDeviceAttempts(db, deviceId);
+    else
+      await clearLoginAttempts(db, {
+        id: row.id,
+        email: row.email,
+        cpf: row.student?.cpf ?? null,
+      });
+    const devicePass = createDevicePass(await deviceKey(db), row, deviceId);
     const sessionFinished = performance.now();
     const response = NextResponse.json({ ok: true });
     const cookie = sessionCookiePolicy();
-    response.cookies.set(cookie.name, token, cookie.options);
+    response.cookies.set(cookie.name, token, {
+      ...cookie.options,
+      maxAge: sessionSeconds,
+    });
+    const deviceCookie = deviceCookiePolicy();
+    response.cookies.set(deviceCookie.name, devicePass, deviceCookie.options);
     response.headers.set('Cache-Control', 'no-store');
     if (process.env.NODE_ENV === 'development') {
       response.headers.set(

@@ -13,15 +13,24 @@ export const accessPolicies = {
   'password-recovery': { limit: 5, windowMs: 15 * 60_000 },
   'password-reset-token': { limit: 10, windowMs: 5 * 60_000 },
   'login-account': { limit: 10, windowMs: 5 * 60_000 },
+  // Aparelho que já entrou na conta: tentativas próprias, fora das de estranhos.
+  'login-device': { limit: 10, windowMs: 5 * 60_000 },
   'document-lookup': { limit: 60, windowMs: 5 * 60_000 },
   'document-name': { limit: 10, windowMs: 5 * 60_000 },
   issuance: { limit: 10, windowMs: 5 * 60_000 },
   'issued-file': { limit: 60, windowMs: 5 * 60_000 },
 } as const;
-const globalPolicy = { limit: 600, windowMs: 60_000 };
-const documentGlobalPolicy = { limit: 300, windowMs: 60_000 };
-const adminPolicy = { limit: 120, windowMs: 60_000 };
-const privateDocumentPolicy = { limit: 120, windowMs: 60_000 };
+const minute = 60_000;
+// Cada fluxo tem sua cota da escola inteira: cadastro cheio não derruba o login.
+const sharedPolicies = {
+  global: { limit: 600, windowMs: minute },
+  'global-registration': { limit: 600, windowMs: minute },
+  'global-recovery': { limit: 300, windowMs: minute },
+  'global-account': { limit: 300, windowMs: minute },
+  'global-public-document': { limit: 300, windowMs: minute },
+  'global-student-admin': { limit: 120, windowMs: minute },
+  'global-private-document': { limit: 120, windowMs: minute },
+} as const;
 export const accessBucketCapacity = 20_000;
 // Perto do teto, contador novo só entra um por vez. A folga cobre as tentativas
 // que já estavam em andamento: no máximo duas linhas por conexão do banco.
@@ -29,6 +38,23 @@ export const accessBucketReserve = 1_000;
 // Número fixo que identifica a trava de vagas entre todos os processos.
 const capacityLock = 5_060_166;
 export type AccessAction = keyof typeof accessPolicies;
+const sharedBudget: Record<AccessAction, keyof typeof sharedPolicies> = {
+  login: 'global',
+  'login-account': 'global',
+  'login-device': 'global',
+  registration: 'global-registration',
+  'email-verification': 'global-registration',
+  'password-recovery': 'global-recovery',
+  'password-reset-token': 'global-recovery',
+  'account-change': 'global-account',
+  'media-change': 'global-account',
+  'document-lookup': 'global-public-document',
+  'document-name': 'global-public-document',
+  'student-admin-search': 'global-student-admin',
+  'student-admin-change': 'global-student-admin',
+  issuance: 'global-private-document',
+  'issued-file': 'global-private-document',
+};
 export type AccessDecision =
   { allowed: true } | { allowed: false; retryAfter: number };
 type Database = Pick<PrismaClient, '$queryRaw' | '$executeRaw'>;
@@ -57,14 +83,8 @@ const blocked = (milliseconds: number): AccessDecision => ({
 function globalBudget(action: AccessAction): [string, Policy] | null {
   // A entrada HTTP já consumiu o orçamento global antes da consulta da conta.
   if (action === 'login-account') return null;
-  if (action.startsWith('student-admin-'))
-    return ['global-student-admin', adminPolicy];
-  if (action === 'issuance' || action === 'issued-file')
-    return ['global-private-document', privateDocumentPolicy];
-  // Consultas públicas têm orçamento separado: não gastam admissões de login.
-  if (action.startsWith('document-'))
-    return ['global-public-document', documentGlobalPolicy];
-  return ['global', globalPolicy];
+  const budget = sharedBudget[action];
+  return [budget, sharedPolicies[budget]];
 }
 
 // Só devolve linha quando a tentativa coube no limite; recusada, nada é gravado.
@@ -140,7 +160,7 @@ async function chargeAttempt(
       SELECT last_sweep_at, ${writing} AS writing FROM access_throttle_state
       WHERE id = 1 AND key_material = ${secret}::char(64)
     ), school AS (
-      ${charge(shared, global?.[1] ?? globalPolicy, Prisma.sql`${ready} AND ${shared}::char(64) IS NOT NULL`, capacity, Prisma.sql`0`)}
+      ${charge(shared, global?.[1] ?? sharedPolicies.global, Prisma.sql`${ready} AND ${shared}::char(64) IS NOT NULL`, capacity, Prisma.sql`0`)}
     ), person AS (
       ${charge(own, accessPolicies[action], Prisma.sql`${ready} AND (${shared}::char(64) IS NULL OR EXISTS (SELECT 1 FROM school))`, capacity, createdGlobal)}
     )
@@ -189,7 +209,7 @@ export async function consumeAccessAttempt(
       continue;
     }
     if (row.allowed) return { allowed: true };
-    return blocked(row.waitMs ?? globalPolicy.windowMs);
+    return blocked(row.waitMs ?? minute);
   }
   throw new Error('Controle de tentativas indisponível.');
 }
@@ -228,4 +248,11 @@ export async function clearLoginAttempts(
       SELECT key FROM access_attempt_buckets
       WHERE key IN (${Prisma.join(keys.map((key) => Prisma.sql`${key}::char(64)`))}) ORDER BY key FOR UPDATE
     )`;
+}
+
+// Entrada por aparelho conhecido: não devolve tentativas a quem está tentando de fora.
+export async function clearDeviceAttempts(db: Database, deviceId: string) {
+  const key = fingerprint(await keyMaterial(db), 'login-device', deviceId);
+  await db.$executeRaw`
+    DELETE FROM access_attempt_buckets WHERE key = ${key}::char(64)`;
 }

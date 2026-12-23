@@ -5,14 +5,35 @@ O portal recusa rajadas no servidor, antes de verificar senha, filiação ou tok
 | Ação                                              | Orçamento individual                         | Janela     |
 | ------------------------------------------------- | -------------------------------------------- | ---------- |
 | Login                                             | 10 tentativas por identificador e por conta  | 5 minutos  |
+| Login em aparelho que já entrou na conta          | 10 tentativas por aparelho, à parte          | 5 minutos  |
 | Primeiro acesso: conferência e início do cadastro | 20 tentativas compartilhadas pela matrícula  | 15 minutos |
 | Confirmação do e-mail de cadastro                 | 10 tentativas por token                      | 5 minutos  |
 | Solicitação de recuperação                        | 5 tentativas por e-mail, exista conta ou não | 15 minutos |
 | Confirmação de recuperação                        | 10 tentativas por token                      | 5 minutos  |
 
-Há também um orçamento global de 600 entradas por minuto, somando essas rotas. Emitir a declaração e abrir o PDF usam outro orçamento, de 120 por minuto para a escola inteira. Ele contém trabalho no banco e no cálculo de senha diante de rotação de identificadores. O limite adicional por conta não cobra o orçamento global novamente. As janelas começam na primeira tentativa; uma requisição recusada não estende a pausa individual. Requisições inválidas recusadas na validação inicial continuam sujeitas ao limite de corpo de 4 KB.
+Há também um orçamento da escola inteira para cada fluxo, por minuto. Um fluxo cheio não pausa os outros:
 
-CPF e e-mail que pertencem à mesma conta compartilham o limite dessa conta. Um login correto limpa os contadores individuais dos dois identificadores, depois da criação de sessão conferida. A recuperação confirmada também os limpa na transação que troca a senha e revoga as sessões e tokens antigos. O orçamento global permanece. Os controles anteriores de envio da recuperação — intervalo e quantidade de links — continuam valendo.
+| Fluxo                                   | Entradas por minuto |
+| --------------------------------------- | ------------------- |
+| Login                                   | 600                 |
+| Primeiro acesso e confirmação do e-mail | 600                 |
+| Recuperação de senha                    | 300                 |
+| Minha conta e biblioteca de imagens     | 300                 |
+| Consulta pública de documentos          | 300                 |
+| Administração de alunos                 | 120                 |
+| Emissão e arquivo de declarações        | 120                 |
+
+Esse orçamento contém trabalho no banco e no cálculo de senha diante de rotação de identificadores. O limite adicional por conta não cobra o orçamento global novamente. As janelas começam na primeira tentativa; uma requisição recusada não estende a pausa individual. Requisições inválidas recusadas na validação inicial continuam sujeitas ao limite de corpo de 4 KB.
+
+CPF e e-mail que pertencem à mesma conta compartilham o limite dessa conta. Um login correto limpa os contadores individuais dos dois identificadores, depois da criação de sessão conferida. A recuperação confirmada também os limpa na transação que troca a senha e revoga as sessões e tokens antigos. O orçamento do fluxo permanece. Os controles anteriores de envio da recuperação — intervalo e quantidade de links — continuam valendo.
+
+## Aparelho que já entrou na conta
+
+Depois de um login correto, o navegador recebe o cookie `__Host-ete_portal_device` (`HttpOnly`, `Secure`, `SameSite=Lax`, 180 dias). Ele leva um número aleatório, o prazo e uma assinatura ligada à conta e à senha atual. Não leva CPF, e-mail nem o identificador da conta.
+
+Esse aparelho gasta tentativas próprias. Quem erra a senha de propósito em outro aparelho não deixa o dono de fora, e a entrada do dono não devolve tentativas a quem está de fora. O cookie não autentica: a senha continua obrigatória e o aparelho também para em 10 erros. Em pausa, ele recebe a recusa na hora e não passa para as tentativas comuns da conta. Trocar a senha esquece os aparelhos; sair da conta, não.
+
+Um aparelho novo ainda espera a pausa se alguém tiver gastado as tentativas da conta. O navegador guarda o cookie da última conta que entrou nele.
 
 ## Armazenamento e tempo
 

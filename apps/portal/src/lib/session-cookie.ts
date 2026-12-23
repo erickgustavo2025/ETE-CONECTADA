@@ -1,6 +1,10 @@
 import { configuredOrigin } from './portal-origin';
 
 export const sessionDurationSeconds = 60 * 60 * 24 * 7;
+// A secretaria usa computador compartilhado: a sessão cobre um expediente.
+export const secretarySessionSeconds = 60 * 60 * 12;
+export const sessionSecondsFor = (role: string) =>
+  role === 'secretary' ? secretarySessionSeconds : sessionDurationSeconds;
 
 // A origem é configuração do servidor; cabeçalhos de cliente não mudam esta política.
 export function sessionCookiePolicy(

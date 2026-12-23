@@ -1,4 +1,5 @@
 import type { PrismaClient } from '../generated/prisma/client';
+import { secretarySessionSeconds } from './session-cookie';
 
 export type SessionRecord = {
   accountId: string;
@@ -43,11 +44,13 @@ export async function createVerifiedSession(
   );
 }
 
-// Uma única ida ao banco, sem carregar dados de senha.
+// Uma única ida ao banco, sem carregar dados de senha. O prazo da secretaria
+// conta do login, então vale também para sessões abertas antes desta regra.
 export async function findSessionRecord(
   db: Pick<PrismaClient, '$queryRaw'>,
   tokenHash: string,
 ): Promise<SessionRecord | null> {
+  const now = Date.now();
   const rows = await db.$queryRaw<SessionRecord[]>`
     SELECT a.id AS "accountId",
            CASE WHEN a.role = 'student' THEN s.id END AS "studentId",
@@ -56,10 +59,11 @@ export async function findSessionRecord(
     JOIN accounts a ON a.id = se.account_id
     LEFT JOIN students s ON s.id = a.student_id
     WHERE se.token_hash = ${tokenHash}
-      AND se.expires_at > ${new Date()}
+      AND se.expires_at > ${new Date(now)}
       AND a.status = 'active'
       AND (
-        (a.role = 'secretary' AND (${process.env.NODE_ENV !== 'production'} OR a.student_id IS NULL))
+        (a.role = 'secretary' AND se.created_at > ${new Date(now - secretarySessionSeconds * 1000)}
+          AND (${process.env.NODE_ENV !== 'production'} OR a.student_id IS NULL))
         OR (a.role = 'student' AND NOT s.login_blocked)
       )
       AND a.email IS NOT NULL AND a.email <> ''

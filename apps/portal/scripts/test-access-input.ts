@@ -250,8 +250,8 @@ test('handlers negam entradas antes de banco/scrypt; admissão indisponível rec
       ...identity,
       cpf: '452.781.963-19',
       email: 'fixture@eteconectada.invalid',
-      password: 'Abcd123!',
-      confirmPassword: 'Abcd123!',
+      password: 'Zk9-mQ2w',
+      confirmPassword: 'Zk9-mQ2w',
     };
     const valid = [
       { identifier: signup.email, password: signup.password },
@@ -281,6 +281,7 @@ test('handlers negam entradas antes de banco/scrypt; admissão indisponível rec
       ],
       [
         { ...signup, cpf: 123 },
+        { ...signup, password: 'Senha@2026', confirmPassword: 'Senha@2026' },
         { ...signup, cpf: 'x'.repeat(33) },
         { ...signup, email: [] },
         { ...signup, email: 'x'.repeat(321) },
@@ -343,8 +344,10 @@ test('handlers negam entradas antes de banco/scrypt; admissão indisponível rec
         i === 0 || i === 2
           ? [8, 128].map((n) => ({
               ...valid[i],
-              password: 'a'.repeat(n),
-              ...(i === 2 ? { confirmPassword: 'a'.repeat(n) } : {}),
+              password: 'Zk9-mQ2w'.padEnd(n, 'a'),
+              ...(i === 2
+                ? { confirmPassword: 'Zk9-mQ2w'.padEnd(n, 'a') }
+                : {}),
             }))
           : [valid[i]];
       for (const body of controls) {

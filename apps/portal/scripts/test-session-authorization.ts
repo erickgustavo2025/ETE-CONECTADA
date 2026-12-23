@@ -284,6 +284,32 @@ async function main() {
       'OK: papel conferido no servidor e revogação de privilégio em sessão existente.',
     );
 
+    // Prazo próprio da secretaria, contado do login mesmo em sessão antiga.
+    const staffLogin = await login(staff.account.email!);
+    const hoursLeft = async (tokenHash: string) =>
+      ((
+        await db.session.findUniqueOrThrow({ where: { tokenHash } })
+      ).expiresAt.getTime() -
+        Date.now()) /
+      3_600_000;
+    const staffHours = await hoursLeft(staffLogin.hash);
+    assert.ok(staffHours > 11.9 && staffHours <= 12);
+    const studentHours = await hoursLeft(sessionA.hash);
+    assert.ok(studentHours > 167 && studentHours <= 168);
+    await db.session.update({
+      where: { tokenHash: staffLogin.hash },
+      data: {
+        createdAt: new Date(Date.now() - 13 * 3_600_000),
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    assert.equal(
+      (await request('/api/secretaria/solicitacoes', staffLogin.cookie)).status,
+      401,
+      'Sessão antiga da secretaria não passa de 12 horas.',
+    );
+    console.log('OK: sessão da secretaria dura 12 horas; a do aluno, 7 dias.');
+
     const sessionRow = await db.session.findUniqueOrThrow({
       where: { tokenHash: sessionA.hash },
     });
@@ -325,6 +351,35 @@ async function main() {
       (await request('/api/declaracao/solicitacoes', sessionA.cookie)).status,
       200,
     );
+    // Sair de todos os aparelhos: só as sessões da própria conta.
+    const phone = await login(a.account.email!);
+    assert.equal(
+      (await request('/api/conta/sessoes', undefined, {})).status,
+      401,
+    );
+    assert.equal(
+      (
+        await request('/api/conta/sessoes', phone.cookie, {
+          accountId: b.account.id,
+        })
+      ).status,
+      422,
+    );
+    const everywhere = await request('/api/conta/sessoes', phone.cookie, {});
+    assert.equal(everywhere.status, 200);
+    assert.match(everywhere.headers.get('set-cookie')!, /ete_portal_session=;/);
+    for (const session of [phone, sessionA])
+      assert.equal(
+        (await request('/api/declaracao/solicitacoes', session.cookie)).status,
+        401,
+      );
+    assert.equal(
+      (await request('/api/declaracao/solicitacoes', sessionB.cookie)).status,
+      200,
+      'Outra conta continua conectada.',
+    );
+    console.log('OK: sair de todos os aparelhos encerra só a própria conta.');
+    sessionA = await login(a.account.email!);
     await db.session.delete({ where: { tokenHash: sessionA.hash } });
     await denied('sessão revogada no banco', sessionA.cookie);
     sessionA = await login(a.account.email!);
