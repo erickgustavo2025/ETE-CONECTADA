@@ -87,7 +87,7 @@ export function weakPassword(password: string, owner: PasswordOwner = {}) {
   // CPF, telefone, data de nascimento e matrícula são só números.
   if (/^\d{0,14}$/.test(compact)) return true;
   // "aaaaaaaa", "abababab", "abc1abc1".
-  if (new Set(value).size <= 2 || /^(.{1,4})\1+$/su.test(value)) return true;
+  if (new Set(value).size <= 2 || /^([^\n]{1,4})\1+$/u.test(value)) return true;
   if (sequences.some((run) => run.includes(compact))) return true;
   if (hasCommonCore(value)) return true;
   return ownerPieces(owner).some(
