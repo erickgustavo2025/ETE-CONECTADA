@@ -33,9 +33,11 @@ const profiles = {
     { duration: '30s', target: 200 },
     { duration: '10s', target: 0 },
   ],
+  // Só na emissão, que define sozinha a quantidade de alunos.
+  escola: [],
 };
 
 export const profile = __ENV.CARGA_PERFIL || 'turma';
 if (!Object.hasOwn(profiles, profile))
-  throw new Error('Escolha o perfil leve, turma ou pico.');
+  throw new Error('Escolha o perfil leve, turma, pico ou escola.');
 export const stages = profiles[profile];

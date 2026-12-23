@@ -1,8 +1,8 @@
 import { profile } from './alvo.js';
 
-const ms = (value) => `${Math.round(value ?? 0)} ms`;
+export const ms = (value) => `${Math.round(value ?? 0)} ms`;
 
-export function summary(name, data) {
+export function summary(name, data, extra = []) {
   const metric = (key) => data.metrics[key]?.values ?? {};
   const requests = metric('http_reqs');
   const time = metric('http_req_duration');
@@ -19,6 +19,7 @@ export function summary(name, data) {
     `Tempo de resposta: metade em até ${ms(time.med)}, 95% em até ${ms(time['p(95)'])}, pior ${ms(time.max)}`,
     `Falhas: ${(failed * 100).toFixed(2)}%`,
     `Conferências certas: ${((checks.rate ?? 0) * 100).toFixed(2)}%`,
+    ...extra,
     `Resultado: ${passed ? 'dentro das metas' : 'FORA DAS METAS'}`,
     '',
   ];

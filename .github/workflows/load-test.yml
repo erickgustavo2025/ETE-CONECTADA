@@ -1,0 +1,76 @@
+name: Teste de carga
+
+on:
+  pull_request:
+    paths:
+      - .github/scripts/test-carga-memoria.sh
+      - .github/scripts/test-carga-trava.sh
+      - .github/scripts/simular-distancia.sh
+      - .github/scripts/portal-desta-branch.sh
+      - .github/workflows/load-test.yml
+      - compose.fap.yaml
+      - scripts/carga-local.sh
+      - scripts/carga/**
+  workflow_dispatch:
+    inputs:
+      perfil:
+        description: Quantos alunos pedem a declaração ao mesmo tempo
+        type: choice
+        default: turma
+        options: [turma, pico, escola]
+      distancia:
+        description: Atraso do banco em ms, como se estivesse em outra cidade
+        type: choice
+        default: '0'
+        options: ['0', '10', '120']
+      portal:
+        description: Portal medido
+        type: choice
+        default: publicado
+        options: [publicado, desta branch]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  emissao:
+    name: Emitir declarações ao mesmo tempo
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    timeout-minutes: 50
+    env:
+      # O PR confere se o roteiro funciona. A capacidade é medida à mão.
+      PERFIL: ${{ inputs.perfil || 'leve' }}
+      DISTANCIA: ${{ inputs.distancia || '0' }}
+      PORTAL: ${{ inputs.portal || 'publicado' }}
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Conferir a proteção de memória
+        run: bash .github/scripts/test-carga-memoria.sh
+      - name: Conferir que só um teste roda por vez
+        run: bash .github/scripts/test-carga-trava.sh
+      - name: Emitir no laboratório, sem tocar no site da escola
+        # Com shell explícito, uma falha antes do tee reprova o passo.
+        shell: bash
+        run: |
+          trap 'bash scripts/fap-local.sh parar' EXIT
+          bash scripts/fap-local.sh subir
+          if [[ "$PORTAL" == 'desta branch' ]]; then
+            bash .github/scripts/portal-desta-branch.sh
+          fi
+          bash .github/scripts/simular-distancia.sh "$DISTANCIA"
+          bash scripts/carga-local.sh emissao "$PERFIL" 2>&1 | tee resumo.txt
+      - name: Mostrar o resultado
+        if: always()
+        run: |
+          if [[ -f resumo.txt ]]; then
+            { echo '```text'; cat resumo.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
