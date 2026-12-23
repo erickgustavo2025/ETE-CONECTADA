@@ -31,7 +31,7 @@ CPF e e-mail que pertencem à mesma conta compartilham o limite dessa conta. Um 
 
 Depois de um login correto, o navegador recebe o cookie `__Host-ete_portal_device` (`HttpOnly`, `Secure`, `SameSite=Lax`, 180 dias). Ele leva um número aleatório, o prazo e uma assinatura ligada à conta e à senha atual. Não leva CPF, e-mail nem o identificador da conta.
 
-Esse aparelho gasta tentativas próprias. Quem erra a senha de propósito em outro aparelho não deixa o dono de fora, e a entrada do dono não devolve tentativas a quem está de fora. O cookie não autentica: a senha continua obrigatória e o aparelho também para em 10 erros. Trocar a senha esquece os aparelhos; sair da conta, não.
+Esse aparelho gasta tentativas próprias. Quem erra a senha de propósito em outro aparelho não deixa o dono de fora, e a entrada do dono não devolve tentativas a quem está de fora. O cookie não autentica: a senha continua obrigatória e o aparelho também para em 10 erros. Em pausa, ele recebe a recusa na hora e não passa para as tentativas comuns da conta. Trocar a senha esquece os aparelhos; sair da conta, não.
 
 Um aparelho novo ainda espera a pausa se alguém tiver gastado as tentativas da conta. O navegador guarda o cookie da última conta que entrou nele.
 
