@@ -312,6 +312,7 @@ export async function issueDeclaration(
       });
       return result(document, true);
     },
-    { timeout: 15000 },
+    // Sem maxWait, o Prisma desiste em 2 s quando o pool está ocupado.
+    { maxWait: 15000, timeout: 15000 },
   );
 }
