@@ -222,6 +222,40 @@ export function plannedAcademicChange(row: AcademicRow, now: Date) {
   return { kind: decision.kind, next, periodEnd, until, patch };
 }
 
+type AcademicChange = NonNullable<ReturnType<typeof plannedAcademicChange>>;
+const continuityDue = (row: AcademicRow, change: AcademicChange) =>
+  change.kind === 'wait' &&
+  day(row.validUntil) === change.periodEnd &&
+  change.until > change.periodEnd;
+
+// Na maioria dos dias nenhuma matrícula muda de etapa. Uma leitura confirma isso
+// sem abrir transação nem trava. Na dúvida, devolve false e o caminho completo decide.
+export async function academicStateIsCurrent(
+  db: Pick<Tx, 'enrollment'>,
+  accountId: string,
+  now = new Date(),
+) {
+  const rows = await db.enrollment.findMany({
+    where: {
+      status: 'ACTIVE',
+      student: {
+        loginBlocked: false,
+        account: { id: accountId, role: 'student', status: 'active' },
+      },
+    },
+    include: academicInclude,
+    take: 11,
+  });
+  return (
+    rows.length > 0 &&
+    rows.length <= 10 &&
+    rows.every((row) => {
+      const change = plannedAcademicChange(row, now);
+      return !change || (change.kind === 'wait' && !continuityDue(row, change));
+    })
+  );
+}
+
 // Alunos diferentes passam juntos. Importações, calendários, modelos e ações da
 // secretaria pedem a mesma trava sozinhos: esperam os alunos e barram os próximos.
 // Cada aluno trava antes a própria conta, então não concorre consigo mesmo.
@@ -260,7 +294,7 @@ export async function applyStudentAcademicProgression(
       }
       const { next, periodEnd, until, patch } = change;
       if (change.kind === 'wait') {
-        if (day(row.validUntil) === periodEnd && until > periodEnd) {
+        if (continuityDue(row, change)) {
           await recordAcademicChange(
             tx,
             row,
@@ -298,6 +332,7 @@ export async function applyStudentAcademicProgression(
 }
 export async function synchronizeOwnAcademicState(accountId: string) {
   if (!declarationPortalEnabled()) return;
+  if (await academicStateIsCurrent(getDb(), accountId)) return;
   return getDb().$transaction(
     async (tx) => {
       const [actor] = await tx.$queryRaw<

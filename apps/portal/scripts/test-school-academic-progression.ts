@@ -4,6 +4,7 @@ import { schoolClassSchedule } from '../src/lib/school-class-input';
 import {
   applyStudentAcademicProgression,
   academicInclude,
+  academicStateIsCurrent,
 } from '../src/lib/school-academic';
 import { requireCurrentEnrollment } from '../src/lib/enrollment-validity';
 import { subsequentContext } from '../src/lib/declarations';
@@ -35,8 +36,19 @@ async function main() {
             data: {
               fullName: 'Aluno fictício',
               birthDate: new Date('2000-01-01'),
+              account: {
+                create: {
+                  role: 'student',
+                  status: 'active',
+                  email: 'aluno-academico@example.invalid',
+                  passwordHash: 'hash-ficticio',
+                },
+              },
             },
+            include: { account: true },
           });
+          const current = (at: string) =>
+            academicStateIsCurrent(tx, student.account!.id, new Date(at));
           const course = await tx.courseOffering.create({
             data: {
               label: 'STDSIN1U',
@@ -70,11 +82,35 @@ async function main() {
               progressionHeld: false,
             },
           });
+          assert.equal(
+            await current('2027-01-31T12:00:00Z'),
+            false,
+            'Continuidade pendente ainda precisa ser registrada.',
+          );
           await applyStudentAcademicProgression(
             tx,
             student.id,
             new Date('2027-01-31T12:00:00Z'),
           );
+          assert.equal(await current('2027-01-31T12:00:00Z'), true);
+          assert.equal(
+            await current('2027-02-01T03:00:00Z'),
+            false,
+            'Etapa que começa hoje não pode ser pulada.',
+          );
+          await tx.student.update({
+            where: { id: student.id },
+            data: { loginBlocked: true },
+          });
+          assert.equal(
+            await current('2027-01-31T12:00:00Z'),
+            false,
+            'Aluno bloqueado segue para o caminho que recusa o acesso.',
+          );
+          await tx.student.update({
+            where: { id: student.id },
+            data: { loginBlocked: false },
+          });
           let row = await tx.enrollment.findUniqueOrThrow({
             where: { id: enrollment.id },
             include: academicInclude,
