@@ -71,6 +71,11 @@ Uma declaração emitida não pode ser apagada. Por isso o teste troca o banco d
 
 Use de preferência as máquinas do GitHub: **Actions → Teste de carga → Run workflow**. O botão aparece quando o workflow estiver na `main`. Cada PR que mexe no teste roda só o perfil `leve`.
 
+O formulário tem mais duas opções:
+
+- **distancia:** atrasa o banco em 10 ou 120 ms, como se estivesse em outra cidade. O laboratório normal tem o banco na mesma máquina e esconde esse efeito.
+- **portal:** mede as imagens publicadas ou o código da branch escolhida, antes de publicar.
+
 No seu computador, todos os testes se recusam a começar com menos de 1.280 MB de memória livre (4 GB no perfil `escola`) e param se restarem menos de 700 MB.
 
 ### Resultado de 22/12/2026
@@ -87,7 +92,9 @@ Máquina `ubuntu-24.04` do GitHub, imagens `sha-9226d601289b`, uma execução de
 Nenhum aluno ficou com declaração repetida. A partir de 40 alunos, o teste sai **fora das metas**. O que limita:
 
 - **120 pedidos por minuto para a escola inteira.** O limite soma emitir e abrir o PDF. Só para 811 alunos fazerem as duas coisas são necessários mais de 13 minutos.
-- **Erros 503 quando muitos chegam juntos.** A causa ainda não foi confirmada. A suspeita é a espera por uma das 5 conexões com o banco: a emissão desiste em 2 segundos, o padrão do Prisma, enquanto outras rotas esperam até 15.
+- **Erros 503 quando muitos chegam juntos.** A emissão desistia em 2 segundos quando as 5 conexões com o banco estavam ocupadas.
+
+A causa, a correção e o resultado de antes e depois estão em [Muitos alunos emitindo ao mesmo tempo](emissao-simultanea.md).
 
 Na tela real, o aluno precisa clicar de novo sozinho; o teste insiste por ele. O laboratório usa um banco na mesma máquina, então os tempos com o Neon podem ser maiores.
 
