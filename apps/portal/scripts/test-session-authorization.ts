@@ -284,6 +284,32 @@ async function main() {
       'OK: papel conferido no servidor e revogação de privilégio em sessão existente.',
     );
 
+    // Prazo próprio da secretaria, contado do login mesmo em sessão antiga.
+    const staffLogin = await login(staff.account.email!);
+    const hoursLeft = async (tokenHash: string) =>
+      ((
+        await db.session.findUniqueOrThrow({ where: { tokenHash } })
+      ).expiresAt.getTime() -
+        Date.now()) /
+      3_600_000;
+    const staffHours = await hoursLeft(staffLogin.hash);
+    assert.ok(staffHours > 11.9 && staffHours <= 12);
+    const studentHours = await hoursLeft(sessionA.hash);
+    assert.ok(studentHours > 167 && studentHours <= 168);
+    await db.session.update({
+      where: { tokenHash: staffLogin.hash },
+      data: {
+        createdAt: new Date(Date.now() - 13 * 3_600_000),
+        expiresAt: new Date(Date.now() + 3_600_000),
+      },
+    });
+    assert.equal(
+      (await request('/api/secretaria/solicitacoes', staffLogin.cookie)).status,
+      401,
+      'Sessão antiga da secretaria não passa de 12 horas.',
+    );
+    console.log('OK: sessão da secretaria dura 12 horas; a do aluno, 7 dias.');
+
     const sessionRow = await db.session.findUniqueOrThrow({
       where: { tokenHash: sessionA.hash },
     });

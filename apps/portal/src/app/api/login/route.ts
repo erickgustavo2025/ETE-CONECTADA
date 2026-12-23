@@ -16,7 +16,7 @@ import { randomBytes } from 'node:crypto';
 import { getDb } from '@/lib/db';
 import { verifyPassword } from '@/lib/password';
 import { createVerifiedSession } from '@/lib/session-record';
-import { hashSessionToken, sessionDurationSeconds } from '@/lib/session';
+import { hashSessionToken } from '@/lib/session';
 
 import {
   createDevicePass,
@@ -25,7 +25,7 @@ import {
   readDevicePass,
   validDevicePass,
 } from '@/lib/known-device';
-import { sessionCookiePolicy } from '@/lib/session-cookie';
+import { sessionCookiePolicy, sessionSecondsFor } from '@/lib/session-cookie';
 import { portalAccessEnabled } from '@/lib/portal-access';
 
 export const runtime = 'nodejs';
@@ -43,6 +43,7 @@ function findAccount(value: string, cpf: string) {
     },
     select: {
       id: true,
+      role: true,
       passwordHash: true,
       email: true,
       student: { select: { cpf: true } },
@@ -129,13 +130,14 @@ async function handlePOST(request: Request) {
     }
 
     const token = randomBytes(32).toString('base64url');
+    const sessionSeconds = sessionSecondsFor(row.role);
     const created = await createVerifiedSession(
       getDb(),
       row.id,
       row.passwordHash!,
       row.email,
       hashSessionToken(token),
-      new Date(Date.now() + sessionDurationSeconds * 1000),
+      new Date(Date.now() + sessionSeconds * 1000),
     );
     if (!created)
       return NextResponse.json(
@@ -158,7 +160,10 @@ async function handlePOST(request: Request) {
     const sessionFinished = performance.now();
     const response = NextResponse.json({ ok: true });
     const cookie = sessionCookiePolicy();
-    response.cookies.set(cookie.name, token, cookie.options);
+    response.cookies.set(cookie.name, token, {
+      ...cookie.options,
+      maxAge: sessionSeconds,
+    });
     const deviceCookie = deviceCookiePolicy();
     response.cookies.set(deviceCookie.name, devicePass, deviceCookie.options);
     response.headers.set('Cache-Control', 'no-store');

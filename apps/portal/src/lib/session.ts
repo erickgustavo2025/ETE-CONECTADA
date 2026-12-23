@@ -6,7 +6,6 @@ import type { SessionRecord } from '@/lib/session-record';
 
 import { sessionCookiePolicy } from './session-cookie';
 import { portalAccessEnabled } from './portal-access';
-export { sessionDurationSeconds } from './session-cookie';
 
 export function hashSessionToken(token: string): string {
   return createHash('sha256').update(token).digest('hex');
