@@ -1,0 +1,11 @@
+apiVersion: 1
+
+providers:
+  - name: ete-conectada
+    folder: ETE Conectada
+    type: file
+    # O painel versionado é a fonte; mudanças feitas na tela não ficam.
+    allowUiUpdates: false
+    disableDeletion: true
+    options:
+      path: /etc/grafana/paineis

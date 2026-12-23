@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 077
+
+# Teste de carga contra o laboratório FAP desta pasta, com alunos fictícios.
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.."
+state="$PWD/tasks/fap-ghcr"
+results="$PWD/tasks/carga"
+test_name="${1:-}"
+profile="${2:-turma}"
+students=200
+cpus="${CARGA_CPUS:-2}"
+k6_image='grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276'
+
+if [[ ! "$test_name" =~ ^(site|portal)$ || ! "$profile" =~ ^(leve|turma|pico)$ ]]; then
+  echo 'Use bash scripts/carga-local.sh site|portal [leve|turma|pico].' >&2
+  exit 2
+fi
+if [[ ! "$cpus" =~ ^[1-8]$ ]]; then
+  echo 'CARGA_CPUS precisa ser um número de 1 a 8.' >&2
+  exit 2
+fi
+if [[ ! -f "$state/id" ]]; then
+  echo 'Suba antes o laboratório: bash scripts/fap-local.sh subir' >&2
+  exit 1
+fi
+id="$(<"$state/id")"
+[[ "$id" =~ ^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$ ]] || exit 1
+project="ete-fap-${id:0:8}"
+if [[ "$(docker inspect --format '{{.State.Running}}' "$project-proxy-1" 2>/dev/null)" != true ]]; then
+  echo 'O laboratório está desligado. Rode: bash scripts/fap-local.sh subir' >&2
+  exit 1
+fi
+
+database() {
+  docker exec -i "$project-db-1" psql -X -q -v ON_ERROR_STOP=1 "$@" -U ete_maint -d ete_test_fap
+}
+
+# Só apaga o que este teste cria, reconhecido pela origem do registro.
+remove_students() {
+  database <<'SQL'
+DELETE FROM students WHERE import_source_id LIKE 'carga:%';
+SQL
+}
+
+create_students() {
+  local password_hash
+  password_hash="$(docker exec -e SENHA="$password" "$project-portal-1" node -e '
+    const { randomBytes, scryptSync } = require("node:crypto");
+    const salt = randomBytes(16);
+    const digest = scryptSync(process.env.SENHA, salt, 64);
+    console.log(["scrypt", salt.toString("hex"), digest.toString("hex")].join("$"));
+  ')"
+  database -v "alunos=$students" -v "senha=$password_hash" <<'SQL'
+BEGIN;
+INSERT INTO students (full_name, birth_date, import_source_id)
+SELECT 'Aluno Fictício Carga ' || lpad(n::text, 4, '0'), '2008-01-15', 'carga:' || lpad(n::text, 4, '0')
+FROM generate_series(1, :alunos) AS n;
+INSERT INTO accounts (student_id, email, password_hash, status, role)
+SELECT id, 'carga-' || substr(import_source_id, 7) || '@example.invalid', :'senha', 'active', 'student'
+FROM students WHERE import_source_id LIKE 'carga:%';
+INSERT INTO enrollments (student_id, mode, class_name, grade, course_label, status, period_label, valid_from, valid_until, reviewed_at)
+SELECT id, 'INTEGRADO', 'Turma Carga', 2, 'DS', 'ACTIVE', '2026', '2026-01-01', '2099-12-31', now()
+FROM students WHERE import_source_id LIKE 'carga:%';
+COMMIT;
+SQL
+}
+
+mkdir -p "$results"
+password="$(openssl rand -hex 16)"
+if [[ "$test_name" == portal ]]; then
+  trap remove_students EXIT
+  remove_students
+  create_students
+fi
+
+# O k6 usa a rede do proxy e confia só na autoridade local do laboratório.
+CARGA_SENHA="$password" docker run --rm --name "$project-carga" \
+  --network "container:$project-proxy-1" --user "$(id -u):$(id -g)" \
+  --cap-drop ALL --security-opt no-new-privileges --memory 512m --cpus "$cpus" \
+  -e CARGA_SENHA -e "CARGA_ALUNOS=$students" -e "CARGA_PERFIL=$profile" \
+  -e SSL_CERT_FILE=/local/ca.pem -e K6_NO_USAGE_REPORT=true \
+  -v "$state/ca.pem:/local/ca.pem:ro" \
+  -v "$PWD/scripts/carga:/carga:ro" -v "$results:/resultados" \
+  "$k6_image" run --quiet "/carga/$test_name.js"
