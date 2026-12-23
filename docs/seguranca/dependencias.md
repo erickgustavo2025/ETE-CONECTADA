@@ -1,5 +1,23 @@
 # Triagem de dependências
 
+## Correção de 22/12/2026
+
+A auditoria semanal da `main` falhava desde 01/12/2026. O lockfile tinha sete pacotes com alerta: um crítico, quatro altos, um moderado e um baixo.
+
+| Pacote        | Antes → depois                | Quem usa                          |
+| ------------- | ----------------------------- | --------------------------------- |
+| `cross-spawn` | 7.0.6 → 7.1.2                 | ESLint e ferramentas do Prisma    |
+| `semver`      | 7.8.5 → 7.8.6, 6.3.1 → 6.3.2  | `sharp`, TypeScript ESLint, Babel |
+| `minimatch`   | 11.0.9 → 11.0.12              | ESLint                            |
+| `mysql2`      | 3.24.4 → 3.26.1, por override | CLI do Prisma                     |
+| `effect`      | 3.20.0 → 3.22.6, por override | CLI do Prisma                     |
+
+`prisma` e `@prisma/config` completavam a lista só por dependerem dos dois últimos. As falhas do `cross-spawn` afetam apenas Windows. Nas imagens publicadas a partir de `9226d60`, só o `semver` 7.8.5 estava presente; a correção chega ao servidor com imagens novas.
+
+O Prisma 7.10.1 fixa versões exatas de `mysql2` e `effect`, e a série 8 ainda é pré-lançamento. Por isso, `overrides` no `package.json` da raiz troca somente essas duas versões. Cada regra vale enquanto algum pacote pedir exatamente a versão com falha: se o Prisma passar a pedir outra, ela deixa de agir. **Ao atualizar o Prisma, remova as regras sem uso** e rode `npm run audit:dependencies`.
+
+Em 22/12/2026, `npm audit`, com e sem dependências de desenvolvimento, retornou zero alertas, e `npm audit signatures` conferiu 331 assinaturas e 124 attestations. Em banco descartável, passaram geração do Client, migrações, schema e os testes de cadastro e de banco.
+
 ## Manutenção de 17/10/2026 — EC-118
 
 ESLint passa de 9.39.5 para **10.13.0**, com `@eslint/js` **10.0.1**. A série 10 tem suporte ativo; Node 24 e os plugins instalados `typescript-eslint` 8.71.1 e `eslint-plugin-react-hooks` 7.1.1 aceitam essa versão. Foram preservados a configuração, os comandos e os compiladores TypeScript dos apps. O parser usado pelo lint continua com sua dependência TypeScript 5.9.3 compatível; isso não troca o compilador das aplicações.
