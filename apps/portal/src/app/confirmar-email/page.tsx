@@ -77,7 +77,9 @@ function Confirmation() {
               {message}
             </p>
           )}
-          <Link href="/login">Ir para login</Link>
+          <p>
+            <Link href="/login">Ir para login</Link>
+          </p>
         </section>
       </main>
     </PortalFrame>
