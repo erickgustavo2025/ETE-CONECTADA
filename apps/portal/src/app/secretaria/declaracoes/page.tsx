@@ -14,12 +14,14 @@ export default async function SecretaryDeclarationsPage() {
   if (!canManageDeclarations(session.role)) notFound();
   return (
     <PortalHome studentName={session.fullName} role={session.role} internalPage>
-      <Link
-        className="ete-button ete-button--secondary"
-        href="/secretaria/declaracoes/modelo"
-      >
-        Configurar modelo
-      </Link>
+      <div className="page-actions">
+        <Link
+          className="ete-button ete-button--secondary"
+          href="/secretaria/declaracoes/modelo"
+        >
+          Configurar modelo
+        </Link>
+      </div>
       <DocumentRegistry />
     </PortalHome>
   );

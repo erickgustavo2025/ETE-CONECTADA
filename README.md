@@ -137,6 +137,8 @@ O [Dependabot](.github/dependabot.yml) propõe atualizações semanais, que são
 
 Use o [procedimento de migração e retorno do portal](docs/operacao/migracoes-release.md) para preparar a manutenção do banco e conferir a compatibilidade da versão anterior. Veja a [checagem operacional](docs/operacao/monitoramento.md) para conferir os serviços e identificar falhas. Para a resposta e a passagem de responsabilidade, consulte o [guia de incidentes e manutenção](docs/operacao/incidentes-e-manutencao.md).
 
+Para acompanhar o site no ar, use o [painel de monitoramento](docs/operacao/painel-monitoramento.md). O [teste de carga](docs/teste-carga.md) mostra quantas pessoas o laboratório atende ao mesmo tempo.
+
 ## Como colaborar
 
 As tarefas estão no [Trello ETE CONECTADA](https://trello.com/b/gOjNklJZ/ete-conectada). Escolhemos uma tarefa por vez, trabalhamos em uma branch própria e abrimos um PR para revisão antes de integrar à `main`. Se a mudança envolver banco, dependências ou código compartilhado, combinamos os arquivos com o outro dev antes de começar.

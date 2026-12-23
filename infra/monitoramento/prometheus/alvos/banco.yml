@@ -1,0 +1,2 @@
+- targets: ['https://portal.etegilrodrigues.com.br/api/publico/manutencao']
+  labels: { servico: banco }

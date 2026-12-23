@@ -21,6 +21,7 @@ import {
   CardGrid,
   CourseCard,
 } from '../../../../../../../shared/site-content/site-cards';
+import { useConfirm } from '@/components/confirm-dialog';
 import styles from '../midia/media-library.module.css';
 import preview from '../site-preview.module.css';
 import { libraryImage, libraryPhotos } from '../library-preview';
@@ -70,6 +71,7 @@ const allCourses = (edits?: SiteCourses): SiteCourses =>
   );
 
 export default function CoursesEditor() {
+  const { ask, confirmation } = useConfirm();
   const [state, setState] = useState<EditorState | null>(null);
   const [courses, setCourses] = useState<SiteCourses | null>(null);
   const [photos, setPhotos] = useState<MediaItemState[]>([]);
@@ -178,12 +180,16 @@ export default function CoursesEditor() {
             type="button"
             className="ete-button ete-button--secondary"
             disabled={busy}
-            onClick={() => {
+            onClick={async () => {
               if (
                 !dirty ||
-                window.confirm(
-                  'Descartar suas alterações e carregar a versão mais recente?',
-                )
+                (await ask({
+                  title: 'Descartar suas alterações?',
+                  message:
+                    'A versão mais recente será carregada no lugar do que você editou.',
+                  action: 'Descartar e recarregar',
+                  danger: true,
+                }))
               ) {
                 setStale(false);
                 void run(() => ({ operation: 'read' }), 'Cursos atualizados.');
@@ -194,6 +200,7 @@ export default function CoursesEditor() {
           </button>
         </div>
       )}
+      {confirmation}
       {!state || !courses ? (
         !error && <p role="status">Carregando os cursos…</p>
       ) : (
@@ -226,7 +233,9 @@ export default function CoursesEditor() {
           <p className={styles.help}>
             {state.draft.unpublished
               ? 'O rascunho tem mudanças que o site ainda não mostra. Publicar envia todo o rascunho do site, inclusive as outras partes do editor.'
-              : 'O site mostra o rascunho salvo.'}
+              : state.draft.revision === 0
+                ? 'Nenhum rascunho salvo. O site já mostra este conteúdo.'
+                : 'O site mostra o rascunho salvo.'}
           </p>
           <div className={styles.actions}>
             <button

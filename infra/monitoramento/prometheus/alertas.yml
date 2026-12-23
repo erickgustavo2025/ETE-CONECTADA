@@ -1,0 +1,55 @@
+groups:
+  - name: ete-conectada
+    rules:
+      - alert: ServicoForaDoAr
+        expr: probe_success{job="disponibilidade"} == 0
+        for: 3m
+        labels:
+          severidade: critica
+          orientacao: Confira o serviço, o proxy e a última atualização no Dokploy.
+
+      - alert: BancoSemResposta
+        # A sonda roda a cada 30 minutos; 35 cobrem a última visita.
+        expr: last_over_time(probe_success{job="banco"}[35m]) == 0
+        labels:
+          severidade: critica
+          orientacao: Confira a situação e a cota do projeto no Neon.
+
+      - alert: RespostaLenta
+        expr: avg_over_time(probe_duration_seconds{job="disponibilidade"}[10m]) > 2
+        for: 10m
+        labels:
+          severidade: aviso
+          orientacao: Confira CPU e memória da máquina no painel.
+
+      - alert: CertificadoPertoDeVencer
+        expr: probe_ssl_earliest_cert_expiry{job="disponibilidade"} - time() < 14 * 86400
+        for: 1h
+        labels:
+          severidade: aviso
+          orientacao: Confira a renovação do HTTPS no Dokploy.
+
+      - alert: DiscoQuaseCheio
+        expr: >-
+          node_filesystem_avail_bytes{job="maquina", mountpoint="/"}
+          / node_filesystem_size_bytes{job="maquina", mountpoint="/"} < 0.15
+        for: 10m
+        labels:
+          severidade: critica
+          orientacao: Confira imagens antigas, logs e o volume de mídia.
+
+      - alert: MemoriaQuaseCheia
+        expr: >-
+          node_memory_MemAvailable_bytes{job="maquina"}
+          / node_memory_MemTotal_bytes{job="maquina"} < 0.10
+        for: 10m
+        labels:
+          severidade: aviso
+          orientacao: Confira qual serviço cresceu na aba Monitoring do Dokploy.
+
+      - alert: MonitoramentoIncompleto
+        expr: up == 0
+        for: 10m
+        labels:
+          severidade: aviso
+          orientacao: Uma peça do monitoramento parou. Confira os logs dela no Dokploy.

@@ -365,6 +365,23 @@ async function main() {
     ).json();
     assert.equal(filtered.total, 1);
     assert.equal(filtered.classes[0], enrollment.className);
+    // O filtro de turma recebe só modalidade e nome, sem dado de aluno.
+    const names = await post({ operation: 'classNames' });
+    assert.equal(names.status, 200);
+    const { classes: classNames, ...rest } = await names.json();
+    assert.deepEqual(rest, {});
+    assert.ok(
+      classNames.some(
+        (row: { mode: string; className: string }) =>
+          row.mode === 'INTEGRADO' && row.className === enrollment.className,
+      ),
+    );
+    for (const row of classNames)
+      assert.deepEqual(Object.keys(row).sort(), ['className', 'mode']);
+    assert.equal(
+      (await post({ operation: 'classNames', query: 'Pessoa' })).status,
+      400,
+    );
     const roster = await env.db.student.createManyAndReturn({
       data: Array.from({ length: 23 }, (_, index) => ({
         fullName: `Turma fictícia ${String(index).padStart(2, '0')}`,

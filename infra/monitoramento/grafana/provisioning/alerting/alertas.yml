@@ -1,0 +1,52 @@
+apiVersion: 1
+
+# As condições ficam em prometheus/alertas.yml, com testes. Aqui o Grafana só
+# envia por e-mail o que o Prometheus já marcou como disparado.
+contactPoints:
+  - orgId: 1
+    name: equipe
+    receivers:
+      - uid: equipe-email
+        type: email
+        settings:
+          addresses: $ALERTA_EMAIL
+          singleEmail: true
+          subject: >-
+            {{ if eq .Status "firing" }}[ALERTA]{{ else }}[RESOLVIDO]{{ end }} ETE Conectada: {{ .CommonLabels.alerta }}
+          message: |
+            {{ range .Alerts }}{{ if eq .Status "firing" }}Disparado{{ else }}Resolvido{{ end }}: {{ .Labels.alerta }}{{ with .Labels.servico }} ({{ . }}){{ end }}
+            {{ with .Labels.orientacao }}{{ . }}{{ end }}
+            {{ end }}
+
+policies:
+  - orgId: 1
+    receiver: equipe
+    group_by: [alerta]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: 12h
+
+groups:
+  - orgId: 1
+    name: ete-conectada
+    folder: ETE Conectada
+    interval: 1m
+    rules:
+      - uid: alertas-prometheus
+        title: Alertas do Prometheus
+        condition: ativo
+        for: 0s
+        # Sem alerta disparado não há série: é o estado normal.
+        noDataState: OK
+        # Prometheus fora do ar também avisa.
+        execErrState: Error
+        data:
+          - refId: ativo
+            relativeTimeRange: { from: 300, to: 0 }
+            datasourceUid: prometheus
+            model:
+              refId: ativo
+              instant: true
+              expr: >-
+                max by (alerta, servico, severidade, orientacao) (
+                label_replace(ALERTS{alertstate="firing"}, "alerta", "$1", "alertname", "(.*)")) > 0

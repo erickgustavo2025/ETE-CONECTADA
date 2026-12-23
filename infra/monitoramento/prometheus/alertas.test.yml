@@ -1,0 +1,132 @@
+rule_files: [alertas.yml]
+evaluation_interval: 1m
+
+tests:
+  - name: serviço fora do ar avisa depois de três minutos
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="disponibilidade",servico="portal"}'
+        values: '1 1 0x10'
+      - series: 'probe_success{job="disponibilidade",servico="site"}'
+        values: '1x12'
+    alert_rule_test:
+      - eval_time: 4m
+        alertname: ServicoForaDoAr
+        exp_alerts: []
+      - eval_time: 6m
+        alertname: ServicoForaDoAr
+        exp_alerts:
+          - exp_labels:
+              job: disponibilidade
+              servico: portal
+              severidade: critica
+              orientacao: Confira o serviço, o proxy e a última atualização no Dokploy.
+
+  - name: queda de um minuto não avisa
+    interval: 1m
+    input_series:
+      - series: 'probe_success{job="disponibilidade",servico="site"}'
+        values: '1 1 0 1x10'
+    alert_rule_test:
+      - eval_time: 6m
+        alertname: ServicoForaDoAr
+        exp_alerts: []
+
+  - name: falha do banco continua valendo entre duas visitas
+    interval: 30m
+    input_series:
+      - series: 'probe_success{job="banco",servico="banco"}'
+        values: '1 0 1'
+    alert_rule_test:
+      - eval_time: 25m
+        alertname: BancoSemResposta
+        exp_alerts: []
+      - eval_time: 55m
+        alertname: BancoSemResposta
+        exp_alerts:
+          - exp_labels:
+              job: banco
+              servico: banco
+              severidade: critica
+              orientacao: Confira a situação e a cota do projeto no Neon.
+      - eval_time: 61m
+        alertname: BancoSemResposta
+        exp_alerts: []
+
+  - name: lentidão contínua avisa e pico isolado não
+    interval: 1m
+    input_series:
+      - series: 'probe_duration_seconds{job="disponibilidade",servico="portal"}'
+        values: '3x40'
+      - series: 'probe_duration_seconds{job="disponibilidade",servico="site"}'
+        values: '0.2x20 5 0.2x20'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: RespostaLenta
+        exp_alerts:
+          - exp_labels:
+              job: disponibilidade
+              servico: portal
+              severidade: aviso
+              orientacao: Confira CPU e memória da máquina no painel.
+
+  - name: certificado com dez dias avisa e com sessenta não
+    interval: 1m
+    input_series:
+      - series: 'probe_ssl_earliest_cert_expiry{job="disponibilidade",servico="site"}'
+        values: '864000x130'
+      - series: 'probe_ssl_earliest_cert_expiry{job="disponibilidade",servico="portal"}'
+        values: '5184000x130'
+    alert_rule_test:
+      - eval_time: 2h
+        alertname: CertificadoPertoDeVencer
+        exp_alerts:
+          - exp_labels:
+              job: disponibilidade
+              servico: site
+              severidade: aviso
+              orientacao: Confira a renovação do HTTPS no Dokploy.
+
+  - name: disco e memória abaixo do limite
+    interval: 1m
+    input_series:
+      - series: 'node_filesystem_avail_bytes{job="maquina",mountpoint="/"}'
+        values: '10x30'
+      - series: 'node_filesystem_size_bytes{job="maquina",mountpoint="/"}'
+        values: '100x30'
+      - series: 'node_memory_MemAvailable_bytes{job="maquina"}'
+        values: '5x30'
+      - series: 'node_memory_MemTotal_bytes{job="maquina"}'
+        values: '100x30'
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: DiscoQuaseCheio
+        exp_alerts:
+          - exp_labels:
+              job: maquina
+              mountpoint: /
+              severidade: critica
+              orientacao: Confira imagens antigas, logs e o volume de mídia.
+      - eval_time: 20m
+        alertname: MemoriaQuaseCheia
+        exp_alerts:
+          - exp_labels:
+              job: maquina
+              severidade: aviso
+              orientacao: Confira qual serviço cresceu na aba Monitoring do Dokploy.
+
+  - name: peça do monitoramento parada
+    interval: 1m
+    input_series:
+      - series: 'up{job="maquina"}'
+        values: '0x20'
+      - series: 'up{job="prometheus"}'
+        values: '1x20'
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MonitoramentoIncompleto
+        exp_alerts:
+          - exp_labels:
+              job: maquina
+              severidade: aviso
+              orientacao: Uma peça do monitoramento parou. Confira os logs dela no Dokploy.

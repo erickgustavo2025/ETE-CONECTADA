@@ -1,0 +1,19 @@
+# Complemento local: o painel visita o laboratório FAP em vez da escola.
+# Use por scripts/monitoramento-local.sh.
+services:
+  prometheus:
+    volumes:
+      - ./infra/monitoramento/laboratorio:/etc/prometheus/alvos:ro
+
+  sonda:
+    networks: [default, fap]
+
+  grafana:
+    environment:
+      GF_SERVER_ROOT_URL: http://127.0.0.1:3445
+    ports: ['127.0.0.1:3445:3000']
+
+networks:
+  fap:
+    external: true
+    name: ${ETE_FAP_REDE:?Use scripts/monitoramento-local.sh}
