@@ -81,12 +81,37 @@ conferir_docker() {
 }
 
 entrar_na_pasta() {
-  if [[ ! -f scripts/fap-local.sh ]]; then
-    # A preparação do banco precisa do histórico Git do commit das imagens.
-    [[ -d ETE-CONECTADA ]] || git clone --branch demo-fap "$repo" </dev/null
-    cd ETE-CONECTADA
-    git pull --ff-only </dev/null
+  # O arquivo .branch-demonstracao só existe na branch demo-fap.
+  if [[ -f .branch-demonstracao && -f scripts/fap-local.sh ]]; then
+    return
   fi
+  # Dentro de uma cópia da main: baixa ao lado dela, sem mexer em nada.
+  if [[ -f scripts/fap-local.sh ]]; then
+    cd ..
+  fi
+  # Nas pastas do Windows (/mnt/c) o Docker fica lento e perde as permissões.
+  if no_wsl && [[ "$PWD" == /mnt/* ]]; then
+    cd "$HOME"
+  fi
+
+  local destino='ETE-CONECTADA'
+  if [[ -e "$destino" && ! -f "$destino/.branch-demonstracao" ]]; then
+    destino='ETE-CONECTADA-demo'
+    echo "Já existe uma pasta ETE-CONECTADA de outra versão. Ela fica como está; vou usar $destino."
+  fi
+  if [[ ! -e "$destino" ]]; then
+    # A preparação do banco precisa do histórico Git do commit das imagens.
+    git clone --branch demo-fap "$repo" "$destino" </dev/null ||
+      parar_com 'não consegui baixar o projeto.' \
+        'Confira a internet e cole o comando de novo.'
+  elif [[ ! -f "$destino/.branch-demonstracao" ]]; then
+    parar_com "a pasta $PWD/$destino está incompleta." \
+      "Se não tiver nada seu dentro dela, apague com: rm -rf \"$PWD/$destino\"" \
+      'Depois cole o comando de novo.'
+  fi
+  cd "$destino"
+  git pull --ff-only </dev/null ||
+    echo 'Aviso: não deu para atualizar o projeto. Vou seguir com a versão que já está na pasta.'
 }
 
 # Contas de demonstração, todas com a senha Demo@12345. Só neste banco local.
