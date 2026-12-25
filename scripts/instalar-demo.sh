@@ -21,6 +21,7 @@ entrar_na_pasta() {
 # testar o Primeiro acesso) e três professores.
 criar_contas() {
   bash scripts/fap-local.sh banco >/dev/null <<'SQL'
+\set ON_ERROR_STOP on
 INSERT INTO accounts (student_id, email, password_hash, role, status)
 SELECT s.id, 'aluno.' || s.school_registration || '@eteconectada.invalid', 'scrypt$b5b2bcf7203a16fa2f91498aaf5826df$ca7de83f88c830c2348268f9607d5fd66cdb6387be10094506ca1a3ec05c3a6b77ea20ecd639b8968a44e239d080d1699e25a6d186e22c818e99eb4210a7cddb', 'student', 'active'
 FROM students s
