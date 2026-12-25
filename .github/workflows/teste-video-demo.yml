@@ -1,0 +1,48 @@
+name: Teste do instalador da demonstração
+
+on:
+  push:
+    branches: [teste/video-demo]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  instalar:
+    name: Instalar do zero e percorrer as telas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Obter código
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+          path: repo
+      - name: Avisos do instalador com Docker falso
+        run: bash repo/.github/scripts/test-instalar-demo.sh
+      - name: Instalar como uma pessoa nova
+        run: bash repo/captura/instalar.sh
+      - name: Preparar navegadores
+        working-directory: repo/captura
+        run: |
+          npm init -y >/dev/null
+          npm install --no-audit --no-fund playwright@1.64.1
+          npx playwright install --with-deps chromium firefox
+          sudo apt-get install -y -qq poppler-utils fonts-noto-color-emoji >/dev/null
+      - name: Percorrer as telas
+        working-directory: repo/captura
+        run: node telas.mjs
+      - name: Desligar, ligar e provocar erros
+        run: bash repo/captura/depois.sh
+      - name: Guardar capturas
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas
+          path: saida
+          retention-days: 7
