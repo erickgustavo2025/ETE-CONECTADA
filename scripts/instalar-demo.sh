@@ -114,6 +114,34 @@ entrar_na_pasta() {
     echo 'Aviso: não deu para atualizar o projeto. Vou seguir com a versão que já está na pasta.'
 }
 
+porta_em_uso() {
+  [[ -n "$(docker ps -q --filter "publish=$1")" ]] ||
+    (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null
+}
+
+conferir_portas() {
+  local projeto='' porta
+  if [[ -f tasks/fap-ghcr/id ]]; then
+    projeto="$(<tasks/fap-ghcr/id)"
+    projeto="ete-fap-${projeto:0:8}"
+  fi
+  for porta in 3443 3444 8025; do
+    porta_em_uso "$porta" || continue
+    # É este mesmo laboratório, que já estava ligado.
+    if [[ -n "$projeto" && -n "$(docker ps -q --filter "publish=$porta" \
+      --filter "label=com.docker.compose.project=$projeto")" ]]; then
+      continue
+    fi
+    if [[ -n "$(docker ps -q --filter "publish=$porta" --filter 'name=ete-fap-')" ]]; then
+      parar_com 'outra cópia do laboratório já está ligada.' \
+        "Desligue com: docker stop \$(docker ps -q --filter name=ete-fap-)" \
+        'Os dados dela continuam guardados. Depois cole o comando de novo.'
+    fi
+    parar_com "a porta $porta está ocupada por outro programa." \
+      'Feche esse programa (ou reinicie o computador) e cole o comando de novo.'
+  done
+}
+
 # Contas de demonstração, todas com a senha Demo@12345. Só neste banco local.
 # Contas prontas para 5 alunos de cada turma (os outros 5 ficam livres para
 # testar o Primeiro acesso) e três professores.
@@ -184,6 +212,7 @@ principal() {
   conferir_sistema
   conferir_docker
   entrar_na_pasta
+  conferir_portas
   bash scripts/fap-local.sh subir </dev/null
   criar_contas
   mostrar_acessos
