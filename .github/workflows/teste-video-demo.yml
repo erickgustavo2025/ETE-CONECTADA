@@ -46,18 +46,3 @@ jobs:
           name: capturas
           path: saida
           retention-days: 7
-  antigo:
-    name: Instalador publicado antes, num terminal de verdade
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    steps:
-      - name: Rodar a versão a6cfdc0
-        run: |
-          docker compose version
-          git clone -q https://github.com/erickgustavo2025/ETE-CONECTADA.git
-          cd ETE-CONECTADA
-          git checkout -q -B demo-fap a6cfdc0
-          codigo=0
-          script -q -e -c "stty cols 100 rows 30; cat scripts/instalar-demo.sh | bash" /tmp/antigo.log </dev/null >/dev/null || codigo=$?
-          echo "codigo: $codigo"
-          tail -c 1500 /tmp/antigo.log

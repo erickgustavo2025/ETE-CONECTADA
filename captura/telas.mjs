@@ -71,7 +71,7 @@ async function foto(nome, alvos = {}) {
   await page.waitForTimeout(400);
   const caixas = {};
   for (const [chave, alvo] of Object.entries(alvos))
-    caixas[chave] = await alvo.first().boundingBox();
+    caixas[chave] = await alvo.first().boundingBox({ timeout: 5000 }).catch(() => null);
   await page.screenshot({ path: `${saida}${nome}.png`, animations: 'disabled' });
   passos.push({ nome, url: page.url(), caixas });
   console.log('foto', nome, page.url());
@@ -88,11 +88,15 @@ try {
 
   // Aluno com conta pronta: login, declaração e PDF.
   await entrar(page, aluno, senhaDemo, 'login-aluno');
-  await foto('aluno-inicio', {
-    menu: page.getByRole('button', { name: 'Abrir menu de serviços' }),
-    declaracao: page.getByRole('link', { name: /Declaração de vínculo/ }),
-  });
-  await page.goto(portal + '/declaracao', { waitUntil: 'networkidle' });
+  const menu = page.getByRole('button', { name: 'Abrir menu de serviços' });
+  await foto('aluno-inicio', { menu });
+  await menu.click();
+  const atalho = page.getByRole('link', { name: 'Declaração de vínculo' });
+  await atalho.first().waitFor();
+  await foto('aluno-menu', { atalho, sair: page.getByRole('button', { name: 'Sair' }) });
+  await atalho.first().click();
+  await page.waitForURL('**/declaracao');
+  await page.waitForLoadState('networkidle');
   const gerar = page.getByRole('button', { name: 'Gerar declaração', exact: true });
   await foto('declaracao', { gerar });
   await gerar.click();
@@ -163,7 +167,11 @@ try {
   // Secretaria: alunos e personalização do site.
   await pessoa();
   await entrar(page, secretaria, senhaDemo, 'login-secretaria');
-  await foto('secretaria-inicio');
+  const menuEquipe = page.getByRole('button', { name: 'Abrir menu de serviços' });
+  await foto('secretaria-inicio', { menu: menuEquipe });
+  await menuEquipe.click();
+  await page.waitForTimeout(600);
+  await foto('secretaria-menu');
   for (const tela of ['alunos', 'declaracoes', 'historico', 'site']) {
     await page.goto(`${portal}/secretaria/${tela}`, { waitUntil: 'networkidle' });
     await foto('secretaria-' + tela);
