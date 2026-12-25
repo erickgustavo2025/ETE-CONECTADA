@@ -135,7 +135,7 @@ prepare_database() (
     tar -xf - -C "$ETE_FAP_SOURCE"
   printf 'Preparando o PostgreSQL do FAP com a revisão %s.\n' "$revision"
   "${compose[@]}" up -d --wait --wait-timeout 120 db mail
-  "${compose[@]}" --profile preparacao run --rm prepare
+  "${compose[@]}" --profile preparacao run --rm -T prepare
 )
 
 openssl verify -CAfile "$ETE_FAP_STATE/ca.pem" -verify_hostname mail "$ETE_FAP_STATE/server.pem" >/dev/null
