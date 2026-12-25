@@ -40,14 +40,12 @@ cat > "$raiz/bin/docker" <<'SH'
 #!/usr/bin/env bash
 case "$1" in
   --version) [[ "${FALSO_DOCKER:-}" != ausente ]] ;;
-  info)
+  compose) echo "${FALSO_COMPOSE:-v2.40.0}" ;;
+  ps)
     case "${FALSO_DOCKER:-}" in
       fechado) echo 'Cannot connect to the Docker daemon' >&2; exit 1 ;;
       permissao) echo 'permission denied while trying to connect' >&2; exit 1 ;;
-      *) echo 29.0.0 ;;
-    esac ;;
-  compose) echo "${FALSO_COMPOSE:-v2.40.0}" ;;
-  ps)
+    esac
     # FALSO_PROJETO é o projeto Compose que está usando as portas.
     [[ -n "${FALSO_PROJETO:-}" ]] || exit 0
     for item in "$@"; do

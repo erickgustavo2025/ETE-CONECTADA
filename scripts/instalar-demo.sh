@@ -51,8 +51,9 @@ conferir_docker() {
       'Instale pelo guia https://docs.docker.com/get-started/get-docker/ e cole o comando de novo.'
   fi
 
+  # "docker info" devolve sucesso com o Docker desligado em algumas versões.
   local resposta
-  if ! resposta="$(docker info --format '{{.ServerVersion}}' 2>&1)"; then
+  if ! resposta="$(docker ps -q 2>&1)"; then
     if grep -qi 'permission denied' <<<"$resposta"; then
       parar_com 'seu usuário não tem permissão para usar o Docker.' \
         "Rode: sudo usermod -aG docker \"\$USER\"" \

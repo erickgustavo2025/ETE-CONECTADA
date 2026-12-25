@@ -14,7 +14,7 @@ case "$action" in
     ;;
 esac
 
-if ! docker compose version >/dev/null 2>&1 || ! docker info --format '{{.ServerVersion}}' >/dev/null 2>&1; then
+if ! docker compose version >/dev/null 2>&1 || ! docker ps -q >/dev/null 2>&1; then
   echo 'Abra o Docker e confirme que o Docker Compose está disponível.' >&2
   exit 1
 fi
