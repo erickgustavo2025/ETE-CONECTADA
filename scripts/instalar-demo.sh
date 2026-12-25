@@ -68,6 +68,14 @@ conferir_docker() {
       'Depois cole o comando de novo.'
   fi
 
+  # No motor Docker VMM do Windows, os contêineres não leem as pastas do Ubuntu e
+  # não existe o soquete do Docker dentro dele.
+  if no_wsl && [[ -z "${DOCKER_HOST:-}" && ! -S "${ETE_DEMO_SOQUETE:-/var/run/docker.sock}" ]]; then
+    parar_com 'o Docker Desktop está no motor Docker VMM, que não lê as pastas do Ubuntu.' \
+      'Vá em Settings > General > Virtual Machine Manager, escolha WSL 2 e clique em Apply & restart.' \
+      'Quando voltar a aparecer "Engine running", cole o comando de novo.'
+  fi
+
   # O modo aula usa !override no Compose, que existe a partir da 2.24.4.
   local minima='2.24.4' versao
   versao="$(docker compose version --short 2>/dev/null || true)"

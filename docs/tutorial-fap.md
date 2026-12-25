@@ -143,6 +143,7 @@ Para atualizar para uma versão nova: `cd ETE-CONECTADA`, `git pull` e `bash scr
 | Página não abre ou vira `https://` sozinha          | Digite o endereço com `http://`. Se o navegador insistir em `https://`, abra uma janela anônima.         |
 | `PAROU: o Docker está fechado`                      | Abra o Docker Desktop, espere aparecer "Engine running" e cole o comando de novo.                        |
 | `PAROU: o Ubuntu não está enxergando o Docker`      | No Docker Desktop, ligue o Ubuntu em Settings > Resources > WSL integration. Feche e abra o Ubuntu.      |
+| `PAROU: o Docker Desktop está no motor Docker VMM`  | Em Settings > General > Virtual Machine Manager, escolha WSL 2 e clique em Apply & restart.              |
 | `PAROU: outra cópia do laboratório já está ligada`  | Rode `docker stop $(docker ps -q --filter name=ete-fap-)`. Os dados dela continuam guardados.            |
 | `PAROU: a porta ... está ocupada`                   | Feche o programa que usa a porta ou reinicie o computador.                                               |
 | Erro vermelho com `Invoke-WebRequest`               | O comando foi colado no PowerShell. Abra o Ubuntu e cole lá.                                             |

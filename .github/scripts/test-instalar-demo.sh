@@ -86,6 +86,7 @@ caso 'Docker ausente no Linux' "$raiz/a" 1 'não está instalado' FALSO_DOCKER=a
 caso 'Docker fechado no WSL' "$raiz/a" 1 'Engine running' FALSO_DOCKER=fechado WSL_DISTRO_NAME=Ubuntu
 caso 'Docker desligado no Linux' "$raiz/a" 1 'systemctl start docker' FALSO_DOCKER=fechado
 caso 'sem permissão' "$raiz/a" 1 'usermod -aG docker' FALSO_DOCKER=permissao
+caso 'motor Docker VMM no WSL' "$raiz/a" 1 'escolha WSL 2' WSL_DISTRO_NAME=Ubuntu ETE_DEMO_SOQUETE=/nao/existe
 caso 'Compose antigo' "$raiz/a" 1 'antigo (2.20.2)' FALSO_COMPOSE=2.20.2
 [[ ! -e "$raiz/a/ETE-CONECTADA" ]] || { echo 'baixou antes de conferir' >&2; exit 1; }
 
@@ -99,6 +100,9 @@ git clone -q -b main "$GIT_CONFIG_VALUE_0" "$raiz/c/ETE-CONECTADA"
 caso 'pasta da main ao lado' "$raiz/c" 0 "subiu em $raiz/c/ETE-CONECTADA-demo"
 caso 'dentro da pasta da main' "$raiz/c/ETE-CONECTADA" 0 "subiu em $raiz/c/ETE-CONECTADA-demo"
 [[ -z "$(git -C "$raiz/c/ETE-CONECTADA" status --porcelain)" ]]
+
+python3 -c 'import socket, sys; socket.socket(socket.AF_UNIX).bind(sys.argv[1])' "$raiz/soquete"
+caso 'instalação do zero no WSL' "$raiz/w" 0 'PRONTO' WSL_DISTRO_NAME=Ubuntu ETE_DEMO_SOQUETE="$raiz/soquete"
 
 mkdir -p "$raiz/d/ETE-CONECTADA" "$raiz/d/ETE-CONECTADA-demo"
 caso 'download pela metade' "$raiz/d" 1 'incompleta'
