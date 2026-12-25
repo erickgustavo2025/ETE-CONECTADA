@@ -6,7 +6,7 @@ Este guia sobe o **site** e o **portal** da ETE Conectada na sua máquina, pelas
 
 - **Docker** instalado e **aberto** (com Docker Compose).
 - **Git** e **Bash**.
-  - Windows: use o **WSL** (Ubuntu) e rode tudo dentro dele.
+  - Windows: use o **WSL** (Ubuntu) e rode tudo dentro dele. Se ainda não tem, abra o PowerShell como administrador, rode `wsl --install` e reinicie o computador. Depois, no Docker Desktop, ligue o Ubuntu em **Settings > Resources > WSL integration**.
   - Linux e macOS: o terminal já serve.
 - Uns 3 GB livres de disco e internet para baixar as imagens.
 - As portas **3443**, **3444** e **8025** livres.
@@ -33,7 +33,9 @@ O script faz tudo sozinho:
 4. sobe os dois containers (site e portal), o banco e a caixa de e-mails de teste;
 5. cria os logins de demonstração.
 
-Leva alguns minutos na primeira vez. No final ele mostra os endereços e os logins.
+Leva alguns minutos na primeira vez. No final ele mostra `PRONTO`, os endereços e os logins.
+
+Se faltar alguma coisa (Docker fechado, porta ocupada, terminal errado), ele para, mostra `PAROU:` e diz o que fazer. Se já existir uma pasta `ETE-CONECTADA` de outra versão, ela fica como está e a demonstração vai para `ETE-CONECTADA-demo`.
 
 ## Navegador
 
@@ -139,11 +141,14 @@ Para atualizar para uma versão nova: `cd ETE-CONECTADA`, `git pull` e `bash scr
 | "Solicitação não autorizada" ao entrar ou cadastrar | Abra pelo endereço exato da tabela. Não use `localhost` nem o IP.                                        |
 | "O CPF não corresponde" no Primeiro acesso          | Use o CPF da tabela, na mesma linha da matrícula.                                                        |
 | Página não abre ou vira `https://` sozinha          | Digite o endereço com `http://`. Se o navegador insistir em `https://`, abra uma janela anônima.         |
-| "Abra o Docker" ou Compose indisponível             | Abra o Docker Desktop e espere ele terminar de iniciar.                                                  |
-| Porta ocupada (3443, 3444, 8025)                    | Feche o que usa a porta ou rode `bash scripts/fap-local.sh parar` numa instalação antiga.                |
+| `PAROU: o Docker está fechado`                      | Abra o Docker Desktop, espere aparecer "Engine running" e cole o comando de novo.                        |
+| `PAROU: o Ubuntu não está enxergando o Docker`      | No Docker Desktop, ligue o Ubuntu em Settings > Resources > WSL integration. Feche e abra o Ubuntu.      |
+| `PAROU: outra cópia do laboratório já está ligada`  | Rode `docker stop $(docker ps -q --filter name=ete-fap-)`. Os dados dela continuam guardados.            |
+| `PAROU: a porta ... está ocupada`                   | Feche o programa que usa a porta ou reinicie o computador.                                               |
+| Erro vermelho com `Invoke-WebRequest`               | O comando foi colado no PowerShell. Abra o Ubuntu e cole lá.                                             |
 | "O clone Git precisa conter a revisão…"             | Clone com o histórico completo (sem `--depth`) e rode `git pull`.                                        |
 | Login não entra                                     | Confira o e-mail inteiro e a senha `Demo@12345`. Rode o script de novo: ele recria as contas que faltam. |
-| Windows                                             | Rode tudo dentro do WSL, não no PowerShell.                                                              |
+| Windows                                             | Rode tudo dentro do Ubuntu (WSL), não no PowerShell nem no Git Bash.                                     |
 
 ## Limpar tudo
 
