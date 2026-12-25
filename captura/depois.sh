@@ -7,7 +7,7 @@ export GIT_CONFIG_GLOBAL=/home/runner/.gitconfig
 cd /home/aluno/ETE-CONECTADA
 bash scripts/fap-local.sh parar 2>&1 | tee "$raiz/saida/parar.txt"
 bash scripts/fap-local.sh subir 2>&1 | tee "$raiz/saida/subir.txt"
-(cd "$raiz/repo/captura" && node telas.mjs conferir)
+(cd "$raiz/repo/captura" && HOME=/home/runner node telas.mjs conferir)
 
 deve_parar() {
   local nome="$1" texto="$2" codigo=0

@@ -51,14 +51,17 @@ if (process.argv[2] === 'conferir') {
   process.exit(0);
 }
 
-const navegador = await chromium.launch();
+const navegador = await chromium.launch({
+  args: ['--lang=pt-BR'],
+  env: { ...process.env, LANG: 'pt_BR.UTF-8', LANGUAGE: 'pt_BR' },
+});
 const passos = [];
 let page;
 const erros = [];
 
 async function pessoa() {
   const contexto = await navegador.newContext({
-    viewport: { width: 1280, height: 640 },
+    viewport: { width: 1280, height: 760 },
     deviceScaleFactor: 2,
     locale: 'pt-BR',
     timezoneId: 'America/Recife',
@@ -67,15 +70,20 @@ async function pessoa() {
   page = await contexto.newPage();
   page.on('pageerror', (erro) => erros.push(erro.message));
 }
-async function foto(nome, alvos = {}) {
+// Página inteira, menos quando há janela aberta por cima (ela é fixa na tela).
+async function foto(nome, alvos = {}, { inteira = true } = {}) {
   await page.waitForTimeout(400);
+  const rolagem = inteira ? await page.evaluate(() => scrollY) : 0;
   const caixas = {};
-  for (const [chave, alvo] of Object.entries(alvos))
-    caixas[chave] = await alvo.first().boundingBox({ timeout: 5000 }).catch(() => null);
-  await page.screenshot({ path: `${saida}${nome}.png`, animations: 'disabled' });
+  for (const [chave, alvo] of Object.entries(alvos)) {
+    const caixa = await alvo.first().boundingBox({ timeout: 5000 }).catch(() => null);
+    caixas[chave] = caixa && { ...caixa, y: caixa.y + rolagem };
+  }
+  await page.screenshot({ path: `${saida}${nome}.png`, animations: 'disabled', fullPage: inteira });
   passos.push({ nome, url: page.url(), caixas });
   console.log('foto', nome, page.url());
 }
+const janelaAberta = { inteira: false };
 const inteira = (nome) =>
   page.screenshot({ path: `${saida}${nome}.png`, fullPage: true });
 
@@ -93,7 +101,7 @@ try {
   await menu.click();
   const atalho = page.getByRole('link', { name: 'Declaração de vínculo' });
   await atalho.first().waitFor();
-  await foto('aluno-menu', { atalho, sair: page.getByRole('button', { name: 'Sair' }) });
+  await foto('aluno-menu', { atalho, sair: page.getByRole('button', { name: 'Sair' }) }, janelaAberta);
   await atalho.first().click();
   await page.waitForURL('**/declaracao');
   await page.waitForLoadState('networkidle');
@@ -109,7 +117,7 @@ try {
   });
   await confirmo.check();
   const gerarJanela = janela.getByRole('button', { name: 'Gerar declaração', exact: true });
-  await foto('declaracao-nascimento', { confirmo, gerar: gerarJanela });
+  await foto('declaracao-nascimento', { confirmo, gerar: gerarJanela }, janelaAberta);
   await gerarJanela.click();
   await page.getByText('Disponível para baixar', { exact: true }).first().waitFor({ timeout: 60_000 });
   await page.waitForLoadState('networkidle');
@@ -139,20 +147,20 @@ try {
   await page.getByLabel('Nova senha').fill(novo.senha);
   await page.getByLabel('Confirme a senha').fill(novo.senha);
   const enviar = page.getByRole('button', { name: /Confirmar dados e enviar link/ });
-  await foto('cadastro-conta', { cpf, enviar });
+  await foto('cadastro-conta', { cpf, enviar }, janelaAberta);
   await enviar.click();
   await page.waitForTimeout(2500);
-  await foto('cadastro-enviado');
+  await foto('cadastro-enviado', {}, janelaAberta);
 
   await page.goto(correio, { waitUntil: 'networkidle' });
   const mensagem = page.getByText(novo.email).first();
   await mensagem.waitFor();
-  await foto('correio', { mensagem });
+  await foto('correio', { mensagem }, janelaAberta);
   await mensagem.click();
   await page.waitForTimeout(1500);
   const quadro = page.frameLocator('iframe').first();
   const link = quadro.getByRole('link').first();
-  await foto('correio-aberto', { link });
+  await foto('correio-aberto', { link }, janelaAberta);
   const destino = await link.getAttribute('href');
   assert.ok(destino.startsWith(portal + '/confirmar-email'), destino);
   await page.goto(destino, { waitUntil: 'networkidle' });
@@ -171,7 +179,7 @@ try {
   await foto('secretaria-inicio', { menu: menuEquipe });
   await menuEquipe.click();
   await page.waitForTimeout(600);
-  await foto('secretaria-menu');
+  await foto('secretaria-menu', {}, janelaAberta);
   for (const tela of ['alunos', 'declaracoes', 'historico', 'site']) {
     await page.goto(`${portal}/secretaria/${tela}`, { waitUntil: 'networkidle' });
     await foto('secretaria-' + tela);

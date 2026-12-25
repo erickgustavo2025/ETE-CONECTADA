@@ -18,7 +18,7 @@ cd /home/aluno
 SECONDS=0
 HOME=/home/aluno GIT_CONFIG_GLOBAL="$(eval echo ~runner)/.gitconfig" TERM=xterm-256color \
   script -q -e -f --log-out "$raiz/saida/instalacao.log" --log-timing "$raiz/saida/instalacao.tempos" \
-  -c "stty cols 100 rows 30; $comando" </dev/null
+  -c "stty cols 96 rows 22; $comando" </dev/null
 echo "$SECONDS" > "$raiz/saida/segundos-instalacao.txt"
 echo "Instalou em $SECONDS s."
 grep -q 'PRONTO' "$raiz/saida/instalacao.log"
