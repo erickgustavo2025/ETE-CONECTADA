@@ -7,6 +7,79 @@ set -euo pipefail
 
 repo='https://github.com/erickgustavo2025/ETE-CONECTADA.git'
 
+# Mostra o que houve e o que fazer, uma linha por argumento, e encerra.
+parar_com() {
+  printf '\nPAROU: %s\n' "$1" >&2
+  shift
+  printf '  %s\n' "$@" >&2
+  exit 1
+}
+
+no_wsl() {
+  [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qi microsoft /proc/version 2>/dev/null
+}
+
+conferir_sistema() {
+  case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*)
+      parar_com 'este terminal é o Git Bash. O laboratório roda no Ubuntu (WSL).' \
+        'Feche esta janela, abra o Ubuntu pelo menu Iniciar e cole o mesmo comando lá.' \
+        'Se o Ubuntu não aparece no menu: abra o PowerShell como administrador,' \
+        'rode wsl --install e reinicie o computador.'
+      ;;
+  esac
+
+  local programa
+  for programa in git openssl; do
+    command -v "$programa" >/dev/null 2>&1 ||
+      parar_com "falta o programa $programa." \
+        "No Ubuntu, instale com: sudo apt update && sudo apt install -y $programa" \
+        'Depois cole o comando de instalação de novo.'
+  done
+}
+
+conferir_docker() {
+  # Sem a integração do WSL, o Docker Desktop deixa um "docker" que só mostra um aviso.
+  if ! docker --version >/dev/null 2>&1; then
+    if no_wsl; then
+      parar_com 'o Ubuntu não está enxergando o Docker.' \
+        '1. Abra o Docker Desktop no Windows (instale em https://www.docker.com/products/docker-desktop se não tiver).' \
+        '2. Vá em Settings > Resources > WSL integration, ligue o Ubuntu e clique em Apply.' \
+        '3. Feche o Ubuntu, abra de novo e cole o comando outra vez.'
+    fi
+    parar_com 'o Docker não está instalado.' \
+      'Instale pelo guia https://docs.docker.com/get-started/get-docker/ e cole o comando de novo.'
+  fi
+
+  local resposta
+  if ! resposta="$(docker info --format '{{.ServerVersion}}' 2>&1)"; then
+    if grep -qi 'permission denied' <<<"$resposta"; then
+      parar_com 'seu usuário não tem permissão para usar o Docker.' \
+        "Rode: sudo usermod -aG docker \"\$USER\"" \
+        'Depois saia da sessão do computador, entre de novo e cole o comando outra vez.'
+    fi
+    if no_wsl; then
+      parar_com 'o Docker está fechado.' \
+        'Abra o Docker Desktop no Windows e espere aparecer "Engine running".' \
+        'Depois cole o comando de novo.'
+    fi
+    parar_com 'o Docker está desligado.' \
+      'Abra o Docker Desktop ou, no Linux, rode: sudo systemctl start docker' \
+      'Depois cole o comando de novo.'
+  fi
+
+  # O modo aula usa !override no Compose, que existe a partir da 2.24.4.
+  local minima='2.24.4' versao
+  versao="$(docker compose version --short 2>/dev/null || true)"
+  versao="${versao#v}"
+  [[ -n "$versao" ]] ||
+    parar_com 'falta o Docker Compose.' \
+      'Atualize o Docker Desktop ou instale o pacote docker-compose-plugin.'
+  [[ "$(printf '%s\n' "$minima" "$versao" | sort -V | head -n 1)" == "$minima" ]] ||
+    parar_com "o Docker Compose é antigo ($versao). Precisa da versão $minima ou mais nova." \
+      'Atualize o Docker Desktop ou o pacote docker-compose-plugin e cole o comando de novo.'
+}
+
 entrar_na_pasta() {
   if [[ ! -f scripts/fap-local.sh ]]; then
     # A preparação do banco precisa do histórico Git do commit das imagens.
@@ -83,6 +156,8 @@ FIM
 # Tudo em função: com "curl ... | bash" nada roda se o download vier pela metade.
 # Os comandos leem /dev/null para não consumirem o resto do script.
 principal() {
+  conferir_sistema
+  conferir_docker
   entrar_na_pasta
   bash scripts/fap-local.sh subir </dev/null
   criar_contas
