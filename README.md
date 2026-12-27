@@ -1,5 +1,7 @@
 # ETE Conectada
 
+**Português** · [English](README.en.md)
+
 O ETE Conectada reúne o site institucional e o portal da ETE Advogado José David Gil Rodrigues. Pelo portal, o aluno gera sua declaração de vínculo em PDF, e quem recebe o documento confere a validade pelo QR Code. A secretaria cuida das matrículas e do conteúdo do site.
 
 - Site: [www2.etegilrodrigues.com.br](https://www2.etegilrodrigues.com.br/)
