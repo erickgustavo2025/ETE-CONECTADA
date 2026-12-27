@@ -20,11 +20,11 @@ Both applications run in Docker containers on a VPS using Dokploy and a PostgreS
 
 Repository layout:
 
-| Folder | Contents |
-| --- | --- |
-| `apps/site` | Public school website |
-| `apps/portal` | Student and staff portal |
-| `shared` | Styles, fonts and visual assets shared by both apps |
+| Folder        | Contents                                            |
+| ------------- | --------------------------------------------------- |
+| `apps/site`   | Public school website                               |
+| `apps/portal` | Student and staff portal                            |
+| `shared`      | Styles, fonts and visual assets shared by both apps |
 
 Both apps use Next.js and TypeScript. The portal uses PostgreSQL with Prisma for queries and migrations.
 
@@ -141,11 +141,11 @@ Run `npm run test:browser` against the same disposable database to test the UI i
 
 [compose.vps.yaml](compose.vps.yaml) starts the website and portal images published to GHCR. Three portal variables control live access:
 
-| Variable | Value | Purpose |
-| --- | --- | --- |
-| `HTTPS_VERIFIED` | `true` | Confirms that the HTTPS proxy has been checked |
-| `PORTAL_ACCESS_MODE` | `school` | Enables login and first access after HTTPS verification |
-| `DECLARATION_ISSUANCE_MODE` | `school` | Enables student issuance and public QR verification |
+| Variable                    | Value    | Purpose                                                 |
+| --------------------------- | -------- | ------------------------------------------------------- |
+| `HTTPS_VERIFIED`            | `true`   | Confirms that the HTTPS proxy has been checked          |
+| `PORTAL_ACCESS_MODE`        | `school` | Enables login and first access after HTTPS verification |
+| `DECLARATION_ISSUANCE_MODE` | `school` | Enables student issuance and public QR verification     |
 
 Without these settings, the portal blocks access and issuance. Enable school issuance only after the school approves the templates. See the [Dokploy guide](docs/operacao/dokploy.md) for the full configuration.
 
