@@ -160,7 +160,7 @@ Para acompanhar o site no ar, use o [painel de monitoramento](docs/operacao/pain
 
 ## Como colaborar
 
-As tarefas estão no [Trello ETE CONECTADA](https://trello.com/b/gOjNklJZ/ete-conectada). Escolhemos uma tarefa por vez, trabalhamos em uma branch própria e abrimos um PR para revisão antes de integrar à `main`. Se a mudança envolver banco, dependências ou código compartilhado, combinamos os arquivos com o outro dev antes de começar.
+Acompanhe o projeto no [Trello público](https://trello.com/b/KKqYSBZ8). As tarefas da equipe estão no [Trello ETE CONECTADA](https://trello.com/b/gOjNklJZ/ete-conectada). Escolhemos uma tarefa por vez, trabalhamos em uma branch própria e abrimos um PR para revisão antes de integrar à `main`. Se a mudança envolver banco, dependências ou código compartilhado, combinamos os arquivos com o outro dev antes de começar.
 
 O [guia de contribuição](docs/contribuicao.md) mostra os comandos e o processo de revisão. O [template de PR](.github/PULL_REQUEST_TEMPLATE.md) ajuda a explicar o que mudou e como foi verificado. O [guia de segurança por funcionalidade](docs/seguranca/verificacao-por-funcionalidade.md) orienta os testes de acesso e de uso indevido de cada mudança.
 
