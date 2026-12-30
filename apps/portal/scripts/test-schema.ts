@@ -193,7 +193,7 @@ async function main() {
     };
     assert.match(
       constraint('student_access_changes_kind_check'),
-      /LOGIN.*ISSUANCE/,
+      /LOGIN.*ISSUANCE.*REGISTRATION/,
     );
     assert.match(constraint('student_access_changes_reason_check'), /reason/);
     assert.match(
