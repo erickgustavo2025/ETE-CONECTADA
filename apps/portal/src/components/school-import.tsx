@@ -13,7 +13,7 @@ import ImportPreview from './import-preview';
 import ImportRepeaters from './import-repeaters';
 import styles from './integrated-import.module.css';
 import { useRouter } from 'next/navigation';
-import ClassConfirmation from './class-confirmation';
+import ClassConfirmation, { type ClassAction } from './class-confirmation';
 import { handOffClass } from './search-handoff';
 
 class ImportRequestError extends Error {}
@@ -62,6 +62,7 @@ export default function SchoolImport({
   const [repeatersAccepted, setRepeatersAccepted] = useState(false);
   const [imported, setImported] = useState<ImportContextView[]>([]),
     [confirming, setConfirming] = useState<ImportContextView | null>(null),
+    [classAction, setClassAction] = useState<ClassAction>('confirm'),
     [classNotice, setClassNotice] = useState('');
   const router = useRouter();
   const [chosenName, setChosenName] = useState('');
@@ -723,12 +724,14 @@ export default function SchoolImport({
               aria-labelledby="import-next-title"
             >
               <h3 id="import-next-title">
-                Próximo passo: conferir as matrículas
+                Próximos passos: conferir as matrículas e liberar o primeiro
+                acesso
               </h3>
               <p>
                 Alunos novos entram como <strong>Matrícula a conferir</strong> e
-                só pedem declaração depois da conferência. Confirme cada turma
-                de uma vez ou abra a lista para conferir aluno por aluno.
+                só pedem declaração depois da conferência. Eles também só criam
+                a conta no portal depois que você liberar o primeiro acesso.
+                Faça os dois por turma ou abra a lista para ver aluno por aluno.
               </p>
               {classNotice && <p role="status">{classNotice}</p>}
               <ul>
@@ -742,10 +745,24 @@ export default function SchoolImport({
                       <button
                         type="button"
                         className={button}
-                        onClick={() => setConfirming(c)}
+                        onClick={() => {
+                          setClassAction('confirm');
+                          setConfirming(c);
+                        }}
                         aria-label={`Confirmar matrículas da turma ${c.className}`}
                       >
                         Confirmar matrículas
+                      </button>
+                      <button
+                        type="button"
+                        className={secondary}
+                        onClick={() => {
+                          setClassAction('release');
+                          setConfirming(c);
+                        }}
+                        aria-label={`Liberar primeiro acesso da turma ${c.className}`}
+                      >
+                        Liberar primeiro acesso
                       </button>
                       <button
                         type="button"
@@ -771,6 +788,7 @@ export default function SchoolImport({
           )}
           {confirming && (
             <ClassConfirmation
+              action={classAction}
               target={{
                 mode,
                 className: confirming.className,
@@ -792,7 +810,8 @@ export default function SchoolImport({
       )}
       <p className={styles.note}>
         As senhas e os acessos existentes são mantidos. A importação não cria
-        contas. Confira as matrículas alteradas antes de emitir declarações.
+        contas nem libera o primeiro acesso. Confira as matrículas alteradas
+        antes de emitir declarações.
       </p>
       <dialog
         ref={dialog}
