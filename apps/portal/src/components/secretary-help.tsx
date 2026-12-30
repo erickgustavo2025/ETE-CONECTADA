@@ -17,7 +17,7 @@ const guides: {
       'Confira o código da turma, o curso, a série ou módulo e o ano de cada aba. Marque Conferi turma em cada uma.',
       'Clique em Gerar prévia e veja quem é novo, quem mudou e se há conflito.',
       'Clique em Aplicar importação e confirme.',
-      'No resultado, use Confirmar matrículas em cada turma importada.',
+      'No resultado, use Confirmar matrículas e depois Liberar primeiro acesso em cada turma importada.',
     ],
     note: 'Se o código ou o ano da turma estiverem errados, corrija a exportação e leia o arquivo de novo: esses dados não são editados no portal.',
   },
@@ -34,6 +34,19 @@ const guides: {
     note: 'Se algum aluno ficar de fora, abra Ver aluno e bloqueios dele e use Conferir situação escolar.',
   },
   {
+    title: 'Liberar o primeiro acesso dos alunos',
+    intro:
+      'Aluno importado ou cadastrado à mão só consegue criar a conta no portal depois que a secretaria libera o primeiro acesso.',
+    steps: [
+      'Abra Alunos. O cartão da turma mostra quantos alunos estão sem primeiro acesso.',
+      'Clique em Liberar primeiro acesso no cartão da turma.',
+      'Confira a lista de alunos, escreva o motivo e marque que conferiu a lista.',
+      'Clique em Liberar. Cada aluno recebe o próprio registro no histórico.',
+      'Para um aluno só, abra Ver aluno e bloqueios e clique em Liberar primeiro acesso.',
+    ],
+    note: 'Aluno sem filiação no cadastro faz o primeiro acesso só com matrícula e nascimento. A janela avisa quantos são antes de liberar.',
+  },
+  {
     title: 'Encontrar um aluno',
     steps: [
       'Na página inicial, digite o nome ou a matrícula em Buscar aluno.',
@@ -47,7 +60,7 @@ const guides: {
       'Abra Alunos e encontre o cartão da turma (ou use Cadastrar turma, com o código igual ao da planilha).',
       'Clique em Adicionar aluno e preencha nome, matrícula, nascimento e filiação.',
       'Clique em Conferir cadastro e depois em Confirmar cadastro.',
-      'Confirme a matrícula do aluno, como no passo a passo acima.',
+      'Confirme a matrícula e libere o primeiro acesso do aluno, como nos passos acima.',
     ],
   },
   {
@@ -57,7 +70,7 @@ const guides: {
       'No cartão da turma, clique em Importar lista de alunos.',
       'Na sua planilha (Excel ou Google Planilhas), selecione as colunas matrícula, nome, nascimento e, se tiver, pai ou mãe e outro responsável, nessa ordem. Copie e cole na caixa. A linha de títulos pode vir junto.',
       'Clique em Conferir lista. Nada é gravado nesse passo: o portal mostra o que acontece com cada aluno e aponta as linhas com problema.',
-      'Clique em Incluir alunos na turma e depois confirme as matrículas, como no passo a passo acima.',
+      'Clique em Incluir alunos na turma e depois confirme as matrículas e libere o primeiro acesso, como nos passos acima.',
     ],
     note: 'Até 80 alunos por vez. Se uma linha tiver problema, nenhum aluno é incluído: corrija e confira de novo.',
   },

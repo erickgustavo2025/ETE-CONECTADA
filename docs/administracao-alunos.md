@@ -12,6 +12,16 @@ Cada alteração requer confirmação, motivo, aluno, tipo, valor esperado da ve
 
 O serviço e as rotas exigem secretaria ativa; identidade e papel enviados no JSON são recusados. Corpo limitado, origem conferida, respostas privadas sem cache e orçamento de busca/alteração separado do login e da consulta pública. Segredos e motivos não são registrados em logs técnicos. Importação não recebe nem escreve estes campos de bloqueio.
 
+## Primeiro acesso
+
+Aluno importado ou cadastrado pela secretaria nasce com `registration_allowed=false` e o cadastro responde como dados não encontrados. A secretaria libera a turma inteira em **Liberar primeiro acesso**, no cartão da turma ou no resultado da importação, ou um aluno só na ficha. Enquanto não houver conta ativa, a liberação individual pode ser suspensa; um link de confirmação já enviado deixa de valer.
+
+- A lista de alunos, o cartão da turma e o painel inicial mostram quem ainda não foi liberado. O filtro **Primeiro acesso não liberado** traz os alunos com matrícula não encerrada.
+- A turma usa prévia, motivo, lista marcada e revisão conferida, como a confirmação de matrículas: lista alterada recebe 409 e nada é gravado. O limite é de 200 alunos por vez. Conta ativa, aluno já liberado e matrícula encerrada ficam de fora.
+- A prévia informa quantos alunos não têm filiação, porque para eles o cadastro confere só matrícula e nascimento.
+- Cada decisão entra em `student_access_changes` com o tipo `REGISTRATION`. A migração `20261230120000_first_access_release` amplia o CHECK da tabela e precisa ser aplicada antes da imagem nova.
+- Liberar o primeiro acesso não confirma matrícula, não cria conta e não envia e-mail.
+
 ## Contrato de interface
 
 Direção visual institucional existente: marinho/azul, tipografia e tokens compartilhados. Sem nova paleta, dependências ou telas de desenvolvedor. Português simples e nomes das ações preservados em tela, confirmação e histórico.
