@@ -104,6 +104,30 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
         where: { className: 'TDS1IN-Z', status: 'ACTIVE' },
       }),
     ).toBe(1);
+    // Matrícula confirmada ainda não cria conta: falta liberar o primeiro acesso.
+    await expect(row.getByText('1 sem primeiro acesso')).toBeVisible();
+    await row
+      .getByRole('button', {
+        name: 'Liberar primeiro acesso da turma TDS1IN-Z',
+        exact: true,
+      })
+      .click();
+    const release = page.getByRole('dialog', {
+      name: 'Liberar primeiro acesso da turma',
+    });
+    await release.getByLabel('Motivo').fill('Turma liberada no teste');
+    await release.getByRole('checkbox').check();
+    await release
+      .getByRole('button', { name: 'Liberar 1 aluno(s)', exact: true })
+      .click();
+    await expect(
+      release.getByText(/liberado\(s\) para o primeiro acesso/),
+    ).toBeVisible();
+    await release.getByRole('button', { name: 'Fechar', exact: true }).click();
+    await expect(row.getByText('1 sem primeiro acesso')).toHaveCount(0);
+    expect(
+      await env.db.student.count({ where: { registrationAllowed: true } }),
+    ).toBe(1);
     // Turma inteira colada da planilha: confere sem gravar e inclui tudo de uma vez.
     await row
       .getByRole('button', {
@@ -143,6 +167,55 @@ test('secretaria cria turma vazia e confere cadastro de aluno', async ({
         .getByRole('region', { name: 'Resultado da busca de alunos' })
         .getByText('Aluna Fictícia de Teste', { exact: true }),
     ).toBeVisible();
+    // Na lista, quem não foi liberado não aparece como "sem bloqueio".
+    const found = page.getByRole('list', { name: 'Alunos encontrados' });
+    const released = found
+      .getByRole('listitem')
+      .filter({ hasText: 'Aluna Fictícia de Teste' });
+    const waiting = found
+      .getByRole('listitem')
+      .filter({ hasText: 'Pessoa Fictícia Colada Um' });
+    await expect(released).toContainText('Acesso sem bloqueio');
+    await expect(waiting).toContainText('Primeiro acesso não liberado');
+    await expect(waiting).not.toContainText('Acesso sem bloqueio');
+    await waiting
+      .getByRole('button', {
+        name: 'Ver aluno e bloqueios de Pessoa Fictícia Colada Um',
+        exact: true,
+      })
+      .click();
+    const detail = page.getByRole('dialog', {
+      name: 'Dados e bloqueios do aluno',
+    });
+    await detail
+      .getByRole('button', { name: 'Liberar primeiro acesso', exact: true })
+      .click();
+    const action = page.getByRole('dialog', {
+      name: 'Liberar primeiro acesso',
+      exact: true,
+    });
+    await action.getByLabel('Motivo').fill('Aluna conferida no balcão');
+    await action.getByRole('checkbox').check();
+    await action
+      .getByRole('button', { name: 'Confirmar alteração', exact: true })
+      .click();
+    await expect(
+      detail.getByRole('button', {
+        name: 'Suspender primeiro acesso',
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      detail.getByText('Liberação do primeiro acesso', { exact: true }),
+    ).toBeVisible();
+    await page.goto(env.base + '/');
+    await page
+      .getByRole('button', { name: /1\s*aluno sem primeiro acesso liberado/ })
+      .click();
+    await expect(
+      page.getByRole('heading', { name: 'Pessoa Fictícia Colada Dois' }),
+    ).toBeVisible();
+    await expect(page.getByText('1 aluno encontrado.')).toBeVisible();
   } finally {
     await env.close();
     if (previous === undefined) delete process.env.DECLARATION_REGISTRY_PREVIEW;
