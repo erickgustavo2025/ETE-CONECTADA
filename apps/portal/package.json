@@ -74,6 +74,7 @@
     "test:school-class-import": "node --import tsx scripts/test-school-class-import.ts",
     "test:site-content": "node --import tsx scripts/test-site-content.ts",
     "test:class-confirmation": "node --import tsx scripts/test-class-confirmation.ts",
+    "test:registration-release": "node --import tsx scripts/test-registration-release.ts",
     "test:class-images": "node --import tsx scripts/test-class-images.ts",
     "test:media-library": "node --import tsx scripts/test-media-library.ts",
     "test:portal-maintenance": "node --import tsx scripts/test-portal-maintenance.ts",
