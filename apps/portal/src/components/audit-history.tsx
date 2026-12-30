@@ -24,6 +24,8 @@ const actionLabel: Record<string, string> = {
   STAFF_REVOKED: 'Acesso à secretaria retirado',
   LOGIN_BLOCK: 'Acesso ao portal bloqueado',
   LOGIN_UNBLOCK: 'Acesso ao portal restabelecido',
+  REGISTRATION_BLOCK: 'Primeiro acesso suspenso',
+  REGISTRATION_UNBLOCK: 'Primeiro acesso liberado',
   ISSUANCE_BLOCK: 'Novas declarações bloqueadas',
   ISSUANCE_UNBLOCK: 'Novas declarações liberadas',
   PROGRESSION: 'Passagem de etapa',

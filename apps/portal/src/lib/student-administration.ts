@@ -3,7 +3,10 @@ import { getDb } from './db';
 import { declarationPortalEnabled } from './declaration-documents';
 import { RequestError, validRequestId } from './declaration-requests';
 import { readStudentAdminInput } from './student-administration-input';
-import type { StudentAccessInput } from './student-administration-input';
+import type {
+  StudentAccessInput,
+  StudentAccessKind,
+} from './student-administration-input';
 import type {
   SchoolClassName,
   StudentAdminResult,
@@ -15,6 +18,7 @@ const select = {
   schoolRegistration: true,
   loginBlocked: true,
   issuanceBlocked: true,
+  registrationAllowed: true,
   accessRevision: true,
   account: { select: { status: true, role: true } },
   _count: {
@@ -52,6 +56,7 @@ const summary = (s: StudentRow) => ({
   registration: s.schoolRegistration,
   loginBlocked: s.loginBlocked,
   issuanceBlocked: s.issuanceBlocked,
+  registrationAllowed: s.registrationAllowed,
   academicWaiting: s._count.enrollments > 0,
   revision: s.accessRevision,
   accountStatus: s.account?.status ?? null,
@@ -59,6 +64,15 @@ const summary = (s: StudentRow) => ({
 });
 const studentOnly: Prisma.StudentWhereInput = {
   OR: [{ account: { is: null } }, { account: { is: { role: 'student' } } }],
+};
+// Importado ou cadastrado pela secretaria, ainda sem conta ativa e sem
+// liberação: o primeiro acesso recusa este aluno.
+export const registrationBlocked: Prisma.StudentWhereInput = {
+  registrationAllowed: false,
+  OR: [
+    { account: { is: null } },
+    { account: { is: { status: { not: 'active' } } } },
+  ],
 };
 const pageSize = 20;
 
@@ -83,15 +97,15 @@ function classSearchKey(value: string) {
   return code ? `${code[2]}${code[3]}${courseByClassPrefix[code[1]]}` : key;
 }
 
-async function change(
+export async function changeStudentAccess(
   tx: Prisma.TransactionClient,
   actorId: string,
   input: StudentAccessInput,
 ) {
   // A conta do aluno vem antes da linha do aluno, como no login/emissão.
   const targets = await tx.$queryRaw<
-    Array<{ role: string }>
-  >`SELECT role FROM accounts WHERE student_id=${input.studentId}::uuid FOR UPDATE`;
+    Array<{ role: string; status: string }>
+  >`SELECT role, status FROM accounts WHERE student_id=${input.studentId}::uuid FOR UPDATE`;
   if (targets.some((a) => a.role !== 'student'))
     throw new RequestError('Esta página administra somente alunos.', 403);
   const rows = await tx.$queryRaw<
@@ -123,22 +137,42 @@ async function change(
   }
   const current = await tx.student.findUniqueOrThrow({
     where: { id: input.studentId },
-    select: { accessRevision: true, loginBlocked: true, issuanceBlocked: true },
+    select: {
+      accessRevision: true,
+      loginBlocked: true,
+      issuanceBlocked: true,
+      registrationAllowed: true,
+    },
   });
   if (current.accessRevision !== input.revision)
     throw new RequestError(
       'Outra pessoa alterou este aluno. Confira os dados atualizados antes de tentar novamente.',
       409,
     );
+  if (
+    input.kind === 'REGISTRATION' &&
+    targets.some((a) => a.status === 'active')
+  )
+    throw new RequestError(
+      'Este aluno já tem conta no portal. Para impedir a entrada, use Bloquear acesso.',
+      409,
+    );
   const key = input.kind === 'LOGIN' ? 'loginBlocked' : 'issuanceBlocked';
-  if (current[key] === input.blocked)
+  const blocked =
+    input.kind === 'REGISTRATION' ? !current.registrationAllowed : current[key];
+  if (blocked === input.blocked)
     throw new RequestError(
       'Esta situação já está registrada. Atualize os dados do aluno.',
       409,
     );
   await tx.student.update({
     where: { id: input.studentId },
-    data: { [key]: input.blocked, accessRevision: { increment: 1 } },
+    data: {
+      ...(input.kind === 'REGISTRATION'
+        ? { registrationAllowed: !input.blocked }
+        : { [key]: input.blocked }),
+      accessRevision: { increment: 1 },
+    },
   });
   await tx.studentAccessChange.create({
     data: {
@@ -206,7 +240,7 @@ export async function administerStudents(
         );
       let created: boolean | undefined;
       if (input.operation === 'change')
-        created = await change(tx, actorId, input);
+        created = await changeStudentAccess(tx, actorId, input);
       if (input.operation !== 'search') {
         const row = await tx.student.findFirst({
           where: { id: input.studentId, ...studentOnly },
@@ -248,7 +282,7 @@ export async function administerStudents(
           student: summary(row),
           classes: [],
           history: history.map((h) => ({
-            kind: h.kind as 'LOGIN' | 'ISSUANCE',
+            kind: h.kind as StudentAccessKind,
             blocked: h.blocked,
             reason: h.reason,
             date: h.createdAt.toISOString(),
@@ -334,33 +368,46 @@ export async function administerStudents(
                     ],
                   },
                 ]
-              : input.status === 'UNCONFIRMED'
+              : input.status === 'REGISTRATION_BLOCKED'
                 ? [
+                    registrationBlocked,
                     {
                       enrollments: {
                         some: {
                           ...enrollment,
-                          status: 'UNCONFIRMED' as const,
-                          repetitionPending: false,
+                          status: { not: 'ENDED' as const },
                         },
                       },
                     },
                   ]
-                : input.status === 'UNBLOCKED'
+                : input.status === 'UNCONFIRMED'
                   ? [
                       {
-                        loginBlocked: false,
-                        issuanceBlocked: false,
                         enrollments: {
-                          none: {
-                            status: { not: 'ENDED' as const },
-                            repetitionPending: true,
-                            repetitionOverride: false,
+                          some: {
+                            ...enrollment,
+                            status: 'UNCONFIRMED' as const,
+                            repetitionPending: false,
                           },
                         },
                       },
                     ]
-                  : []),
+                  : input.status === 'UNBLOCKED'
+                    ? [
+                        {
+                          loginBlocked: false,
+                          issuanceBlocked: false,
+                          NOT: registrationBlocked,
+                          enrollments: {
+                            none: {
+                              status: { not: 'ENDED' as const },
+                              repetitionPending: true,
+                              repetitionOverride: false,
+                            },
+                          },
+                        },
+                      ]
+                    : []),
         ],
       };
       const total = await tx.student.count({ where });
