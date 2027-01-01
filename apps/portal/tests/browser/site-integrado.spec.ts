@@ -394,8 +394,6 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
           message: enabled ? `Aviso fictício de manutenção do ${kind}.` : '',
         },
       });
-      if (response.status() !== 200)
-        console.error(`Manutenção de ${kind} respondeu HTTP ${response.status()}`);
       expect(response.status()).toBe(200);
     };
     const engines: Array<[string, Browser]> = [['Chromium', browser]];
