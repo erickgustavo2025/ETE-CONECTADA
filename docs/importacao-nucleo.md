@@ -56,7 +56,7 @@ A confirmação reconfere autorização e estado atual dentro de uma transação
 ## Preservação
 
 - A matrícula identifica a pessoa; a associação de fonte identifica seu vínculo. Integrado e subsequente podem pertencer à mesma pessoa sem gerar duas contas.
-- Novos alunos ficam com primeiro acesso bloqueado. A importação não cria conta, concede papel, define CPF, altera e-mail/senha/sessão ou ativa vínculo.
+- Novos alunos ficam com primeiro acesso bloqueado até a secretaria liberar a turma ou o aluno ([Alunos e acesso](administracao-alunos.md#primeiro-acesso)). A importação não cria conta, concede papel, define CPF, altera e-mail/senha/sessão ou ativa vínculo.
 - Campos vazios não apagam dados. Uma filiação omitida preserva o segundo nome existente. Uma correção de filiação feita pela secretaria não é sobrescrita por planilha divergente.
 - Nome/nascimento/filiação alterados invalidam a conferência dos vínculos da pessoa. Mudanças de turma, período ou etapa invalidam a conferência do vínculo correspondente. Gere novamente a declaração após a secretaria conferir os dados.
 - Vínculos encerrados permanecem encerrados nas correções da pessoa. Metadados divergentes de um vínculo encerrado exigem atendimento separado; a planilha não reabre esse vínculo.

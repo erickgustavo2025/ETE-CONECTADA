@@ -381,20 +381,32 @@ test('publicação e manutenções do site e do portal, de ponta a ponta', async
           ? '/api/secretaria/site/manutencao'
           : '/api/secretaria/manutencao');
       const headers = { Origin: env.base };
-      const current = await (
-        await staff.request.post(url, { headers, data: { operation: 'read' } })
-      ).json();
+      // O preparo das combinações compartilha a cota da escola com os
+      // painéis. Só repetir quando a API recusar antes de gravar e indicar
+      // a espera da janela global de um minuto. Não repetir falhas da UI.
+      const prepare = async (data: Record<string, unknown>) => {
+        const send = () => staff.request.post(url, { headers, data });
+        let response = await send();
+        if (response.status() === 429) {
+          const seconds = Number(response.headers()['retry-after']);
+          expect(Number.isInteger(seconds)).toBe(true);
+          expect(seconds).toBeGreaterThan(0);
+          expect(seconds).toBeLessThanOrEqual(60);
+          await new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+          response = await send();
+        }
+        expect(response.status()).toBe(200);
+        return response.json();
+      };
+      const current = await prepare({ operation: 'read' });
       if (current.state.enabled === enabled) return;
-      const response = await staff.request.post(url, {
-        headers,
-        data: {
-          operation: 'set',
-          revision: current.state.revision,
-          enabled,
-          message: enabled ? `Aviso fictício de manutenção do ${kind}.` : '',
-        },
+      const updated = await prepare({
+        operation: 'set',
+        revision: current.state.revision,
+        enabled,
+        message: enabled ? `Aviso fictício de manutenção do ${kind}.` : '',
       });
-      expect(response.status()).toBe(200);
+      expect(updated.state.enabled).toBe(enabled);
     };
     const engines: Array<[string, Browser]> = [['Chromium', browser]];
     const webkitBrowser = await webkit.launch().catch(() => null);

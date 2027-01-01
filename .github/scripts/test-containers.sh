@@ -140,7 +140,12 @@ for app in site portal; do
     --format json --output "$work/$app-audit.json" "ete-$app:$run_id" \
     2>"$work/$app-audit.log" || scan_status=$?
   cat "$work/$app-audit.log"
-  [[ "$scan_status" == 0 ]] || exit "$scan_status"
+  if [[ "$scan_status" != 0 ]]; then
+    if [[ -s "$work/$app-audit.json" ]]; then
+      jq -c '.Results[]?.Vulnerabilities[]? | [.VulnerabilityID,.PkgName,.InstalledVersion,.FixedVersion]' "$work/$app-audit.json"
+    fi
+    exit "$scan_status"
+  fi
   node scripts/check-image-audit.mjs "$work/$app-audit.json" "$work/$app-audit.log" "${image_ids[$app]}"
 done
 echo 'OK: duas imagens reais, contexto/camadas privados, runtime/navegador e auditoria de vulnerabilidades aprovados.'

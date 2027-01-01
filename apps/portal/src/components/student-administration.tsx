@@ -55,6 +55,15 @@ const accountLabel = (status: string | null) =>
     : 'Sem conta no portal';
 const kindLabel = (kind: StudentAccessKind) =>
   kind === 'LOGIN' ? 'acesso ao portal' : 'novas declarações';
+const changeLabel = (kind: StudentAccessKind, blocked: boolean) =>
+  kind === 'REGISTRATION'
+    ? blocked
+      ? 'Suspensão do primeiro acesso'
+      : 'Liberação do primeiro acesso'
+    : `${blocked ? 'Bloqueio de' : 'Desbloqueio de'} ${kindLabel(kind)}`;
+// Sem conta ativa e sem liberação, o primeiro acesso recusa o aluno.
+const registrationBlocked = (s: AdminStudent) =>
+  !s.registrationAllowed && s.accountStatus !== 'active';
 function isStudent(value: unknown): value is AdminStudent {
   if (!value || typeof value !== 'object') return false;
   const s = value as AdminStudent;
@@ -63,6 +72,7 @@ function isStudent(value: unknown): value is AdminStudent {
     typeof s.name === 'string' &&
     typeof s.loginBlocked === 'boolean' &&
     typeof s.issuanceBlocked === 'boolean' &&
+    typeof s.registrationAllowed === 'boolean' &&
     typeof s.academicWaiting === 'boolean' &&
     Number.isSafeInteger(s.revision) &&
     Array.isArray(s.enrollments)
@@ -341,7 +351,10 @@ export default function StudentAdministration() {
       kind,
       studentId: s.id,
       revision: s.revision,
-      blocked: !(kind === 'LOGIN' ? s.loginBlocked : s.issuanceBlocked),
+      blocked:
+        kind === 'REGISTRATION'
+          ? s.registrationAllowed
+          : !(kind === 'LOGIN' ? s.loginBlocked : s.issuanceBlocked),
     });
   }
   function close() {
@@ -389,7 +402,11 @@ export default function StudentAdministration() {
       setMessage(
         data.created === false
           ? 'Esta alteração já havia sido registrada. A situação atual foi consultada.'
-          : `${pending.blocked ? 'Bloqueio de' : 'Desbloqueio de'} ${kindLabel(pending.kind)} registrado. As declarações anteriores foram preservadas.`,
+          : pending.kind === 'REGISTRATION'
+            ? pending.blocked
+              ? 'Primeiro acesso suspenso. O aluno não consegue criar a conta.'
+              : 'Primeiro acesso liberado. O aluno já pode criar a conta no portal.'
+            : `${changeLabel(pending.kind, pending.blocked)} registrado. As declarações anteriores foram preservadas.`,
       );
     } catch (err) {
       if (mounted.current) {
@@ -538,6 +555,9 @@ export default function StudentAdministration() {
             >
               <option value="">Todas as situações</option>
               <option value="UNCONFIRMED">Matrícula a conferir</option>
+              <option value="REGISTRATION_BLOCKED">
+                Primeiro acesso não liberado
+              </option>
               <option value="UNBLOCKED">Sem bloqueios</option>
               <option value="LOGIN_BLOCKED">Acesso bloqueado</option>
               <option value="ISSUANCE_BLOCKED">
@@ -687,14 +707,21 @@ export default function StudentAdministration() {
                           A conferir
                         </span>
                       )}
-                      <span
-                        className={styles.badge}
-                        data-tone={s.loginBlocked ? 'blocked' : 'ok'}
-                      >
-                        {s.loginBlocked
-                          ? 'Acesso bloqueado'
-                          : 'Acesso sem bloqueio'}
-                      </span>
+                      {registrationBlocked(s) && (
+                        <span className={styles.badge} data-tone="warn">
+                          Primeiro acesso não liberado
+                        </span>
+                      )}
+                      {(s.loginBlocked || !registrationBlocked(s)) && (
+                        <span
+                          className={styles.badge}
+                          data-tone={s.loginBlocked ? 'blocked' : 'ok'}
+                        >
+                          {s.loginBlocked
+                            ? 'Acesso bloqueado'
+                            : 'Acesso sem bloqueio'}
+                        </span>
+                      )}
                       <span
                         className={styles.badge}
                         data-tone={
@@ -878,10 +905,22 @@ export default function StudentAdministration() {
                   não muda a situação escolar.
                 </p>
               )}
+              {student.accountStatus !== 'active' && (
+                <p>
+                  Primeiro acesso:{' '}
+                  <strong>
+                    {student.registrationAllowed ? 'Liberado' : 'Não liberado'}
+                  </strong>
+                </p>
+              )}
               <p>
                 Acesso ao portal:{' '}
                 <strong>
-                  {student.loginBlocked ? 'Bloqueado' : 'Sem bloqueio'}
+                  {student.loginBlocked
+                    ? 'Bloqueado'
+                    : registrationBlocked(student)
+                      ? 'Só depois do primeiro acesso'
+                      : 'Sem bloqueio'}
                 </strong>
               </p>
               <p>
@@ -891,6 +930,21 @@ export default function StudentAdministration() {
                 </strong>
               </p>
               <div className={styles.actions}>
+                {student.accountStatus !== 'active' && (
+                  <button
+                    className={
+                      student.registrationAllowed
+                        ? 'ete-button ete-button--secondary'
+                        : 'ete-button'
+                    }
+                    type="button"
+                    onClick={() => openAction('REGISTRATION')}
+                  >
+                    {student.registrationAllowed
+                      ? 'Suspender primeiro acesso'
+                      : 'Liberar primeiro acesso'}
+                  </button>
+                )}
                 <button
                   className="ete-button ete-button--secondary"
                   type="button"
@@ -923,10 +977,7 @@ export default function StudentAdministration() {
                   <ol className={styles.history}>
                     {detail.history.map((h) => (
                       <li key={h.revision}>
-                        <strong>
-                          {h.blocked ? 'Bloqueio de' : 'Desbloqueio de'}{' '}
-                          {kindLabel(h.kind)}
-                        </strong>
+                        <strong>{changeLabel(h.kind, h.blocked)}</strong>
                         <p>
                           {time(h.date)} · {h.actor}
                         </p>
@@ -976,18 +1027,25 @@ export default function StudentAdministration() {
         }}
       >
         <h2 id="student-action-title">
-          {pending?.blocked ? 'Bloquear' : 'Desbloquear'}{' '}
-          {kindLabel(pending?.kind ?? 'LOGIN')}
+          {pending?.kind === 'REGISTRATION'
+            ? pending.blocked
+              ? 'Suspender primeiro acesso'
+              : 'Liberar primeiro acesso'
+            : `${pending?.blocked ? 'Bloquear' : 'Desbloquear'} ${kindLabel(pending?.kind ?? 'LOGIN')}`}
         </h2>
         <p className={styles.identity}>{student?.name}</p>
         <p id="student-action-description">
-          {pending?.kind === 'LOGIN'
+          {pending?.kind === 'REGISTRATION'
             ? pending.blocked
-              ? 'O aluno será desconectado e não poderá entrar no portal até o desbloqueio.'
-              : 'O aluno poderá entrar novamente com sua senha. As sessões antigas não serão recuperadas.'
-            : pending?.blocked
-              ? 'O aluno poderá acessar o portal e baixar documentos anteriores, mas não poderá emitir outra declaração.'
-              : 'O aluno poderá solicitar novas declarações se a matrícula e os dados estiverem corretos.'}{' '}
+              ? 'O aluno não poderá criar a conta no portal até uma nova liberação.'
+              : 'O aluno poderá criar a conta no portal. O primeiro acesso confere a matrícula, o nascimento e, quando houver no cadastro, a filiação.'
+            : pending?.kind === 'LOGIN'
+              ? pending.blocked
+                ? 'O aluno será desconectado e não poderá entrar no portal até o desbloqueio.'
+                : 'O aluno poderá entrar novamente com sua senha. As sessões antigas não serão recuperadas.'
+              : pending?.blocked
+                ? 'O aluno poderá acessar o portal e baixar documentos anteriores, mas não poderá emitir outra declaração.'
+                : 'O aluno poderá solicitar novas declarações se a matrícula e os dados estiverem corretos.'}{' '}
           Documentos já emitidos serão preservados.
         </p>
         <form

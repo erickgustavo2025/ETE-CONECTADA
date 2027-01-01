@@ -1,6 +1,6 @@
 'use client';
 import ManualSchoolForm from './manual-school-form';
-import ClassConfirmation from './class-confirmation';
+import ClassConfirmation, { type ClassAction } from './class-confirmation';
 import { useEffect, useState } from 'react';
 import type {
   SchoolClassResult,
@@ -19,7 +19,10 @@ export default function SchoolClassList({
   onChanged?: () => void;
   onConfirmed?: () => void;
 }) {
-  const [confirming, setConfirming] = useState<SchoolClassSummary | null>(null);
+  const [confirming, setConfirming] = useState<{
+    row: SchoolClassSummary;
+    action: ClassAction;
+  } | null>(null);
   const [picture, setPicture] = useState<
     (SchoolClassSummary & { periodLabel: string }) | null
   >(null);
@@ -172,7 +175,8 @@ export default function SchoolClassList({
       )}
       {confirming && (
         <ClassConfirmation
-          target={confirming}
+          action={confirming.action}
+          target={confirming.row}
           onClose={() => setConfirming(null)}
           onDone={(message) => {
             setConfirming(null);
@@ -308,6 +312,12 @@ export default function SchoolClassList({
                           <strong>{row.unconfirmed}</strong> a conferir
                         </span>
                       )}
+                      {!!row.registrationBlocked && (
+                        <span className={cards.stat} data-tone="warn">
+                          <strong>{row.registrationBlocked}</strong> sem
+                          primeiro acesso
+                        </span>
+                      )}
                     </p>
                   </div>
                   <div className={cards.cardActions}>
@@ -324,12 +334,25 @@ export default function SchoolClassList({
                         type="button"
                         className="ete-button ete-button--secondary"
                         onClick={() => {
-                          setConfirming(row);
+                          setConfirming({ row, action: 'confirm' });
                           setNotice('');
                         }}
                         aria-label={`Confirmar matrículas da turma ${row.className}`}
                       >
                         Confirmar matrículas
+                      </button>
+                    )}
+                    {!!row.registrationBlocked && (
+                      <button
+                        type="button"
+                        className="ete-button ete-button--secondary"
+                        onClick={() => {
+                          setConfirming({ row, action: 'release' });
+                          setNotice('');
+                        }}
+                        aria-label={`Liberar primeiro acesso da turma ${row.className}`}
+                      >
+                        Liberar primeiro acesso
                       </button>
                     )}
                     {row.periodLabel && row.stage && (

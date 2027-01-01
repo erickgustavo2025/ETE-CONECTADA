@@ -16,6 +16,7 @@ export async function secretaryPending(actorId: string) {
     ).total;
   return {
     unconfirmed: await total('UNCONFIRMED'),
+    registrationBlocked: await total('REGISTRATION_BLOCKED'),
     loginBlocked: await total('LOGIN_BLOCKED'),
     issuanceBlocked: await total('ISSUANCE_BLOCKED'),
   };

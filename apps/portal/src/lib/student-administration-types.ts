@@ -4,6 +4,7 @@ export type AdminStudent = {
   registration: string | null;
   loginBlocked: boolean;
   issuanceBlocked: boolean;
+  registrationAllowed: boolean;
   academicWaiting: boolean;
   revision: number;
   accountStatus: string | null;
@@ -21,7 +22,7 @@ export type AdminStudent = {
   }[];
 };
 export type AccessHistory = {
-  kind: 'LOGIN' | 'ISSUANCE';
+  kind: 'LOGIN' | 'ISSUANCE' | 'REGISTRATION';
   blocked: boolean;
   reason: string;
   date: string;
@@ -50,6 +51,7 @@ export type SchoolClassSummary = {
   courseLabel: string;
   students: number;
   unconfirmed?: number;
+  registrationBlocked?: number;
   imageable?: boolean;
   imageId?: string | null;
   nickname?: string | null;
