@@ -35,7 +35,8 @@ export function takeHandedClass() {
 }
 
 // Abre a lista de Alunos já filtrada por uma situação (ex.: a conferir).
-export type HandedStatus = 'UNCONFIRMED' | 'LOGIN_BLOCKED' | 'ISSUANCE_BLOCKED';
+export type HandedStatus =
+  'UNCONFIRMED' | 'REGISTRATION_BLOCKED' | 'LOGIN_BLOCKED' | 'ISSUANCE_BLOCKED';
 let pendingStatus: HandedStatus | null = null;
 
 export function handOffStatus(status: HandedStatus) {

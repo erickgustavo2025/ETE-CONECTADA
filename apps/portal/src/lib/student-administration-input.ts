@@ -1,5 +1,5 @@
 import { validRequestId, RequestError } from './declaration-requests';
-export type StudentAccessKind = 'LOGIN' | 'ISSUANCE';
+export type StudentAccessKind = 'LOGIN' | 'ISSUANCE' | 'REGISTRATION';
 export type StudentSearch = {
   operation: 'search';
   query: string;
@@ -8,7 +8,12 @@ export type StudentSearch = {
   periodLabel?: string | null;
   courseLabel?: string;
   status:
-    '' | 'LOGIN_BLOCKED' | 'ISSUANCE_BLOCKED' | 'UNBLOCKED' | 'UNCONFIRMED';
+    | ''
+    | 'LOGIN_BLOCKED'
+    | 'ISSUANCE_BLOCKED'
+    | 'REGISTRATION_BLOCKED'
+    | 'UNBLOCKED'
+    | 'UNCONFIRMED';
   page: number;
 };
 export type StudentAccessInput = {
@@ -95,6 +100,7 @@ export function readStudentAdminInput(value: unknown): StudentAdminInput {
         '',
         'LOGIN_BLOCKED',
         'ISSUANCE_BLOCKED',
+        'REGISTRATION_BLOCKED',
         'UNBLOCKED',
         'UNCONFIRMED',
       ].includes(status)
@@ -123,7 +129,7 @@ export function readStudentAdminInput(value: unknown): StudentAdminInput {
   if (b.operation === 'detail') return { operation: 'detail', studentId, page };
   if (
     !validRequestId(b.requestKey) ||
-    !['LOGIN', 'ISSUANCE'].includes(String(b.kind)) ||
+    !['LOGIN', 'ISSUANCE', 'REGISTRATION'].includes(String(b.kind)) ||
     typeof b.blocked !== 'boolean' ||
     b.confirmed !== true ||
     typeof b.revision !== 'number' ||

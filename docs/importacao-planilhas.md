@@ -72,7 +72,8 @@ de aba/linha/campo, sem transcrever nomes, matrículas ou filiação.
 - Atualizar nome/nascimento/filiação somente após confirmar a prévia. Mudanças
   que afetam a conferência de identidade exigem atenção explícita da secretaria.
 - Não sobrescrever CPF, e-mail, senha, papel, sessão ou estado da conta por dados
-  da planilha. A importação não cria contas nem ativa primeiro acesso.
+  da planilha. A importação não cria contas nem ativa primeiro acesso; a
+  secretaria libera depois, por turma ou por aluno.
 - Um campo vazio não apaga automaticamente um valor já conferido. Excluir ou
   corrigir informação exige uma ação explícita com origem e responsável.
 - Ausência de aluno numa lista nova não exclui aluno, vínculo, conta ou histórico.

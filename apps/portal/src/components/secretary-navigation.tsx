@@ -234,6 +234,7 @@ export function SecretaryNav() {
 // tarefa, sem precisar abrir o menu.
 type Pending = {
   unconfirmed: number;
+  registrationBlocked: number;
   loginBlocked: number;
   issuanceBlocked: number;
 };
@@ -250,6 +251,13 @@ const pendingItems: {
     one: 'aluno com matrícula a conferir',
     many: 'alunos com matrícula a conferir',
     detail: 'Só pedem declaração depois da conferência.',
+  },
+  {
+    key: 'registrationBlocked',
+    status: 'REGISTRATION_BLOCKED',
+    one: 'aluno sem primeiro acesso liberado',
+    many: 'alunos sem primeiro acesso liberado',
+    detail: 'Não conseguem criar a conta no portal.',
   },
   {
     key: 'loginBlocked',
@@ -292,7 +300,10 @@ function PendingPanel() {
     return () => controller.abort();
   }, []);
   const total = pending
-    ? pending.unconfirmed + pending.loginBlocked + pending.issuanceBlocked
+    ? pending.unconfirmed +
+      pending.registrationBlocked +
+      pending.loginBlocked +
+      pending.issuanceBlocked
     : 0;
   return (
     <section className={styles.pending} aria-labelledby="pending-title">
@@ -340,7 +351,12 @@ function PendingPanel() {
                 <button
                   type="button"
                   className={styles.pendingItem}
-                  data-tone={item.key === 'unconfirmed' ? 'warn' : 'blocked'}
+                  data-tone={
+                    item.key === 'unconfirmed' ||
+                    item.key === 'registrationBlocked'
+                      ? 'warn'
+                      : 'blocked'
+                  }
                   onClick={() => {
                     handOffStatus(item.status);
                     router.push('/secretaria/alunos');
@@ -380,6 +396,11 @@ function PendingIcon({ name }: { name: keyof Pending }) {
         <>
           <path d="M9 4h6v3H9zM7 5.5H5.5V21h13V5.5H17" />
           <path d="m9 14 2 2 4-4" />
+        </>
+      ) : name === 'registrationBlocked' ? (
+        <>
+          <circle cx="10" cy="8" r="4" />
+          <path d="M3.5 20.5a6.5 6.5 0 0 1 11-4.7M18 14v6M15 17h6" />
         </>
       ) : name === 'loginBlocked' ? (
         <>
